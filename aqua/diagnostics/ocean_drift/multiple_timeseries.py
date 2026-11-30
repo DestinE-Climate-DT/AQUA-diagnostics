@@ -5,6 +5,7 @@ This function is custom for the Ocean Drift diagnostics in AQUA.
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import xarray as xr
 
 from aqua.core.graphics import ConfigStyle, plot_timeseries
@@ -62,8 +63,9 @@ def plot_multi_timeseries(
         logger.debug("Creating a %d x %d grid with figsize %s", nrows, ncols, figsize)
 
     # Yearly means once the record is longer than 5 years, so the lines stay readable.
-    span = maps[0].time.values[-1].astype("datetime64[M]") - maps[0].time.values[0].astype("datetime64[M]")
-    if span > np.timedelta64(60, "M"):
+    start = pd.Timestamp(maps[0].time.values[0])
+    end = pd.Timestamp(maps[0].time.values[-1])
+    if end - start > pd.Timedelta(days=5 * 365):
         logger.info("Series is longer than 5 years, plotting yearly means")
         maps = [data.resample(time="1YE").mean(keep_attrs=True) for data in maps]
 
