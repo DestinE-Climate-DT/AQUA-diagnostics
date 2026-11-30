@@ -7,6 +7,7 @@ from aqua.core.logger import log_configure
 from aqua.core.util import get_realizations, time_to_string, unit_to_latex
 from aqua.diagnostics.base import SAVE_FORMAT, OutputSaver, TitleBuilder
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
+from matplotlib.colors import LinearSegmentedColormap
 
 from .multiple_hovmoller import plot_multi_hovmoller
 from .multiple_timeseries import plot_multi_timeseries
@@ -226,18 +227,17 @@ class PlotHovmoller:
             merged_data = xr.concat(new_data_level_list, dim=self.vert_coord, coords="different", compat="equals")
             new_data_list.append(merged_data)
         self.timeseries_data = new_data_list
-
     def set_line_plot_colours(self):
         """Set the color list for line plots based on the number of levels."""
         nlev = len(self.levels)
-        cmap = plt.cm.RdBu
-        # RdBu is white at 0.5. Keep the shallow half in the reds and the deep half in the blues.
         n_red = nlev // 2
         n_blue = nlev - n_red
-        positions = [0.5 * i / n_red for i in range(n_red)]
-        positions += [0.5 + 0.5 * (i + 1) / n_blue for i in range(n_blue)]
-        self.line_plot_colours = [cmap(p) for p in positions]
-
+        # Paul Tol bright scheme, dark end only: no pale red or pale blue.
+        reds = LinearSegmentedColormap.from_list("reds", ["#882255", "#CC3311"])
+        blues = LinearSegmentedColormap.from_list("blues", ["#0077BB", "#332288"])
+        self.line_plot_colours = [reds(i / max(n_red - 1, 1)) for i in range(n_red)]
+        self.line_plot_colours += [blues(i / max(n_blue - 1, 1)) for i in range(n_blue)]
+        
     def set_suptitle(self, content: str = None):
         """Set the suptitle for the Hovmoller plot."""
         self.suptitle = TitleBuilder(
