@@ -104,16 +104,13 @@ def plot_multi_timeseries(
             ax.set_xticks(ax.get_xticks())
             ax.set_xticklabels(ax.get_xticklabels(), rotation=30)
 
-            if titles and titles[k]:
-                ax.title.set_fontsize(13)
-
             if text and text[k]:
                 logger.debug("Setting text position for %s", text[k])
                 ax.text(
                     -0.3,
                     0.5,
                     text[k],
-                    fontsize=15,
+                    fontsize=plt.rcParams["axes.labelsize"],
                     color="dimgray",
                     rotation=90,
                     transform=ax.transAxes,
@@ -138,13 +135,12 @@ def plot_multi_timeseries(
             bbox_transform=axes_in_row[0].transAxes,
             ncol=len(labels),
             frameon=False,
-            fontsize=9,
             borderaxespad=0,
         )
 
     if title:
         logger.debug("Setting super title to %s", title)
-        fig.suptitle(title, fontsize=ncols * 10)
+        fig.suptitle(title)
 
     if return_fig:
         return fig
