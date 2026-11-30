@@ -1,13 +1,12 @@
 """Module for plotting Hovmoller diagrams and timeseries from ocean drift diagnostics."""
 
-import matplotlib.pyplot as plt
 import xarray as xr
+from matplotlib.colors import LinearSegmentedColormap
 
 from aqua.core.logger import log_configure
 from aqua.core.util import get_realizations, time_to_string, unit_to_latex
 from aqua.diagnostics.base import SAVE_FORMAT, OutputSaver, TitleBuilder
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
-from matplotlib.colors import LinearSegmentedColormap
 
 from .multiple_hovmoller import plot_multi_hovmoller
 from .multiple_timeseries import plot_multi_timeseries

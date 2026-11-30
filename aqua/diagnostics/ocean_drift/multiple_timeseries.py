@@ -11,7 +11,6 @@ import xarray as xr
 from aqua.core.graphics import ConfigStyle, plot_timeseries
 from aqua.core.logger import log_configure
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
-
 from .util import add_row_label, set_year_ticks
 
 
