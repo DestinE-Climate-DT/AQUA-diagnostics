@@ -11,6 +11,7 @@ import xarray as xr
 from aqua.core.graphics import ConfigStyle, plot_timeseries
 from aqua.core.logger import log_configure
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
+
 from .util import add_row_label, set_year_ticks
 
 
@@ -100,27 +101,17 @@ def plot_multi_timeseries(
             if drift_type != "full":
                 limit = np.nanmax(np.abs(maps[j][var].values))
                 ax.set_ylim(-limit, limit)
-            ax.set_xticks(ax.get_xticks())
-            ax.set_xticklabels(ax.get_xticklabels(), rotation=30)
+            if ylabels is not None:
+                ax.set_ylabel(ylabels[k] or "")
+            set_year_ticks(ax)
 
             if text and text[k]:
-                logger.debug("Setting text position for %s", text[k])
-                ax.text(
-                    -0.3,
-                    0.5,
-                    text[k],
-                    fontsize=plt.rcParams["axes.labelsize"],
-                    color="dimgray",
-                    rotation=90,
-                    transform=ax.transAxes,
-                    ha="center",
-                    va="center",
-                )
+                add_row_label(ax, text[k])
             axes_in_row.append(ax)
         row_axes.append(axes_in_row)
 
     # Layout first, then place one legend under each row using the final axes positions.
-    fig.subplots_adjust(left=0.08, right=0.98, bottom=0.08, top=0.92)
+    fig.subplots_adjust(left=0.14, right=0.98, bottom=0.08, top=0.92)
     for axes_in_row in row_axes:
         handles, labels = axes_in_row[0].get_legend_handles_labels()
         boxes = [row_ax.get_position() for row_ax in axes_in_row]
