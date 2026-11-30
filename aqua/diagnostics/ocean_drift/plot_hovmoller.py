@@ -227,6 +227,7 @@ class PlotHovmoller:
             merged_data = xr.concat(new_data_level_list, dim=self.vert_coord, coords="different", compat="equals")
             new_data_list.append(merged_data)
         self.timeseries_data = new_data_list
+
     def set_line_plot_colours(self):
         """Set the color list for line plots based on the number of levels."""
         nlev = len(self.levels)
@@ -237,7 +238,7 @@ class PlotHovmoller:
         blues = LinearSegmentedColormap.from_list("blues", ["#0077BB", "#332288"])
         self.line_plot_colours = [reds(i / max(n_red - 1, 1)) for i in range(n_red)]
         self.line_plot_colours += [blues(i / max(n_blue - 1, 1)) for i in range(n_blue)]
-        
+
     def set_suptitle(self, content: str = None):
         """Set the suptitle for the Hovmoller plot."""
         self.suptitle = TitleBuilder(
