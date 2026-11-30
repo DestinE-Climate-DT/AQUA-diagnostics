@@ -19,7 +19,7 @@ The list of realizations is taken from the catalog.
 Collections
 -----------
 
-The collections are set in ``config.aqua-analysis-ensemble.yaml``. Each of them has its own configuration file in ``config/collections/legacy``:
+The collections are set in ``config.aqua-analysis-ensemble.yaml``. Each of them has its own configuration template in ``config/collections/jinja``, rendered with the ``--kind`` of ``climatedt-experiment-kind.yaml`` as in ``aqua analysis``, so that the references are the ones used for the realizations (the ``default`` rendering is in ``config/collections/legacy``):
 
 .. list-table::
    :header-rows: 1
@@ -28,19 +28,19 @@ The collections are set in ``config.aqua-analysis-ensemble.yaml``. Each of them 
      - Configuration file
      - Products
    * - ``ensemble_atmosphere2d``
-     - ``config-atmosphere2d-berkeley-ensemble.yaml``
+     - ``config-atmosphere2d-berkeley-ensemble.j2``
      - Time series, annual and seasonal maps, seasonal cycles, latitude profiles
    * - ``ensemble_atmosphere3d``
-     - ``config-atmosphere3d-ensemble.yaml``
+     - ``config-atmosphere3d-ensemble.j2``
      - Zonal means
    * - ``ensemble_ocean2d``
-     - ``config-ocean2d-ensemble.yaml``
+     - ``config-ocean2d-ensemble.j2``
      - Latitude profiles
    * - ``ensemble_water_cycle``
-     - ``config-water_cycle-ensemble.yaml``
+     - ``config-water_cycle-ensemble.j2``
      - Latitude profiles
    * - ``ensemble_seaice``
-     - ``config-seaice-ensemble.yaml``
+     - ``config-seaice-ensemble.j2``
      - Sea ice maps
 
 Products

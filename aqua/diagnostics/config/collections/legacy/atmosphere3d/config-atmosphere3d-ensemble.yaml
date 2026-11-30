@@ -9,6 +9,7 @@ datasets:
     startdate: null
     enddate: null
 
+# Same reference as config-atmosphere3d-plev.j2, whose outputs are read
 references:
   - catalog: 'obs'
     model: 'ECMWF'

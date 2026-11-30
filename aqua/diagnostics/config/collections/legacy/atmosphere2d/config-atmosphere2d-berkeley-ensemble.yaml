@@ -9,14 +9,15 @@ datasets:
     startdate: null
     enddate: null
 
+# Same reference as config-atmosphere2d-temperature.j2, whose outputs are read
 references:
   - catalog: 'obs'
     model: 'BERKELEY-EARTH'
     exp: 'aqua-filled'
     source: 'r100-monthly'
     regrid: 'r100'
-    startdate: "1990-01-01"
-    enddate: "2020-12-31"
+    startdate: '1990-01-01'
+    enddate: '2014-12-31'
 
 setup:
   loglevel: 'WARNING'
@@ -96,7 +97,7 @@ diagnostics:
         enddate: null
         plot_ensemble_members: True
       2t:
-        regions: ['global']
+        regions: ['global', 'nh', 'sh']  # the regions of config-atmosphere2d-temperature.j2
 
   seasonalcycles:
     run: true
@@ -104,7 +105,7 @@ diagnostics:
     variables: ['2t']
     params:
       2t:
-        regions: ['global', 'europe', 'north_midlatitudes', 'south_midlatitudes']
+        regions: ['global', 'nh', 'sh']  # the regions of config-atmosphere2d-temperature.j2
 
   lat_lon_profiles:
     run: true

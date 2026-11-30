@@ -9,6 +9,7 @@ datasets:
     startdate: null
     enddate: null
 
+# Same reference as config-water_cycle-precipitation.j2, whose outputs are read
 references:
   - catalog: 'obs'
     model: 'MSWEP'

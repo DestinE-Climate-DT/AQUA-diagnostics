@@ -11,6 +11,7 @@ Main changes:
 Complete list:
 - Ensemble: seasonal climatology maps in `aqua analysis ensemble`, enabled with `seasons: true` in the `biases` params (#482)
 - Ensemble: latitude profiles and seasonal cycles with `EnsembleProfiles` and `PlotEnsembleProfiles`, zonal means for the atmosphere 3D collection and sea ice maps in `aqua analysis ensemble`; missing realizations are reported (#482)
+- Ensemble: `aqua analysis ensemble` uses jinja collection configs, so the references follow `--kind` as in `aqua analysis` (#482)
 - Trends: colorbar and units configurable per variable (#604)
 - PlotBase: first centralised plot class version (#577)
 - Teleconnections: new DMI (Indian Ocean Dipole) index with regression and correlation maps, run by `aqua analysis` together with ENSO in the renamed `config-teleconnections-ocean` collection config (#276)

@@ -29,6 +29,9 @@ job:
 
     script_path_base: "${AQUA_DIAGNOSTICS}"  # Base directory for the diagnostic scripts
 
+    # Same kinds as config.aqua-analysis.yaml, so the references match the ones of the realizations
+    experiment_kind: "${AQUA_CONFIG}/analysis/climatedt-experiment-kind.yaml"
+
 cluster:  # options for dask cluster (this works well on lumi)
     workers: 8
     threads: 1  # per worker
@@ -53,16 +56,16 @@ run:
 diagnostics:
   ensemble_atmosphere2d:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/legacy/atmosphere2d/config-atmosphere2d-berkeley-ensemble.yaml"
+      config: "${AQUA_CONFIG}/collections/jinja/atmosphere2d/config-atmosphere2d-berkeley-ensemble.j2"
   ensemble_atmosphere3d:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/legacy/atmosphere3d/config-atmosphere3d-ensemble.yaml"
+      config: "${AQUA_CONFIG}/collections/jinja/atmosphere3d/config-atmosphere3d-ensemble.j2"
   ensemble_ocean2d:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/legacy/ocean2d/config-ocean2d-ensemble.yaml"
+      config: "${AQUA_CONFIG}/collections/jinja/ocean2d/config-ocean2d-ensemble.j2"
   ensemble_water_cycle:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/legacy/water_cycle/config-water_cycle-ensemble.yaml"
+      config: "${AQUA_CONFIG}/collections/jinja/water_cycle/config-water_cycle-ensemble.j2"
   ensemble_seaice:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/legacy/seaice/config-seaice-ensemble.yaml"
+      config: "${AQUA_CONFIG}/collections/jinja/seaice/config-seaice-ensemble.j2"
