@@ -87,6 +87,7 @@ def plot_multi_vertical_lines(
                 ref_label=obs_label,
                 lev_name=vert_coord,
                 invert_yaxis=True,
+                linewidth=2,
                 return_fig=True,
                 ax=ax,
                 fig=fig,
