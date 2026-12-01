@@ -33,7 +33,7 @@ def plot_multi_vertical_lines(
     """Plot multiple vertical line profiles in a grid layout.
 
     Rows correspond to datasets in ``data_list``; columns correspond to ``variables``.
-    Legend is shown on the first column only. ``xtext``/``ytext`` override axis labels
+    One legend is drawn below the figure. ``xtext``/``ytext`` override axis labels
     set by ``plot_vertical_lines`` when provided.
 
     Args:
@@ -99,10 +99,9 @@ def plot_multi_vertical_lines(
                 ax.set_xlabel(xtext[i])
             if ytext:
                 ax.set_ylabel(ytext[i])
-            if i == 0:  # only first column
-                ax.legend()
-            else:
-                ax.legend().remove()
+            legend = ax.get_legend()
+            if legend is not None:
+                legend.remove()
 
             if text:
                 logger.debug("Adding text in the plot: %s", text)
@@ -117,8 +116,18 @@ def plot_multi_vertical_lines(
                     ha="center",
                 )
 
-    # Adjust overall layout (tight_layout is skipped with a gridspec setting wspace/hspace)
-    fig.subplots_adjust(bottom=0.1, top=0.9, left=0.08, right=0.95)
+    # One legend under the panels. bottom leaves room for it and the x-axis labels.
+    handles, labels = fig.axes[0].get_legend_handles_labels() if fig.axes else ([], [])
+    if handles:
+        fig.legend(
+            handles,
+            labels,
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.02),
+            ncol=len(handles),
+            frameon=False,
+        )
+    fig.subplots_adjust(bottom=0.18, top=0.9, left=0.08, right=0.95)
 
     if title:
         logger.debug("Setting super title to %s", title)
