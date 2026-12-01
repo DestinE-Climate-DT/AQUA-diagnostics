@@ -269,14 +269,25 @@ class PlotMLD:
             return math.ceil(value / 100) * 100  # Round up to next 100
 
     def set_cbar_limits(self):
-        """Set the colorbar limits and number of levels for MLD plots."""
+        """Set the colorbar limits and number of levels for MLD plots.
+
+        Arctic and Antarctic use fixed maxima so the ticks stay on round depths.
+        Other regions keep a data-based maximum.
+        """
         self.vmin = 0.0
-        if self.obs:
-            self.vmax = max(self.obs["mld"].max(), self.obs["mld"].max())
+        if self.region == "arctic":
+            self.vmax = 2000.0
+            self.nlevels = 4  # 0, 500, 1000, 1500, 2000
+        elif self.region == "antarctic":
+            self.vmax = 900.0
+            self.nlevels = 3  # 0, 300, 600, 900
         else:
-            self.vmax = self.data["mld"].max()
-        self.vmax = self._round_up(self.vmax)
-        self.nlevels = 10
+            if self.obs:
+                self.vmax = max(self.obs["mld"].max(), self.data["mld"].max())
+            else:
+                self.vmax = self.data["mld"].max()
+            self.vmax = self._round_up(self.vmax)
+            self.nlevels = 10
         self.logger.debug(f"Colorbar limits set to vmin: {self.vmin}, vmax: {self.vmax}, nlevels: {self.nlevels}")
 
     def set_suptitle(self, plot_type=None):
