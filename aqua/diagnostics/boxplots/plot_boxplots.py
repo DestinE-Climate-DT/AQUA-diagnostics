@@ -205,7 +205,9 @@ class PlotBoxplots:
                         except IndexError:
                             continue
 
-                        x = patch.get_path().vertices[:, 0].mean() + 0.05
+                        # centre of the box (the mean of its vertices is not: the path repeats the first corner)
+                        extents = patch.get_path().get_extents()
+                        x = (extents.x0 + extents.x1) / 2
                         base_var = v.lstrip("-")
 
                         means_dict = abs_means[dataset_idx]
@@ -223,7 +225,7 @@ class PlotBoxplots:
                                 va="bottom",
                                 color="black",
                                 fontsize="small",
-                                fontweight="bold",
+                                fontweight="semibold",
                             )
 
         if self.format_to_save:
