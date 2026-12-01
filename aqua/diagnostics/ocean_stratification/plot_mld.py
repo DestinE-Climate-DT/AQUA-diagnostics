@@ -276,13 +276,7 @@ class PlotMLD:
         else:
             self.vmax = self.data["mld"].max()
         self.vmax = self._round_up(self.vmax)
-        if self.vmax < 200:
-            nlevels = 10
-        elif self.vmax > 1500:
-            nlevels = 100
-        else:
-            nlevels = 50
-        self.nlevels = nlevels
+        self.nlevels = 10
         self.logger.debug(f"Colorbar limits set to vmin: {self.vmin}, vmax: {self.vmax}, nlevels: {self.nlevels}")
 
     def set_suptitle(self, plot_type=None):
