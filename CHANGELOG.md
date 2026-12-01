@@ -10,6 +10,8 @@ Main changes:
 
 Complete list:
 - ECmean: temporarily pin to 0.2.2 to preserve support for AQUA's `2t` variable and check that its global mean is finite (#583).
+- Boxplots: the units option of a variable group no longer crashes, and the anomaly y-axis label uses the data units (#606)
+- Trends: colorbar and units configurable per variable (#604)
 - PlotBase: first centralised plot class version (#577)
 - Teleconnections: new DMI (Indian Ocean Dipole) index with regression and correlation maps, run by `aqua analysis` together with ENSO in the renamed `config-teleconnections-ocean` collection config (#276)
 - New Europe collection (#595)
