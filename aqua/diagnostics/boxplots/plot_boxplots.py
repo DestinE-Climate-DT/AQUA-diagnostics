@@ -87,7 +87,12 @@ class PlotBoxplots:
         extra_keys = {"var": "_".join(var) if isinstance(var, list) else var}
 
         outputsaver.save_figure(
-            fig, diagnostic_product="boxplot", extra_keys=extra_keys, metadata=metadata, extension=self.format_to_save
+            fig,
+            diagnostic_product="boxplot",
+            extra_keys=extra_keys,
+            metadata=metadata,
+            extension=self.format_to_save,
+            dpi=self.dpi,
         )
 
     def _units_label(self, data, variables):
