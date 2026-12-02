@@ -106,7 +106,7 @@ def plot_maps(
         figsize=figsize,
         subplot_kw={"projection": ccrs.PlateCarree()},
     )
-    fig.subplots_adjust(left=0.15, right=0.97)  # use the figure width (left: room for the row labels)
+    fig.subplots_adjust(left=0.15, right=0.97, hspace=0.08, wspace=0.05)
     axs = axs.flatten()
 
     for i in range(len(maps)):
@@ -177,7 +177,11 @@ def plot_maps(
             gl.left_labels = True
 
         if ytext:
-            ax.text(-0.3, 0.33, ytext[i], fontsize="large", color="dimgray", rotation=90, transform=ax.transAxes, ha="center")
+            ax.text(
+                -0.12, 0.5, ytext[i],
+                fontsize="large", color="dimgray", rotation=90,
+                transform=ax.transAxes, ha="center", va="center",
+            )
         if row == nrows - 1:
             if ax.collections:
                 mappable = ax.collections[-1]
