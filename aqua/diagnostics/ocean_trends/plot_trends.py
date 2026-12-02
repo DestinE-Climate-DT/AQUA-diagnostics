@@ -13,6 +13,10 @@ from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 from .multiple_maps import plot_maps
 from .multivar_vertical_profiles import plot_multivars_vertical_profile
 
+# Diverging colormaps, one per variable, matching the ocean-drift anomaly maps
+TREND_CMAPS = {"thetao": "RdBu_r", "so": "BrBG"}
+DEFAULT_TREND_CMAP = "PuOr_r"
+
 
 class PlotTrends:
     """Class for plotting ocean trend diagnostics from xarray Datasets."""
@@ -99,6 +103,7 @@ class PlotTrends:
         self.set_description(content="Multi-level Trends")
         self.set_ytext()
         self.set_cbar_labels()
+        self.set_cmaps()
         self.set_nrowcol()
         self.set_extent()
         fig = plot_maps(
@@ -114,6 +119,7 @@ class PlotTrends:
             extent=self.extent,
             cbar_labels=self.cbar_labels,
             ytext=self.ytext,
+            cmap=self.cmap,
             return_fig=True,
             loglevel=self.loglevel,
         )
@@ -262,6 +268,11 @@ class PlotTrends:
                 cbar_label = f"{self.data[var].attrs.get('short_name', var)} ({units_latex})"
                 self.cbar_labels.append(cbar_label)
         self.logger.debug("Colorbar labels set to: %s", self.cbar_labels)
+
+    def set_cmaps(self):
+        """One colormap per column. Every depth row of a variable uses the same map."""
+        self.cmap = [TREND_CMAPS.get(var, DEFAULT_TREND_CMAP) for var in self.vars]
+        self.logger.debug("Colormaps set to: %s", self.cmap)
 
     def set_description(self, content=None):
         """Set the description metadata for the plot."""
