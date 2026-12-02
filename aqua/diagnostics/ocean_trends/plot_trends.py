@@ -288,15 +288,13 @@ class PlotTrends:
         enddate = self.data.attrs.get("AQUA_enddate")
         period = ""
         if startdate and enddate:
-            period = (
-                f" between {time_to_string(startdate, format='%Y-%m')}"
-                f" and {time_to_string(enddate, format='%Y-%m')}"
-            )
+            period = f" between {time_to_string(startdate, format='%Y-%m')} and {time_to_string(enddate, format='%Y-%m')}"
         self.description = (
             f"Linear trends per year in the {self.region} region"
             f" from {self.catalog} {self.model} {self.exp}{period}."
             " Each row is one depth."
         )
+
     def save_plot(
         self,
         fig,

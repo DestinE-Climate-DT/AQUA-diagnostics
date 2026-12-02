@@ -181,9 +181,15 @@ def plot_maps(
 
         if ytext:
             ax.text(
-                -0.12, 0.5, ytext[i],
-                fontsize="large", color="dimgray", rotation=90,
-                transform=ax.transAxes, ha="center", va="center",
+                -0.12,
+                0.5,
+                ytext[i],
+                fontsize="large",
+                color="dimgray",
+                rotation=90,
+                transform=ax.transAxes,
+                ha="center",
+                va="center",
             )
         if row == nrows - 1:
             if ax.collections:
