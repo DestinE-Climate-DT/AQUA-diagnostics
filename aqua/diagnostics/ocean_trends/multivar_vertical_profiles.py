@@ -105,6 +105,8 @@ def plot_multivars_vertical_profile(
             ax_pos=(nrows, ncols, i + 1),
             **kwargs,
         )
+        depth_units = maps[i][vert_coord].attrs.get("units", "m") or "m"
+        ax.set_ylabel(f"{vert_coord} [{depth_units}]")
         if ytext:
             logger.debug("Adding text in the plot: %s", ytext[i])
             ax.text(-0.3, 0.33, ytext[i], fontsize="large", color="dimgray", rotation=90, transform=ax.transAxes, ha="center")
