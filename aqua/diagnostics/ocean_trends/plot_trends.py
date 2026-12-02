@@ -149,7 +149,7 @@ class PlotTrends:
         self.set_title()
         self.set_description(content="Trends of zonal mean of temperature (left) and salinity (right)")
         self.set_ytext()
-        self.set_cbar_labels()
+        self.set_cbar_labels(units_only=True)
         self.set_nrowcol()
         fig = plot_multivars_vertical_profile(
             maps=self.data_list,
@@ -258,14 +258,22 @@ class PlotTrends:
                     self.title_list.append(" ")
         self.logger.debug("Title list set to: %s", self.title_list)
 
-    def set_cbar_labels(self):
-        """Set the colorbar labels for each subplot from variable units."""
+    def set_cbar_labels(self, units_only: bool = False):
+        """Set the colorbar labels for each subplot from variable units.
+
+        Args:
+            units_only (bool, optional): If True, the label is only the units in square brackets.
+                The multi-level maps keep the short name as well. Defaults to False.
+        """
         self.cbar_labels = []
         for _ in range(len(self.data_list)):
             for var in self.vars:
                 units = self.data[var].attrs.get("units", "")
                 units_latex = unit_to_latex(units) if units else ""
-                cbar_label = f"{self.data[var].attrs.get('short_name', var)} ({units_latex})"
+                if units_only:
+                    cbar_label = f"[{units_latex}]" if units_latex else ""
+                else:
+                    cbar_label = f"{self.data[var].attrs.get('short_name', var)} ({units_latex})"
                 self.cbar_labels.append(cbar_label)
         self.logger.debug("Colorbar labels set to: %s", self.cbar_labels)
 
