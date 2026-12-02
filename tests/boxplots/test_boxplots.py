@@ -3,6 +3,7 @@ import os
 import pytest
 import xarray as xr
 
+import aqua.diagnostics.boxplots.plot_boxplots as plot_boxplots_module
 from aqua.diagnostics import Boxplots, PlotBoxplots
 from tests.shared_constants import APPROX_REL, DPI, LOGLEVEL
 
@@ -56,8 +57,13 @@ class TestBoxplots:
         png = os.path.join(outdir, "png", "test.boxplot.ci.ERA5.era5-hpz3.r1.ERA5.era5-hpz3.tnlwrf_tnswrf.png")
         assert os.path.exists(png)
 
-    def test_run_with_units(self, boxplots_instance):
-        """Test boxplots run with custom units."""
+    def test_run_with_units(self, boxplots_instance, plot_boxplots_instance, mocker):
+        """Test boxplots run with custom units: the anomaly y-axis label follows them."""
         bp = boxplots_instance
         bp.run(var="tprate", units="mm/day", save_netcdf=True)
         assert bp.fldmeans["tprate"].attrs.get("units") == "mm/day"
+
+        spy = mocker.spy(plot_boxplots_module, "boxplot")
+        plot_boxplots_instance.plot_boxplots(data=bp.fldmeans, data_ref=bp.fldmeans, var=["tprate"], anomalies=True)
+        _, ax = spy.spy_return
+        assert "mm" in ax.get_ylabel()
