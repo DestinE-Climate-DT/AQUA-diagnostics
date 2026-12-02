@@ -265,14 +265,19 @@ class PlotTrends:
 
     def set_description(self, content=None):
         """Set the description metadata for the plot."""
-        model_startdate = self.data.attrs.get("AQUA_startdate", None)
-        model_enddate = self.data.attrs.get("AQUA_enddate", None)
-        self.description = f"{content} in the {self.region} region of {self.model} {self.exp}."
-        if model_startdate and model_enddate:
-            self.description += (
-                f" ({time_to_string(model_startdate, format='%Y-%m')} to {time_to_string(model_enddate, format='%Y-%m')})"
+        startdate = self.data.attrs.get("AQUA_startdate")
+        enddate = self.data.attrs.get("AQUA_enddate")
+        period = ""
+        if startdate and enddate:
+            period = (
+                f" between {time_to_string(startdate, format='%Y-%m')}"
+                f" and {time_to_string(enddate, format='%Y-%m')}"
             )
-
+        self.description = (
+            f"Linear trends per year in the {self.region} region"
+            f" from {self.catalog} {self.model} {self.exp}{period}."
+            " Each row is one depth."
+        )
     def save_plot(
         self,
         fig,
