@@ -9,6 +9,7 @@ Unreleased in the current development version (target v0.28.0):
 Main changes:
 
 Complete list:
+- Boxplots: centering values into the boxes (#611)
 - Boxplots: the units option of a variable group no longer crashes, and the anomaly y-axis label uses the data units (#606)
 - Trends: colorbar and units configurable per variable (#604)
 - PlotBase: first centralised plot class version (#577)
