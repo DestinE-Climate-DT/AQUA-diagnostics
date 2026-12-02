@@ -1,5 +1,7 @@
 """Module for plotting multiple 2D trend maps in a grid layout."""
 
+from typing import Union
+
 import cartopy.crs as ccrs
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,7 +24,7 @@ def plot_maps(
     col_vmin: list = None,
     col_vmax: list = None,
     sym: bool = True,
-    cmap: str = "RdBu_r",
+    cmap: Union[str, list] = "RdBu_r",
     cbar_labels: list = None,
     ytext: list = None,
     nrows: int = 6,
@@ -50,8 +52,8 @@ def plot_maps(
         Map projection for plotting (default: PlateCarree).
     extent : list[float], optional
         Geographic extent as [lon_min, lon_max, lat_min, lat_max].
-    cmap : str, optional
-        Colormap name to use (default: "RdBu_r").
+    cmap : str or list, optional
+        Colormap name, or one name per column (default: "RdBu_r").
     cbar_labels : list[str], optional
         List of colorbar labels for each subplot.
     sym : bool, optional
@@ -117,6 +119,7 @@ def plot_maps(
 
         row = i // ncols
         col = i % ncols
+        this_cmap = cmap[col] if isinstance(cmap, (list, tuple)) else cmap
 
         if col_vmax and col_vmin:
             vmin, vmax = col_vmin[col], col_vmax[col]
@@ -141,7 +144,7 @@ def plot_maps(
             vmax=vmax,
             nlevels=nlevels,
             title=titles[i] if titles is not None else None,
-            cmap=cmap,
+            cmap=this_cmap,
             cbar=False,
             transform_first=transform_first,
             add_land=False,
@@ -193,7 +196,7 @@ def plot_maps(
 
             # Update mappable normalization and cmap
             mappable.set_norm(plt.Normalize(vmin=vmin, vmax=vmax))
-            mappable.set_cmap(cmap)
+            mappable.set_cmap(this_cmap)
 
             pos = ax.get_position()
             cax = fig.add_axes([pos.x0, pos.y0 - 0.05, pos.width, 0.02])
