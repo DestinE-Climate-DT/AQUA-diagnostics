@@ -106,6 +106,64 @@ class TestLoad:
         assert merge.call_args.kwargs["filenames"] == paths
 
 
+class TestRegionName:
+    @pytest.mark.parametrize(
+        "region, expected",
+        [("nh", "North Midlatitudes"), ("tropics", "Tropics"), ("global", "global"), (None, None)],
+    )
+    def test_key_is_translated_to_the_long_name(self, ctx, region, expected):
+        assert ctx.region_name(region) == expected
+
+    @staticmethod
+    def recording_load(calls):
+        def load(self, filenames, variable):
+            calls.extend(filenames)
+            return None
+
+        return load
+
+    def test_seasonal_cycles_look_for_the_long_name(self, ctx):
+        calls = []
+        config = {"variables": ["2t"], "params": {"2t": {"regions": ["nh"]}}}
+
+        with patch.object(EnsembleContext, "load", self.recording_load(calls)):
+            run_seasonal_cycles(ctx, config)
+
+        assert calls and all(".north_midlatitudes." in filename for filename in calls)
+
+    def test_lat_lon_profiles_look_for_the_long_name(self, ctx):
+        calls = []
+        config = {"variables": [{"name": "2t", "regions": ["nh"]}]}
+
+        with patch.object(EnsembleContext, "load", self.recording_load(calls)):
+            run_lat_lon_profiles(ctx, config)
+
+        assert calls and all(".north_midlatitudes" in filename for filename in calls)
+
+    def test_timeseries_look_for_the_long_name(self, tmp_path):
+        config = {
+            "datasets": [{"catalog": "catalog", "model": "model", "exp": "exp", "source": "source"}],
+            "diagnostics": {
+                "timeseries": {
+                    "run": True,
+                    "variables": ["2t"],
+                    "params": {"default": {"monthly": True}, "2t": {"regions": ["nh"]}},
+                }
+            },
+        }
+        cli = MagicMock(config_dict=config, outputdir=str(tmp_path), loglevel="WARNING")
+
+        with (
+            patch.object(cli_ensemble, "DiagnosticCLI", return_value=cli),
+            patch.object(cli_ensemble, "extract_realizations_list", return_value=[1, 2]),
+            patch.object(cli_ensemble, "generate_realizations_path_single_model", return_value=[]) as paths,
+            patch.object(cli_ensemble, "reader_retrieve_and_merge", return_value=None),
+        ):
+            cli_ensemble.main([])
+
+        assert paths.call_args.kwargs["extra_keys"]["region"] == "North Midlatitudes"
+
+
 class TestRunners:
     def test_lat_lon_profiles_stack_the_periods(self, ctx):
         members = ensemble("2t", ("lat",), (LAT.size,), lat=LAT)
@@ -205,7 +263,7 @@ class TestRunners:
         ):
             run_seasonal_cycles(ctx, config)
 
-        assert [call.kwargs["region"] for call in ens.call_args_list] == ["global", "europe"]
+        assert [call.kwargs["region"] for call in ens.call_args_list] == ["global", "Europe"]
         assert all(call.kwargs["diagnostic_product"] == "EnsembleSeasonalCycles" for call in ens.call_args_list)
         assert plot.return_value.plot.call_args.kwargs["coord"] == "month"
         assert plot.return_value.plot.call_args.kwargs["ref"] is None

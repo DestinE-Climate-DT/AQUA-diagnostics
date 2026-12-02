@@ -35,8 +35,9 @@ from dataclasses import dataclass
 import numpy as np
 import xarray as xr
 
+from aqua.core.configurer import ConfigLocator
 from aqua.core.exceptions import NoDataError
-from aqua.core.util import get_arg
+from aqua.core.util import get_arg, load_yaml
 from aqua.diagnostics import (
     EnsembleMaps,
     EnsembleProfiles,
@@ -234,6 +235,21 @@ class EnsembleContext:
         filenames = self.paths(diagnostic_name, diagnostic_product, variable, extra_keys, ref_args)
         return load_reference(self.cli, filenames, variable, None, self.fixer_ref, label=label)
 
+    def region_name(self, region):
+        """
+        Long name of a region of the regions file, as the tools write it in titles and filenames.
+
+        Args:
+            region (str | None): Key of the region in the regions file (e.g. ``nh``).
+
+        Returns:
+            str | None: The long name of the region (e.g. ``North Midlatitudes``). None and ``global`` are returned unchanged.
+        """
+        if region in (None, "global"):
+            return region
+        regions = load_yaml(os.path.join(ConfigLocator().configdir, "definitions", "regions.yaml"))["regions"]
+        return regions[region].get("longname", region)
+
     def ref_names(self, ref_args=None):
         """Reference names for the plot classes."""
         ref_args = ref_args or self.ref_args or {}
@@ -338,7 +354,7 @@ def run_seasonal_cycles(ctx, diag_config):
 
     for variable in diag_config.get("variables") or []:
         regions = diag_config.get("params", {}).get(variable, {}).get("regions") or ["global"]
-        for region in regions:
+        for region in map(ctx.region_name, regions):
             cli.logger.info("Ensemble seasonal cycle for variable: %s, region: %s", variable, region)
             path_args = (
                 diagnostic_name,
@@ -403,7 +419,7 @@ def run_lat_lon_profiles(ctx, diag_config):
 
     for entry in diag_config.get("variables") or []:
         variable = entry["name"]
-        for region in entry.get("regions") or [None]:
+        for region in map(ctx.region_name, entry.get("regions") or [None]):
             cli.logger.info("Ensemble %s for variable: %s, region: %s", product, variable, region)
 
             members = {}
@@ -762,7 +778,7 @@ def main(argv=None):
             for variable in variables:
                 var_params = ts_diag_config.get("params", {}).get(variable, {})
                 regions = var_params.get("regions") or []
-                for region in regions:
+                for region in map(ctx.region_name, regions):
                     cli.logger.info("Ensemble Timeseries for variable: %s, region: %s", variable, region)
 
                     # Dictionary to contain all the inputs for the Ensemble Timeseries class
