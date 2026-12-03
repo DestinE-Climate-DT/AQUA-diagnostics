@@ -9,6 +9,7 @@ Unreleased in the current development version (target v0.28.0):
 Main changes:
 
 Complete list:
+- Ocean3d: Graphical improvements for Ocean timeseries (#594)
 - Boxplots: centering values into the boxes (#611)
 - Ensemble: seasonal climatology maps in `aqua analysis ensemble`, enabled with `seasons: true` in the `biases` params (#554)
 - Ensemble: latitude profiles and seasonal cycles with `EnsembleProfiles` and `PlotEnsembleProfiles`, zonal means for the atmosphere 3D collection and sea ice maps in `aqua analysis ensemble`; missing realizations are reported (#554)
