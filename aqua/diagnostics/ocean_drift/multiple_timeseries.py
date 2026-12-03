@@ -10,6 +10,7 @@ import xarray as xr
 
 from aqua.core.graphics import ConfigStyle, plot_timeseries
 from aqua.core.logger import log_configure
+from aqua.core.timstat import TimStat
 from aqua.core.util import grid_figure_size
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 
@@ -68,12 +69,14 @@ def plot_multi_timeseries(
         figsize = figsize if figsize is not None else grid_figure_size(nrows, ncols, panel_ratio=0.9)
         logger.debug("Creating a %d x %d grid with figsize %s", nrows, ncols, figsize)
 
-    # Yearly means once the record is longer than 5 years, so the lines stay readable.
+    # Yearly means once the record is longer than 5 years, so the lines stay readable. Incomplete years
+    # are dropped, since their seasonal bias would look like a drift, and each mean is placed mid-year.
     start = pd.Timestamp(maps[0].time.values[0])
     end = pd.Timestamp(maps[0].time.values[-1])
     if end - start > pd.Timedelta(days=5 * 365):
         logger.info("Series is longer than 5 years, plotting yearly means")
-        maps = [data.resample(time="1YE").mean(keep_attrs=True) for data in maps]
+        timstat = TimStat(loglevel=loglevel)
+        maps = [timstat.timstat(data, stat="mean", freq="YS", exclude_incomplete=True, center_time=True) for data in maps]
 
     fig = plt.figure(figsize=figsize)
     spec = fig.add_gridspec(nrows=nrows, ncols=ncols, wspace=0.28, hspace=0.55)
