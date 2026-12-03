@@ -1,14 +1,11 @@
 import calendar
 
 import matplotlib.pyplot as plt
-import xarray as xr
 
 from aqua.core.graphics import ConfigStyle
 from aqua.diagnostics.base import SAVE_FORMAT, TitleBuilder
 
 from .base import BaseMixin
-
-xr.set_options(keep_attrs=True)
 
 
 class PlotEnsembleProfiles(BaseMixin):
