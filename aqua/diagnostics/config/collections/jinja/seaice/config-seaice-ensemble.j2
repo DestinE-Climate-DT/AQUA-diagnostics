@@ -1,0 +1,62 @@
+# Currently, the diagnostic supports comparing one dataset against one reference dataset at a time.
+datasets:
+  - catalog: null
+    model: null
+    exp: null
+    source: null
+    regrid: null
+    reader_kwargs: null # it can be a dictionary with reader kwargs
+    startdate: null
+    enddate: null
+
+setup:
+  loglevel: '{{ loglevel }}'
+
+output:
+  outputdir: "./"
+  rebuild: {{ output.rebuild }}
+  save_netcdf: {{ output.save_netcdf }}
+  save_format: {{ output.save_format }}
+  dpi: {{ output.dpi }}
+
+diagnostics:
+  seaice_2d_bias:
+    run: true
+    diagnostic_name: 'seaice'
+    methods: ['fraction', 'thickness']
+    regions: ['arctic', 'antarctic']
+    # List of months to plot (e.g., [3, 9] for March and September)
+    months: [3, 9]
+    # Same references as config-seaice-concentration.j2 and config-seaice-thickness.j2, whose outputs are read
+    references:
+      fraction:
+        arctic: {catalog: '{{ references.seaice_concentration_nh.catalog }}', model: '{{ references.seaice_concentration_nh.model }}', exp: '{{ references.seaice_concentration_nh.exp }}', source: '{{ references.seaice_concentration_nh.source }}'}
+        antarctic: {catalog: '{{ references.seaice_concentration_sh.catalog }}', model: '{{ references.seaice_concentration_sh.model }}', exp: '{{ references.seaice_concentration_sh.exp }}', source: '{{ references.seaice_concentration_sh.source }}'}
+      thickness:
+        arctic: {catalog: '{{ references.seaice_thickness_nh.catalog }}', model: '{{ references.seaice_thickness_nh.model }}', exp: '{{ references.seaice_thickness_nh.exp }}', source: '{{ references.seaice_thickness_nh.source }}'}
+        antarctic: {catalog: '{{ references.seaice_thickness_sh.catalog }}', model: '{{ references.seaice_thickness_sh.model }}', exp: '{{ references.seaice_thickness_sh.exp }}', source: '{{ references.seaice_thickness_sh.source }}'}
+    plot_params:
+      arctic:
+        projection: 'nh_polar_stereo'
+        extent: [-180, 180, 50, 90]
+      antarctic:
+        projection: 'sh_polar_stereo'
+        extent: [-180, 180, -90, -50]
+      fraction:
+        vmin_ensemble: 0
+        vmax_ensemble: 1
+        vmax_std_ensemble: 0.2
+        vmin: -0.5
+        vmax: 0.5
+        cmap_ensemble: 'Blues_r'
+        cmap_std_ensemble: 'viridis'
+        cbar_label: 'Sea ice fraction'
+      thickness:
+        vmin_ensemble: 0
+        vmax_ensemble: 4
+        vmax_std_ensemble: 0.5
+        vmin: -2
+        vmax: 2
+        cmap_ensemble: 'Blues_r'
+        cmap_std_ensemble: 'viridis'
+        cbar_label: 'Sea ice thickness [m]'
