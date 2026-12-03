@@ -176,7 +176,7 @@ class PlotHovmoller:
             " at multiple depths, spatially averaged"
         )
         self.set_texts()
-        self.set_units_labels()
+        self.set_units_labels(std_label="Standardized anomalies")
         self.set_line_plot_colours()
         self.logger.debug("Plotting Timeseries for variables: %s", self.vars)
         fig = plot_multi_timeseries(
@@ -290,16 +290,21 @@ class PlotHovmoller:
                     self.texts.append(None)
         self.logger.debug("Texts set to: %s", self.texts)
 
-    def set_units_labels(self):
-        """Set the units label of each subplot panel, None for dimensionless data."""
+    def set_units_labels(self, std_label: str = None):
+        """Set the units label of each subplot panel, None for dimensionless data.
+
+        Args:
+            std_label (str, optional): Label of the standardised panels in place of their units. Default is None.
+        """
         self.units_labels = []
         for data in self.data:
+            standardised = data.attrs.get("AQUA_ocean_drift_type", "").startswith("std_")
             for var in self.vars:
                 units = data[var].attrs.get("units", "")
                 if units and str(units).strip() not in ("1", "dimensionless"):
                     self.units_labels.append(unit_to_latex(units))
                 else:
-                    self.units_labels.append(None)
+                    self.units_labels.append(std_label if standardised else None)
         self.logger.debug("Units labels set to: %s", self.units_labels)
 
     def set_cbar_limits(self, cbar_limits: dict = None):
