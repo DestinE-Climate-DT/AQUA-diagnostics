@@ -13,6 +13,10 @@ from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 from .multiple_maps import plot_maps
 from .multivar_vertical_profiles import plot_multivars_vertical_profile
 
+# Diverging colormaps, one per variable, matching the ocean-drift anomaly maps
+TREND_CMAPS = {"thetao": "RdBu_r", "so": "BrBG"}
+DEFAULT_TREND_CMAP = "PuOr_r"
+
 
 class PlotTrends:
     """Class for plotting ocean trend diagnostics from xarray Datasets."""
@@ -99,6 +103,7 @@ class PlotTrends:
         self.set_description(content="Multi-level Trends")
         self.set_ytext()
         self.set_cbar_labels()
+        self.set_cmaps()
         self.set_nrowcol()
         self.set_extent()
         fig = plot_maps(
@@ -114,6 +119,7 @@ class PlotTrends:
             extent=self.extent,
             cbar_labels=self.cbar_labels,
             ytext=self.ytext,
+            cmap=self.cmap,
             return_fig=True,
             loglevel=self.loglevel,
         )
@@ -143,7 +149,7 @@ class PlotTrends:
         self.set_title()
         self.set_description(content="Trends of zonal mean of temperature (left) and salinity (right)")
         self.set_ytext()
-        self.set_cbar_labels()
+        self.set_cbar_labels(units_only=True)
         self.set_nrowcol()
         fig = plot_multivars_vertical_profile(
             maps=self.data_list,
@@ -252,26 +258,42 @@ class PlotTrends:
                     self.title_list.append(" ")
         self.logger.debug("Title list set to: %s", self.title_list)
 
-    def set_cbar_labels(self):
-        """Set the colorbar labels for each subplot from variable units."""
+    def set_cbar_labels(self, units_only: bool = False):
+        """Set the colorbar labels for each subplot from variable units.
+
+        Args:
+            units_only (bool, optional): If True, the label is only the units in square brackets.
+                The multi-level maps keep the short name as well. Defaults to False.
+        """
         self.cbar_labels = []
         for _ in range(len(self.data_list)):
             for var in self.vars:
                 units = self.data[var].attrs.get("units", "")
                 units_latex = unit_to_latex(units) if units else ""
-                cbar_label = f"{self.data[var].attrs.get('short_name', var)} ({units_latex})"
+                if units_only:
+                    cbar_label = f"[{units_latex}]" if units_latex else ""
+                else:
+                    cbar_label = f"{self.data[var].attrs.get('short_name', var)} ({units_latex})"
                 self.cbar_labels.append(cbar_label)
         self.logger.debug("Colorbar labels set to: %s", self.cbar_labels)
 
+    def set_cmaps(self):
+        """One colormap per column. Every depth row of a variable uses the same map."""
+        self.cmap = [TREND_CMAPS.get(var, DEFAULT_TREND_CMAP) for var in self.vars]
+        self.logger.debug("Colormaps set to: %s", self.cmap)
+
     def set_description(self, content=None):
         """Set the description metadata for the plot."""
-        model_startdate = self.data.attrs.get("AQUA_startdate", None)
-        model_enddate = self.data.attrs.get("AQUA_enddate", None)
-        self.description = f"{content} in the {self.region} region of {self.model} {self.exp}."
-        if model_startdate and model_enddate:
-            self.description += (
-                f" ({time_to_string(model_startdate, format='%Y-%m')} to {time_to_string(model_enddate, format='%Y-%m')})"
-            )
+        startdate = self.data.attrs.get("AQUA_startdate")
+        enddate = self.data.attrs.get("AQUA_enddate")
+        period = ""
+        if startdate and enddate:
+            period = f" between {time_to_string(startdate, format='%Y-%m')} and {time_to_string(enddate, format='%Y-%m')}"
+        self.description = (
+            f"Linear trends per year in the {self.region} region"
+            f" from {self.catalog} {self.model} {self.exp}{period}."
+            " Each row is one depth."
+        )
 
     def save_plot(
         self,
