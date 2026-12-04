@@ -164,7 +164,7 @@ def test_timeseries_levels(hovmoller_result, tmp_path):
     hov_plot.set_line_plot_colours()
 
     assert hov_plot.timeseries_data[0].sizes[hov.vert_coord] == 1
-    assert len(hov_plot.line_plot_colours) == 1
+    assert [len(colours) for colours in hov_plot.line_plot_colours.values()] == [1, 1]
     assert hov_plot.data is data
 
 

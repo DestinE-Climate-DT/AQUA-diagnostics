@@ -1,7 +1,8 @@
 """Module for plotting Hovmoller diagrams and timeseries from ocean drift diagnostics."""
 
+import numpy as np
 import xarray as xr
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib import colormaps
 
 from aqua.core.logger import log_configure
 from aqua.core.util import get_realizations, time_to_string, unit_to_latex
@@ -39,6 +40,9 @@ FULL_CMAPS = {"thetao": "plasma", "so": "YlGnBu"}
 ANOMALY_CMAPS = {"thetao": "RdBu_r", "so": "BrBG"}
 DEFAULT_FULL_CMAP = "YlGnBu"
 DEFAULT_ANOMALY_CMAP = "PuOr_r"
+
+# Fraction of each end of the anomaly colormap that colours the timeseries lines, leaving out its pale center
+LINE_CMAP_END = 0.25
 
 
 class PlotHovmoller:
@@ -228,15 +232,20 @@ class PlotHovmoller:
         self.timeseries_data = new_data_list
 
     def set_line_plot_colours(self):
-        """Set the color list for line plots based on the number of levels."""
+        """Set the line colours of each variable from the ends of its Hovmoller anomaly colormap.
+
+        The shallow half of the levels takes the end of the positive anomalies and the deep half the other one,
+        both from the darkest color inwards.
+        """
         nlev = len(self.levels)
-        n_red = nlev // 2
-        n_blue = nlev - n_red
-        # Paul Tol bright scheme, dark end only: no pale red or pale blue.
-        reds = LinearSegmentedColormap.from_list("reds", ["#882255", "#CC3311"])
-        blues = LinearSegmentedColormap.from_list("blues", ["#0077BB", "#332288"])
-        self.line_plot_colours = [reds(i / max(n_red - 1, 1)) for i in range(n_red)]
-        self.line_plot_colours += [blues(i / max(n_blue - 1, 1)) for i in range(n_blue)]
+        n_shallow = nlev // 2
+        positions = np.concatenate(
+            [np.linspace(0, LINE_CMAP_END, n_shallow), 1 - np.linspace(0, LINE_CMAP_END, nlev - n_shallow)[::-1]]
+        )
+        self.line_plot_colours = {}
+        for var in self.vars:
+            cmap = colormaps[ANOMALY_CMAPS.get(var, DEFAULT_ANOMALY_CMAP)].reversed()
+            self.line_plot_colours[var] = [cmap(position) for position in positions]
 
     def set_suptitle(self, content: str = None):
         """Set the suptitle for the Hovmoller plot."""
