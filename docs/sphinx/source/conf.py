@@ -38,3 +38,19 @@ html_theme_options = {
     "sticky_navigation": True,
     "navigation_depth": 4,
 }
+
+# -- Options for LaTeX/PDF output (make latexpdf) ----------------------------
+# https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-latex-output
+
+# pdflatex does not know these characters used in the docs (sigma, arrow, directory trees)
+latex_elements = {
+    "preamble": r"""
+\DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2500}{-}
+\DeclareUnicodeCharacter{2502}{|}
+\DeclareUnicodeCharacter{251C}{|}
+\DeclareUnicodeCharacter{2514}{`}
+\DeclareUnicodeCharacter{2570}{`}
+""",
+}
