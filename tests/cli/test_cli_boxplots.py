@@ -128,3 +128,14 @@ class TestMainExecutionFlow:
         run_calls = mock_bp_cls.return_value.run.call_args_list
         assert run_calls[0].kwargs["reader_kwargs"] == {"chunks": {"time": 12}, "realization": "r2"}
         assert run_calls[1].kwargs["reader_kwargs"] == {"zoom": 4}
+
+    def test_units_go_to_run_not_to_plot(self, build_config, mock_cluster, mock_bp):
+        """The group 'units' option reaches run() for dataset and reference, not plot_boxplots()."""
+        mock_bp_cls, mock_plot_cls = mock_bp
+        config_file = build_config({"boxplots": {"run": True, "variables": [{"vars": ["tprate"], "units": "mm/day"}]}})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        run_calls = mock_bp_cls.return_value.run.call_args_list
+        assert [call.kwargs["units"] for call in run_calls] == ["mm/day", "mm/day"]
+        assert "units" not in mock_plot_cls.return_value.plot_boxplots.call_args.kwargs
