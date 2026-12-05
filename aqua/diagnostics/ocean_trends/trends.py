@@ -85,6 +85,7 @@ class Trends(Diagnostic):
         """
         self.logger.info("Starting trend analysis workflow")
         super().retrieve(var=var, reader_kwargs=reader_kwargs, months_required=self.MINIMUM_MONTHS_REQUIRED)
+        self._fix_vert_coord_units()
         # self.data = self.data.chunk(chunks={"time": 12, "level": 1})  # this is needed to avoid a too large graph
 
         self.data, self.region = self.select_region(data=self.data, region=region, dim_mean=dim_mean)
@@ -232,6 +233,14 @@ class Trends(Diagnostic):
         self.logger.debug("Loading trend data in memory")
         trend_data.load()
         return trend_data
+
+    def _fix_vert_coord_units(self):
+        """Normalize vertical coordinate units and validate they are in metres."""
+        # HACK: some LRA datasets have levels in 'NEMO model layers' (also non NEMO models due to multi-IO)
+        if self.data[self.vert_coord].attrs["units"] == "NEMO model layers":
+            self.data[self.vert_coord].attrs["units"] = "m"
+        super()._check_data(data=self.data[self.vert_coord], var=self.vert_coord, units="m")
+        self.logger.debug("Data retrieved successfully")
 
     def save_netcdf(
         self,

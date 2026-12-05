@@ -105,6 +105,8 @@ def plot_multivars_vertical_profile(
             ax_pos=(nrows, ncols, i + 1),
             **kwargs,
         )
+        depth_units = maps[i][vert_coord].attrs.get("units", "m") or "m"
+        ax.set_ylabel(f"{vert_coord} [{depth_units}]")
         if ytext:
             logger.debug("Adding text in the plot: %s", ytext[i])
             ax.text(-0.3, 0.33, ytext[i], fontsize="large", color="dimgray", rotation=90, transform=ax.transAxes, ha="center")
@@ -126,8 +128,18 @@ def plot_multivars_vertical_profile(
         divider = make_axes_locatable(ax)
         cax = divider.append_axes("right", size="5%", pad=0.15, axes_class=plt.Axes)
         cbar = fig.colorbar(mappable, cax=cax, orientation="vertical")
-        if cbar_labels and i < len(cbar_labels):
-            cbar.set_label(cbar_labels[i])
+        # Units sit under the bar, below the latitude label. A side label is rotated
+        # and runs into the next panel; an xlabel on the bar lands on that latitude label.
+        if cbar_labels and i < len(cbar_labels) and cbar_labels[i]:
+            cbar.ax.text(
+                0.5,
+                -0.14,
+                cbar_labels[i],
+                transform=cbar.ax.transAxes,
+                ha="center",
+                va="top",
+                clip_on=False,
+            )
 
     # Add a super title
     if title:
