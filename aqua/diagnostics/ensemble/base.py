@@ -196,7 +196,7 @@ class BaseMixin(Diagnostic):
                 (e.g., 'EnsembleTimeseries', 'EnsembleLatLon', 'EnsembleZonal'). Defaults to None.
             description (str, optional): Description to include in metadata. Defaults to an auto-generated string.
             data_name (str, optional): Label for the output file (e.g., 'mean' or 'std'). Defaults to 'data'.
-            data (xarray.Dataset or xarray.DataArray, optional): The actual data to save. Defaults to None.
+            data (xarray.DataArray, optional): The actual data to save, written as a Dataset. Defaults to None.
             startdate (str or pd.Timestamp, optional): Start date to include in metadata. Defaults to None.
             enddate (str or pd.Timestamp, optional): End date to include in metadata. Defaults to None.
 
@@ -278,7 +278,7 @@ class BaseMixin(Diagnostic):
                 loglevel=self.loglevel,
             )
             outputsaver.save_netcdf(
-                dataset=data,
+                dataset=data.load().to_dataset(),
                 # diagnostic=self.diagnostic_name,
                 diagnostic_product=self.diagnostic_product,
                 metadata=metadata,

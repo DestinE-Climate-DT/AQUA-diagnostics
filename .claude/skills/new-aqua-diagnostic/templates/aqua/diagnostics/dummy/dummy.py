@@ -124,13 +124,9 @@ class Dummy(Diagnostic):
             outputdir (str, optional): The output directory. Default is '.'.
             rebuild (bool, optional): If True, overwrite an existing file. Default is True.
         """
-        # load_netcdf() matches startdate/enddate against the dataset-level attributes, while a bare DataArray
-        # keeps all of them on the variable: store a Dataset with the attributes at both levels, otherwise a
-        # plot-only run with dates in the configuration silently finds nothing to load.
-        data = self.result.to_dataset()
-        data.attrs.update(self.result.attrs)
+        # The OutputSaver writes only a Dataset. Load first, or self.result stays lazy and the plot computes it again.
         super().save_netcdf(
-            data=data,
+            data=self.result.load().to_dataset(),
             diagnostic=self.diagnostic_name,
             diagnostic_product=self.DIAGNOSTIC_PRODUCT,
             outputdir=outputdir,
