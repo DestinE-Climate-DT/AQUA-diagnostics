@@ -1,7 +1,8 @@
 """Module for plotting Hovmoller diagrams and timeseries from ocean drift diagnostics."""
 
-import matplotlib.pyplot as plt
+import numpy as np
 import xarray as xr
+from matplotlib import colormaps
 
 from aqua.core.logger import log_configure
 from aqua.core.util import get_realizations, time_to_string, unit_to_latex
@@ -39,6 +40,9 @@ FULL_CMAPS = {"thetao": "plasma", "so": "YlGnBu"}
 ANOMALY_CMAPS = {"thetao": "RdBu_r", "so": "BrBG"}
 DEFAULT_FULL_CMAP = "YlGnBu"
 DEFAULT_ANOMALY_CMAP = "PuOr_r"
+
+# Fraction of each end of the anomaly colormap that colours the timeseries lines, leaving out its pale center
+LINE_CMAP_END = 0.25
 
 
 class PlotHovmoller:
@@ -176,7 +180,7 @@ class PlotHovmoller:
             " at multiple depths, spatially averaged"
         )
         self.set_texts()
-        self.set_units_labels()
+        self.set_units_labels(std_label="Standardized anomalies")
         self.set_line_plot_colours()
         self.logger.debug("Plotting Timeseries for variables: %s", self.vars)
         fig = plot_multi_timeseries(
@@ -228,10 +232,20 @@ class PlotHovmoller:
         self.timeseries_data = new_data_list
 
     def set_line_plot_colours(self):
-        """Set the color list for line plots based on the number of levels."""
+        """Set the line colours of each variable from the ends of its Hovmoller anomaly colormap.
+
+        The shallow half of the levels takes the end of the positive anomalies and the deep half the other one,
+        both from the darkest color inwards.
+        """
         nlev = len(self.levels)
-        cmap = plt.cm.plasma_r
-        self.line_plot_colours = [cmap(0.3 + 0.7 * i / max(nlev - 1, 1)) for i in range(nlev)]
+        n_shallow = nlev // 2
+        positions = np.concatenate(
+            [np.linspace(0, LINE_CMAP_END, n_shallow), 1 - np.linspace(0, LINE_CMAP_END, nlev - n_shallow)[::-1]]
+        )
+        self.line_plot_colours = {}
+        for var in self.vars:
+            cmap = colormaps[ANOMALY_CMAPS.get(var, DEFAULT_ANOMALY_CMAP)].reversed()
+            self.line_plot_colours[var] = [cmap(position) for position in positions]
 
     def set_suptitle(self, content: str = None):
         """Set the suptitle for the Hovmoller plot."""
@@ -285,16 +299,21 @@ class PlotHovmoller:
                     self.texts.append(None)
         self.logger.debug("Texts set to: %s", self.texts)
 
-    def set_units_labels(self):
-        """Set the units label of each subplot panel, None for dimensionless data."""
+    def set_units_labels(self, std_label: str = None):
+        """Set the units label of each subplot panel, None for dimensionless data.
+
+        Args:
+            std_label (str, optional): Label of the standardised panels in place of their units. Default is None.
+        """
         self.units_labels = []
         for data in self.data:
+            standardised = data.attrs.get("AQUA_ocean_drift_type", "").startswith("std_")
             for var in self.vars:
                 units = data[var].attrs.get("units", "")
                 if units and str(units).strip() not in ("1", "dimensionless"):
                     self.units_labels.append(unit_to_latex(units))
                 else:
-                    self.units_labels.append(None)
+                    self.units_labels.append(std_label if standardised else None)
         self.logger.debug("Units labels set to: %s", self.units_labels)
 
     def set_cbar_limits(self, cbar_limits: dict = None):

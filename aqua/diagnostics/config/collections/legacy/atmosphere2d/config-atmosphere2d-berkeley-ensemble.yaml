@@ -9,14 +9,15 @@ datasets:
     startdate: null
     enddate: null
 
+# Same reference as config-atmosphere2d-temperature.j2, whose outputs are read
 references:
   - catalog: 'obs'
     model: 'BERKELEY-EARTH'
     exp: 'aqua-filled'
     source: 'r100-monthly'
     regrid: 'r100'
-    startdate: "1990-01-01"
-    enddate: "2020-12-31"
+    startdate: '1990-01-01'
+    enddate: '2014-12-31'
 
 setup:
   loglevel: 'WARNING'
@@ -36,7 +37,7 @@ diagnostics:
     #formulae: ['(10u^2+10v^2)^0.5'] #TODO: Formula implementation
     params:
       default:
-        #seasons: true #TODO: seasonal ensemble diagnostic
+        seasons: true # also process the seasonal climatology
         #seasons_stat: 'mean' # May become a list
         #vertical: false     # Vertical profile if variable 3d # this won't be used in the ensemble diagnostic
       (10u^2+10v^2)^0.5:
@@ -96,4 +97,20 @@ diagnostics:
         enddate: null
         plot_ensemble_members: True
       2t:
-        regions: ['global']
+        regions: ['global']  # EnsembleTimeseries has no region in its output names yet
+
+  seasonalcycles:
+    run: true
+    diagnostic_name: 'atmosphere2d'
+    variables: ['2t']
+    params:
+      2t:
+        regions: ['global', 'nh', 'sh']  # the regions of config-atmosphere2d-temperature.j2
+
+  lat_lon_profiles:
+    run: true
+    diagnostic_name: 'atmosphere2d'
+    mean_type: 'zonal'
+    variables:
+      - name: '2t'
+        regions: [null, 'tropics']  # global and tropics

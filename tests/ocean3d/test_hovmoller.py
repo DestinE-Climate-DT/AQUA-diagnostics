@@ -143,6 +143,8 @@ def test_panel_settings(hovmoller_result, tmp_path):
     hov_plot.set_cbar_limits({"thetao": {"anom_t0": (-0.5, 2.0)}})
 
     assert hov_plot.units_labels == ["K", "g kg$^{-1}$", "K", "g kg$^{-1}$", None, None]
+    hov_plot.set_units_labels(std_label="Standardized anomalies")
+    assert hov_plot.units_labels[4:] == ["Standardized anomalies"] * 2
     assert hov_plot.cmap == ["plasma", "YlGnBu"] + ["RdBu_r", "BrBG"] * 2
     expected = [DEFAULT_CBAR_LIMITS[var][drift] for drift in EXPECTED_DRIFT_TYPES for var in ("thetao", "so")]
     expected[2] = (-2.0, 2.0)  # the asymmetric anomaly limits are centered on zero
@@ -162,7 +164,7 @@ def test_timeseries_levels(hovmoller_result, tmp_path):
     hov_plot.set_line_plot_colours()
 
     assert hov_plot.timeseries_data[0].sizes[hov.vert_coord] == 1
-    assert len(hov_plot.line_plot_colours) == 1
+    assert [len(colours) for colours in hov_plot.line_plot_colours.values()] == [1, 1]
     assert hov_plot.data is data
 
 
