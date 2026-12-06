@@ -59,6 +59,8 @@ class TestHistogram:
         )
         assert self.hist.data.attrs["units"] == "K"
         assert len(list(tmp_path.rglob("*.nc"))) > 0
+        # Saving keeps the result in memory, so that the plots do not compute it again
+        assert self.hist.histogram_data.chunks is None
 
     def test_invalid_variable_raises(self):
         with pytest.raises(ValueError, match="nonexistent_var"):
