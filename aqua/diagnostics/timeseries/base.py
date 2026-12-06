@@ -310,7 +310,7 @@ class BaseMixin(Diagnostic):
 
         # Loading data in memory before saving to netcdf
         super().save_netcdf(
-            data=data,
+            data=data.load().to_dataset(),
             diagnostic=self.diagnostic_name,
             diagnostic_product=diagnostic_product,
             outputdir=outputdir,
@@ -325,7 +325,7 @@ class BaseMixin(Diagnostic):
             self.logger.info("Saving %s data for %s to netcdf in %s", str_freq, diagnostic_product, outputdir)
             # TODO: Check if the catalog entry generation is required for the std values
             super().save_netcdf(
-                data=data_std,
+                data=data_std.load().to_dataset(),
                 diagnostic=self.diagnostic_name,
                 diagnostic_product=diagnostic_product,
                 outputdir=outputdir,

@@ -27,9 +27,6 @@ from aqua.diagnostics.base.metadata import add_figure_metadata
 
 from .defaults import SAVE_FORMAT
 
-# Name xarray gives to an unnamed DataArray when writing it to NetCDF.
-DATAARRAY_VARIABLE = "__xarray_dataarray_variable__"
-
 # Formats the OutputSaver can write. These are the allowed ones, while SAVE_FORMAT is the default selection.
 VECTORIAL_FORMAT = ["pdf", "svg"]
 FIGURE_FORMAT = VECTORIAL_FORMAT + ["png"]
@@ -252,6 +249,9 @@ class OutputSaver:
         """
         Save an xarray Dataset as a NetCDF file with a generated filename.
 
+        The AQUA_* attributes of a Dataset with a single variable are copied at dataset level,
+        where load_netcdf looks for the dates, so that a plain to_dataset() is enough to save a DataArray.
+
         Args:
             dataset (xr.Dataset): The xarray Dataset to save.
             diagnostic_product (str): Product of the diagnostic analysis.
@@ -259,20 +259,21 @@ class OutputSaver:
             extra_keys (dict, optional): Dictionary of additional keys to include in the filename.
             metadata (dict, optional): Additional metadata to include in the NetCDF file.
             dict_catalog_entry (dict, optional): List of jinja and wildcard variables. Default is none.
+
+        Raises:
+            TypeError: If dataset is not an xarray Dataset.
         """
+        if not isinstance(dataset, xr.Dataset):
+            raise TypeError(
+                f"save_netcdf accepts only an xarray Dataset, got {type(dataset).__name__}: "
+                "convert a DataArray when saving it, with data.load().to_dataset()"
+            )
 
         filepath = self._core_save(diagnostic_product=diagnostic_product, file_format="nc", extra_keys=extra_keys)
 
         if not rebuild and os.path.exists(filepath):
             self.logger.info("File already exists and rebuild=False, skipping: %s", filepath)
             return filepath
-
-        if isinstance(dataset, xr.DataArray) and dataset.name is None:
-            self.logger.warning(
-                "Saving an unnamed DataArray to %s, stored as %s: the diagnostic should name its data before saving",
-                filepath,
-                DATAARRAY_VARIABLE,
-            )
 
         metadata = self.create_metadata(diagnostic_product=diagnostic_product, extra_keys=extra_keys, metadata=metadata)
 
@@ -285,6 +286,14 @@ class OutputSaver:
         # define a default list of jinja and wildcard variables if not provided
         if not dict_catalog_entry:
             dict_catalog_entry = {"jinjalist": ["freq", "stat", "region", "realization"], "wildcardlist": ["var"]}
+
+        # to_dataset() leaves the attributes on the variable. With more variables they can differ, as the
+        # region in the sea ice files, so it is up to the diagnostic to set what holds for the whole Dataset.
+        if len(dataset.data_vars) == 1:
+            variable_attrs = next(iter(dataset.data_vars.values())).attrs
+            for key, value in variable_attrs.items():
+                if key.startswith("AQUA_"):
+                    dataset.attrs.setdefault(key, value)
 
         dataset.attrs.update(metadata)
 
@@ -332,7 +341,7 @@ class OutputSaver:
             extra_keys (dict, optional): Dictionary of additional keys included in the filename.
                 Must match the ones used when saving, otherwise the file will not be found.
             as_dataarray (bool, optional): If True, return the single data variable of the file as a
-                DataArray, merging the dataset attributes into it. Use it when the data was saved as
+                DataArray, merging the dataset attributes into it. Use it when the diagnostic works on
                 a DataArray. Defaults to False, which returns the Dataset as it is on disk.
             startdate (str, optional): Start date to match against the file's AQUA_startdate metadata.
             enddate (str, optional): End date to match against the file's AQUA_enddate metadata.
@@ -391,16 +400,9 @@ class OutputSaver:
 
         name = list(data.data_vars)[0]
         dataarray = data[name]
-        # A DataArray written to disk keeps everything as variable attributes and leaves the dataset
-        # ones empty, while a Dataset written by save_netcdf carries its metadata at dataset level.
-        # Merging the two makes the two cases indistinguishable on the way back, with the variable
-        # attributes winning since they are the more specific ones.
+        # save_netcdf writes its metadata at dataset level, while the plot classes read it from the DataArray.
+        # The variable attributes win, since they are the more specific ones.
         dataarray.attrs = {**data.attrs, **dataarray.attrs}
-        if dataarray.name == DATAARRAY_VARIABLE:
-            self.logger.warning(
-                "Loaded an unnamed DataArray from %s: the diagnostic should name its data before saving", filepath
-            )
-            dataarray.name = None
         return dataarray
 
     def generate_folder(self, extension: str = "pdf"):

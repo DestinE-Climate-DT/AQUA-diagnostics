@@ -231,7 +231,7 @@ class Gregory(Diagnostic):
         if t2m:
             if std and self.t2m_std is not None:
                 super().save_netcdf(
-                    data=self.t2m_std,
+                    data=self.t2m_std.load().to_dataset(),
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
@@ -240,7 +240,7 @@ class Gregory(Diagnostic):
                 )
             if "monthly" in freq and self.t2m_monthly is not None:
                 super().save_netcdf(
-                    data=self.t2m_monthly,
+                    data=self.t2m_monthly.load().to_dataset(),
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
@@ -249,7 +249,7 @@ class Gregory(Diagnostic):
                 )
             if "annual" in freq and self.t2m_annual is not None:
                 super().save_netcdf(
-                    data=self.t2m_annual,
+                    data=self.t2m_annual.load().to_dataset(),
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
@@ -259,7 +259,7 @@ class Gregory(Diagnostic):
         if net_toa:
             if std and self.net_toa_std is not None:
                 super().save_netcdf(
-                    data=self.net_toa_std,
+                    data=self.net_toa_std.load().to_dataset(),
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
@@ -268,7 +268,7 @@ class Gregory(Diagnostic):
                 )
             if "monthly" in freq and self.net_toa_monthly is not None:
                 super().save_netcdf(
-                    data=self.net_toa_monthly,
+                    data=self.net_toa_monthly.load().to_dataset(),
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
@@ -277,7 +277,7 @@ class Gregory(Diagnostic):
                 )
             if "annual" in freq and self.net_toa_annual is not None:
                 super().save_netcdf(
-                    data=self.net_toa_annual,
+                    data=self.net_toa_annual.load().to_dataset(),
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,

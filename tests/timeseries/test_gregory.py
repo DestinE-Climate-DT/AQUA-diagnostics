@@ -141,12 +141,12 @@ class TestGregoryUnit:
 
     def test_save_netcdf_dispatches_expected_products(self, mocker, tmp_path):
         gp = Gregory(diagnostic_name="gregory", model="M", exp="E", source="S")
-        gp.t2m_monthly = self._da([1.0, 2.0])
-        gp.t2m_annual = self._da([1.0, 2.0], start="2000-01-01", freq="YS")
-        gp.t2m_std = xr.DataArray(np.array(1.0))
-        gp.net_toa_monthly = self._da([3.0, 4.0])
-        gp.net_toa_annual = self._da([3.0, 4.0], start="2000-01-01", freq="YS")
-        gp.net_toa_std = xr.DataArray(np.array(2.0))
+        gp.t2m_monthly = self._da([1.0, 2.0]).rename("2t")
+        gp.t2m_annual = self._da([1.0, 2.0], start="2000-01-01", freq="YS").rename("2t")
+        gp.t2m_std = xr.DataArray(np.array(1.0), name="2t")
+        gp.net_toa_monthly = self._da([3.0, 4.0]).rename("net_toa")
+        gp.net_toa_annual = self._da([3.0, 4.0], start="2000-01-01", freq="YS").rename("net_toa")
+        gp.net_toa_std = xr.DataArray(np.array(2.0), name="net_toa")
 
         save_mock = mocker.patch("aqua.diagnostics.timeseries.gregory.Diagnostic.save_netcdf")
         gp.save_netcdf(freq=["monthly", "annual"], std=True, t2m=True, net_toa=True, outputdir=str(tmp_path), rebuild=True)

@@ -213,7 +213,7 @@ class Histogram(Diagnostic):
 
         self.logger.info("Saving histogram for variable %s", var)
         super().save_netcdf(
-            data=self.histogram_data,
+            data=self.histogram_data.load().to_dataset(),
             diagnostic=self.diagnostic_name,
             diagnostic_product="histogram",
             outputdir=outputdir,

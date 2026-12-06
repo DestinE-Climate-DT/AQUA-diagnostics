@@ -370,7 +370,7 @@ class Stratification(Diagnostic):
         """Save the diagnostic output to a NetCDF file.
 
         Args:
-            data (xarray.Dataset or xarray.DataArray): The dataset or data array to save.
+            data (xarray.Dataset): The dataset to save.
             diagnostic (str, optional): High-level diagnostic category. Defaults to "ocean_circulation".
             diagnostic_product (str, optional): Specific diagnostic product name. Defaults to "stratification".
             region (str, optional): Region name to include in metadata or filename.

@@ -269,7 +269,7 @@ class LatLonProfiles(Diagnostic):
 
                 self.logger.info("Saving %s data for %s to netcdf in %s", SEASONS[i], diagnostic_product, outputdir)
                 super().save_netcdf(
-                    data=season_data,
+                    data=season_data.load().to_dataset(),
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
@@ -283,7 +283,7 @@ class LatLonProfiles(Diagnostic):
 
             self.logger.info("Saving %s data for %s to netcdf in %s", freq, diagnostic_product, outputdir)
             super().save_netcdf(
-                data=data,
+                data=data.load().to_dataset(),
                 diagnostic=self.diagnostic_name,
                 diagnostic_product=diagnostic_product,
                 outputdir=outputdir,
@@ -299,7 +299,7 @@ class LatLonProfiles(Diagnostic):
                     extra_keys = self._extra_keys(freq=freq, var=var, season=SEASONS[i], std=True)
 
                     super().save_netcdf(
-                        data=std_data,
+                        data=std_data.load().to_dataset(),
                         diagnostic=self.diagnostic_name,
                         diagnostic_product=diagnostic_product,
                         outputdir=outputdir,
@@ -313,7 +313,7 @@ class LatLonProfiles(Diagnostic):
                 extra_keys = self._extra_keys(freq="longterm", var=var, std=True)
 
                 super().save_netcdf(
-                    data=data_std,
+                    data=data_std.load().to_dataset(),
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,

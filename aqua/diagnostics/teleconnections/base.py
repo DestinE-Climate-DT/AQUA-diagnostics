@@ -155,6 +155,19 @@ class BaseMixin(Diagnostic):
 
         return data, index
 
+    def save_netcdf(self, data: xr.DataArray, **kwargs):
+        """
+        Save an index, a regression or a correlation, which the CLI and the plots handle as DataArrays.
+
+        Args:
+            data (xr.DataArray): The result to save, written as a Dataset.
+            **kwargs: The keyword arguments of Diagnostic.save_netcdf.
+
+        Returns:
+            str: The path of the NetCDF file.
+        """
+        return super().save_netcdf(data=data.load().to_dataset(), **kwargs)
+
     def load_definition(self, configdir: str = None, definition: str = "teleconnections-destine", telecname: str = None):
         """
         Load the definition for the teleconnections.
