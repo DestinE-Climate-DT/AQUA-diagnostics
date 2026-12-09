@@ -10,6 +10,7 @@ import sys
 
 import xarray as xr
 from ecmean import __version__ as eceversion
+from matplotlib.text import Text
 
 from aqua import Reader
 from aqua import __version__ as aquaversion
@@ -447,6 +448,8 @@ def main(argv=None):
                 ecmean.store(yamlfile=filename_dict["yml"], tablefile=filename_dict["txt"])
             ConfigStyle(loglevel=loglevel)
             ecmean_fig = ecmean.plot(diagname=diagnostic, returnfig=True, storefig=False)
+            for text in ecmean_fig.findobj(Text):
+                text.set_fontsize(text.get_fontsize() * 14 / 12)
 
             if save_format:
                 logger.info("Saving ecmean %s plot in format(s): %s", diagnostic, save_format)
