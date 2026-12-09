@@ -15,6 +15,7 @@ from aqua import Reader
 from aqua import __version__ as aquaversion
 from aqua.core.configurer import ConfigCatalog
 from aqua.core.exceptions import NoDataError, NotEnoughDataError
+from aqua.core.graphics import ConfigStyle
 from aqua.core.logger import log_configure
 from aqua.core.util import (
     get_arg,
@@ -444,6 +445,7 @@ def main(argv=None):
                 ecmean.store(yamlfile=filename_dict["yml"])
             elif diagnostic == "global_mean":
                 ecmean.store(yamlfile=filename_dict["yml"], tablefile=filename_dict["txt"])
+            ConfigStyle(loglevel=loglevel)
             ecmean_fig = ecmean.plot(diagname=diagnostic, returnfig=True, storefig=False)
 
             if save_format:
