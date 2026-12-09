@@ -131,20 +131,9 @@ class Diagnostic:
 
     def _select_period(self, data, startdate=None, enddate=None, label=""):
         """
-        Select a period from the retrieved data, resolving the requested dates
-        against what the catalog actually delivered.
-        Unset dates are replaced by the data bounds, dates outside the bounds are
-        clipped to them with a warning.
-
-        Args:
-            data (xarray Dataset or DataArray): The retrieved data.
-            startdate (str | None): The requested start date.
-            enddate (str | None): The requested end date.
-            label (str): Prefix for the log messages, e.g. '' or 'std_'.
-
-        Returns:
-            tuple: ``(selected, startdate, enddate)``, the data restricted to the period
-            and the resolved dates.
+        Select a period from the retrieved data: unset dates take the data bounds,
+        dates outside them are clipped with a warning. Raises NotEnoughDataError if empty.
+        Returns ``(selected, startdate, enddate)``; ``label`` prefixes the log messages.
         """
         eff_start, eff_end, start_bound, end_bound = effective_bounds(data)
 
