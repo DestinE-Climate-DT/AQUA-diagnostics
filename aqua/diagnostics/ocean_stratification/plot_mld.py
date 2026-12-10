@@ -272,7 +272,7 @@ class PlotMLD:
         """Set the colorbar limits and number of levels for MLD plots."""
         self.vmin = 0.0
         if self.obs:
-            self.vmax = max(self.obs["mld"].max(), self.obs["mld"].max())
+            self.vmax = max(self.data["mld"].max(), self.obs["mld"].max())
         else:
             self.vmax = self.data["mld"].max()
         self.vmax = self._round_up(self.vmax)
