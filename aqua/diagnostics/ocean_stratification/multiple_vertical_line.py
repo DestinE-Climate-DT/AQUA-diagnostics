@@ -116,7 +116,8 @@ def plot_multi_vertical_lines(
         logger.debug("Setting super title to %s", title)
         fig.suptitle(title)
     handles, labels = fig.axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="outside lower center", ncol=len(labels), frameon=False, fontsize="medium")
+    if labels:  # matplotlib fails on a legend with no columns
+        fig.legend(handles, labels, loc="outside lower center", ncol=len(labels), frameon=False, fontsize="medium")
 
     if return_fig:
         return fig
