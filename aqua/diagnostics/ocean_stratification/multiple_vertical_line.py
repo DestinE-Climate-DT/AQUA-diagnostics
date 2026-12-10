@@ -33,7 +33,7 @@ def plot_multi_vertical_lines(
     """Plot multiple vertical line profiles in a grid layout.
 
     Rows correspond to datasets in ``data_list``; columns correspond to ``variables``.
-    Legend is shown on the first column only. ``xtext``/``ytext`` override axis labels
+    The panels share one legend, below them. ``xtext``/``ytext`` override axis labels
     set by ``plot_vertical_lines`` when provided.
 
     Args:
@@ -70,9 +70,8 @@ def plot_multi_vertical_lines(
         figsize = figsize if figsize is not None else grid_figure_size(nrows, ncols, panel_ratio=1.5)
         logger.debug("Creating a %d x %d grid with figsize %s", nrows, ncols, figsize)
 
-    fig = plt.figure(figsize=figsize)
-    # wspace: room for the depth axis labels of the following panel (margins set by subplots_adjust below)
-    spec = fig.add_gridspec(nrows=nrows, ncols=ncols, wspace=0.4, hspace=0.1)
+    fig = plt.figure(figsize=figsize, layout="constrained")  # margins fitted to the labels
+    spec = fig.add_gridspec(nrows=nrows, ncols=ncols)
 
     for j in range(nrows):
         for i, var in enumerate(variables):
@@ -98,10 +97,7 @@ def plot_multi_vertical_lines(
                 ax.set_xlabel(xtext[i])
             if ytext:
                 ax.set_ylabel(ytext[i])
-            if i == 0:  # only first column
-                ax.legend()
-            else:
-                ax.legend().remove()
+            ax.get_legend().remove()  # one legend for all the panels, added at the end
 
             if text:
                 logger.debug("Adding text in the plot: %s", text)
@@ -116,12 +112,11 @@ def plot_multi_vertical_lines(
                     ha="center",
                 )
 
-    # Adjust overall layout (tight_layout is skipped with a gridspec setting wspace/hspace)
-    fig.subplots_adjust(bottom=0.1, top=0.9, left=0.08, right=0.95)
-
     if title:
         logger.debug("Setting super title to %s", title)
-        fig.suptitle(title, y=1.05)
+        fig.suptitle(title)
+    handles, labels = fig.axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=len(labels), frameon=False, fontsize="medium")
 
     if return_fig:
         return fig

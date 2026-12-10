@@ -11,7 +11,7 @@ import xarray as xr
 from aqua.core.graphics import ConfigStyle, plot_timeseries
 from aqua.core.logger import log_configure
 from aqua.core.timstat import TimStat
-from aqua.core.util import grid_figure_size
+from aqua.core.util import grid_figure_size, legend_above
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 
 from .util import add_row_label, set_year_ticks
@@ -78,8 +78,8 @@ def plot_multi_timeseries(
         timstat = TimStat(loglevel=loglevel)
         maps = [timstat.timstat(data, stat="mean", freq="YS", exclude_incomplete=True, center_time=True) for data in maps]
 
-    fig = plt.figure(figsize=figsize)
-    spec = fig.add_gridspec(nrows=nrows, ncols=ncols, wspace=0.28, hspace=0.55)
+    fig = plt.figure(figsize=figsize, layout="constrained")  # margins fitted to the labels
+    spec = fig.add_gridspec(nrows=nrows, ncols=ncols)
 
     data_labels = [str(x) for x in levels]
 
@@ -99,16 +99,6 @@ def plot_multi_timeseries(
                 loglevel=loglevel,
                 colors=line_plot_colours.get(var) if line_plot_colours else None,
             )
-            # The line colours change with the variable, so each panel has its own legend below it
-            ax.legend(
-                loc="upper center",
-                bbox_to_anchor=(0.5, -0.28),
-                ncol=4,
-                frameon=False,
-                borderaxespad=0,
-                handlelength=1.2,
-                columnspacing=1.0,
-            )
             drift_type = maps[j].attrs.get("AQUA_ocean_drift_type", "full")
             if drift_type != "full":
                 limit = np.nanmax(np.abs(maps[j][var].values))
@@ -120,11 +110,13 @@ def plot_multi_timeseries(
             if text and text[k]:
                 add_row_label(ax, text[k])
 
-    fig.subplots_adjust(left=0.14, right=0.98, bottom=0.08, top=0.92)
-
     if title:
         logger.debug("Setting super title to %s", title)
         fig.suptitle(title)
+
+    # The line colours change with the variable, so each column has its own legend, above its first panel
+    for ax in fig.axes[: len(variables)]:
+        legend_above(ax, ncol=4, handlelength=1.2, columnspacing=1.0)
 
     if return_fig:
         return fig
