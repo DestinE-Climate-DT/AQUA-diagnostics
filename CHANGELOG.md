@@ -15,7 +15,7 @@ Complete list:
 - Ensemble: seasonal climatology maps in `aqua analysis ensemble`, enabled with `seasons: true` in the `biases` params (#554)
 - Ensemble: latitude profiles and seasonal cycles with `EnsembleProfiles` and `PlotEnsembleProfiles`, zonal means for the atmosphere 3D collection and sea ice maps in `aqua analysis ensemble`; missing realizations are reported (#554)
 - Ensemble: `aqua analysis ensemble` uses jinja collection configs, so the references follow `--kind` as in `aqua analysis` (#554)
-- ECmean: require ecmean>=0.3.1 and switch to the new default climatologies `EC26-CMIP-HR` (PIs) and `EC26-CMIP` (global means), replacing `EC24` and `EC23`; results are not comparable with previous versions (#PR)
+- ECmean: require ecmean>=0.3.1 and switch to the new default climatologies `EC26-CMIP-HR` (PIs) and `EC26-CMIP` (global means), replacing `EC24` and `EC23`; results are not comparable with previous versions (#619)
 - ECmean: the global mean is checked to be finite (#583)
 - Boxplots: the units option of a variable group no longer crashes, and the anomaly y-axis label uses the data units (#606)
 - Trends: colorbar and units configurable per variable (#604)
