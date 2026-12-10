@@ -1,11 +1,15 @@
 from pathlib import Path
 from unittest.mock import MagicMock
 
+import cartopy.crs as ccrs
+import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 import xarray as xr
+from cartopy.mpl.gridliner import Gridliner
 
 from aqua.diagnostics.ocean_stratification import PlotMLD, PlotStratification
+from aqua.diagnostics.ocean_stratification.mld_profiles import plot_maps
 from aqua.diagnostics.ocean_stratification.stratification import Stratification
 from tests.shared_constants import APPROX_REL, DPI, LOGLEVEL, assert_nonempty
 
@@ -127,6 +131,30 @@ def mld_plot(strat_map_result, strat_config):
         loglevel=loglevel,
     ).plot_mld(region=strat_config["map_region"], proj_name="Orthographic", save_format=["png"], dpi=dpi)
     return tmp_path
+
+
+@pytest.mark.parametrize(
+    "proj", [ccrs.PlateCarree(central_longitude=-55), ccrs.Orthographic(central_longitude=-55, central_latitude=55)]
+)
+def test_mld_maps_label_coordinates_once(proj):
+    """Each map gets one set of coordinate labels, from plot_single_map only for the Orthographic projection."""
+    mld = xr.DataArray(np.arange(150.0).reshape(10, 15), coords={"lat": np.arange(50, 60), "lon": np.arange(-62, -47)})
+    fig = plot_maps(maps=[mld, mld], proj=proj, extent=[-62, -48, 50, 59], cyclic_lon=False, return_fig=True)
+
+    assert [sum(isinstance(child, Gridliner) for child in ax.get_children()) for ax in fig.axes[:2]] == [1, 1]
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("data_max, obs_max", [(1226.0, 56.0), (56.0, 1226.0)])
+def test_mld_colorbar_covers_both_maps(data_max, obs_max):
+    """The shared colorbar reaches the deeper of the two mixed layers, so that neither map saturates."""
+    plot = object.__new__(PlotMLD)
+    plot.logger = MagicMock()
+    plot.data = xr.Dataset({"mld": ("lat", [0.0, data_max])})
+    plot.obs = xr.Dataset({"mld": ("lat", [0.0, obs_max])})
+    plot.set_cbar_limits()
+
+    assert plot.vmax == 1250
 
 
 def test_mld_map(strat_map_result):
