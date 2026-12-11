@@ -115,6 +115,9 @@ def plot_maps(
     # Adjust the location of the subplots on the page to make room for the colorbar
     fig.subplots_adjust(bottom=0.25, top=0.9, left=0.05, right=0.95, wspace=0.1, hspace=0.5)
 
+    # plot_single_map labels the coordinates of the Orthographic maps, the others get their labels below
+    orthographic = isinstance(proj, ccrs.Orthographic)
+
     for i in range(len(maps)):
         if cbar_number == "separate":
             vmin, vmax = evaluate_colorbar_limits(maps=maps[i], sym=sym)
@@ -144,11 +147,11 @@ def plot_maps(
             fig=fig,
             loglevel=loglevel,
             ax_pos=(nrows, ncols, i + 1),
-            gridlines=True,
+            gridlines=orthographic,
             **kwargs,
         )
 
-        if proj.__class__ == ccrs.Orthographic:
+        if orthographic:
             theta = np.linspace(0, 2 * np.pi, 100)
             verts = np.vstack([np.sin(theta), np.cos(theta)]).T
             circle = mpath.Path(verts * 0.5 + 0.5)

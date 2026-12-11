@@ -152,6 +152,9 @@ class TestEnsembleTimeseries:
 
         assert fig is not None
         assert ax is not None
+        fig.draw_without_rendering()
+        # the members are drawn first: their plotting resets the title, raised above the legend
+        assert ax.get_legend().get_window_extent().y1 <= ax.title.get_window_extent().y0
 
         cat = conf["catalog_list"][0]
         mod = conf["model_list"][0]
