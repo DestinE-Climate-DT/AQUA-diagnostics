@@ -1,0 +1,40 @@
+# Currently, the diagnostic supports comparing one dataset against one reference dataset at a time.
+datasets:
+  - catalog: null
+    model: null
+    exp: null
+    source: null
+    regrid: null
+    reader_kwargs: null # it can be a dictionary with reader kwargs
+    startdate: null
+    enddate: null
+
+# Same reference as config-atmosphere3d-plev.j2, whose outputs are read
+references:
+  - catalog: '{{ references.atmosphere3d_plev.catalog }}'
+    model: '{{ references.atmosphere3d_plev.model }}'
+    exp: '{{ references.atmosphere3d_plev.exp }}'
+    source: '{{ references.atmosphere3d_plev.source }}'
+    regrid: '{{ regrid }}'
+
+setup:
+  loglevel: '{{ loglevel }}'
+
+output:
+  outputdir: "./"
+  rebuild: {{ output.rebuild }}
+  save_netcdf: {{ output.save_netcdf }}
+  save_format: {{ output.save_format }}
+  dpi: {{ output.dpi }}
+
+diagnostics:
+  zonal:
+    run: true
+    diagnostic_name: 'atmosphere3d'
+    variables: ['t', 'u', 'v', 'q']
+    plot_params:
+      default:
+        ylim: [100000, 100]
+        ylabel: 'Pressure (Pa)'
+        cmap: 'RdBu_r'
+        cmap_std: 'viridis'

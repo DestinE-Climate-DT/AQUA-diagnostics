@@ -119,7 +119,15 @@ Here we describe only the specific settings for the boxplots diagnostic.
 
     * ``run``: enable/disable the diagnostic.
     * ``diagnostic_name``: name of the diagnostic. ``boxplots`` by default, but can be changed when the boxplots CLI is invoked within another ``recipe`` diagnostic, as is currently done for ``Radiation``.
-    * ``variables``: list of variables to analyse.
+    * ``variables``: list of variable groups, one figure per group. Each group accepts:
+
+        * ``vars``: list of variables plotted together. A leading ``-`` flips the sign (e.g. ``-tnlwrf``).
+        * ``units``: target units, applied to datasets and references before computing the field means
+          (e.g. ``'mm/day'``). Give one string for one variable, or a list with one entry per variable.
+          If not set, the native units are kept.
+        * ``anomalies``: plot anomalies with respect to the mean of a reference instead of absolute values.
+        * ``add_mean_line``: add a dashed line at the mean of each box.
+        * ``ref_number``: position in ``references`` of the reference used for the anomalies.
 
 .. code-block:: yaml
 
@@ -127,11 +135,16 @@ Here we describe only the specific settings for the boxplots diagnostic.
       boxplots:
         run: true
         diagnostic_name: 'radiation_toa'
-        variables: ['-tnlwrf', 'tnswrf']
-        - vars: ['-tnlwrf', 'tnswrf']
-          add_mean_line: true
-          anomalies: true
-          ref_number: 0 # use ERA5 as reference for anomalies
+        variables:
+          - vars: ['-tnlwrf', 'tnswrf']
+            add_mean_line: true
+            anomalies: true
+            ref_number: 0 # use ERA5 as reference for anomalies
+          - vars: ['tprate']
+            units: 'mm/day'
+            add_mean_line: true
+            anomalies: true
+            ref_number: 0
 
 Output
 ------

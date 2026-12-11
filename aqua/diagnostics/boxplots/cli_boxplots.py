@@ -58,9 +58,11 @@ def main(argv=None):
 
         for group in variable_groups:
             variables = group.get("vars", [])
-            plot_kwargs = {k: v for k, v in group.items() if k != "vars"}
+            # 'units' is a compute option (unit conversion in Boxplots.run), not a plot option
+            units = group.get("units")
+            plot_kwargs = {k: v for k, v in group.items() if k not in ("vars", "units")}
 
-            cli.logger.info("Running %s for %s with options %s", TOOLNAME_KEY, variables, plot_kwargs)
+            cli.logger.info("Running %s for %s (units: %s) with options %s", TOOLNAME_KEY, variables, units, plot_kwargs)
 
             fldmeans = []
             for dataset in datasets:
@@ -76,6 +78,7 @@ def main(argv=None):
                 try:
                     boxplots.run(
                         var=variables,
+                        units=units,
                         reader_kwargs=dataset.get("reader_kwargs") or {},
                     )
                 except NotEnoughDataError:
@@ -102,7 +105,7 @@ def main(argv=None):
                     loglevel=cli.loglevel,
                 )
                 try:
-                    boxplots_ref.run(var=variables, reader_kwargs=reference.get("reader_kwargs") or {})
+                    boxplots_ref.run(var=variables, units=units, reader_kwargs=reference.get("reader_kwargs") or {})
                 except NotEnoughDataError:
                     cli.logger.error(
                         "Skipping reference %s (%s, %s): not enough data",
