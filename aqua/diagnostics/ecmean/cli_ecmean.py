@@ -450,6 +450,10 @@ def main(argv=None):
             ecmean_fig = ecmean.plot(diagname=diagnostic, returnfig=True, storefig=False)
             for text in ecmean_fig.findobj(Text):
                 text.set_fontsize(text.get_fontsize() * 14 / 12)
+            # cell values in bold (observations are italic)
+            for text in ecmean_fig.axes[0].texts:
+                if text.get_fontstyle() == "normal":
+                    text.set_fontweight("bold")
 
             if save_format:
                 logger.info("Saving ecmean %s plot in format(s): %s", diagnostic, save_format)
