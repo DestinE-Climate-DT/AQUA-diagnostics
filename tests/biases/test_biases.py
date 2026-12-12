@@ -5,6 +5,7 @@ import cartopy.crs as ccrs
 import numpy as np
 import pytest
 import xarray as xr
+from scipy import stats
 
 from aqua.core.exceptions import NoDataError
 from aqua.diagnostics import Climatology, PlotBias, PlotClimatology, StatBias
@@ -117,6 +118,15 @@ class TestBiases:
         assert isinstance(result, xr.DataArray)
         assert result.dtype == bool
         assert bool(result.all())
+
+        # The vectorised t-test matches scipy point by point, NaNs and min_samples included
+        rng = np.random.default_rng(42)
+        model, ref = rng.normal(size=(3, 10)), rng.normal(0.5, 2.0, size=(3, 12))
+        model[0, :4] = np.nan  # fewer samples, still enough
+        model[1, 2:] = np.nan  # below min_samples
+        expected = [stats.ttest_ind(m[np.isfinite(m)], r, equal_var=False).pvalue for m, r in zip(model, ref)]
+        expected[1] = np.nan
+        np.testing.assert_allclose(stat_gb.ttest_at_grid_point(model, ref), expected)
 
     def test_bias_with_stat(self, climatology_instance, plot_biases_instance, test_var):
         gb = climatology_instance
