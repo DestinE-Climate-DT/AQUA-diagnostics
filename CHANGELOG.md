@@ -9,6 +9,8 @@ Unreleased in the current development version (target v0.28.0):
 Main changes:
 
 Complete list:
+- Biases: CLI optimization for try/except (#563)
+- Remove module-level `xr.set_options(keep_attrs=True)` calls from tools and the `new-aqua-diagnostic` skeleton, which silently changed xarray's global state on import; xarray already keeps attrs by default (#566).
 - Diagnostic base: simplify time bound selection in `retrieve` with a single `_select_period` method and `effective_bounds` in `time_util`; a std period with only one date no longer crashes, a period with no data raises `NotEnoughDataError` (#548)
 - Ocean3d: Graphical improvements for Ocean timeseries (#594)
 - Boxplots: centering values into the boxes (#611)
