@@ -1,0 +1,37 @@
+# Currently, the diagnostic supports comparing one dataset against one reference dataset at a time.
+datasets:
+  - catalog: null
+    model: null
+    exp: null
+    source: null
+    regrid: null
+    reader_kwargs: null # it can be a dictionary with reader kwargs
+    startdate: null
+    enddate: null
+
+# Same reference as config-ocean2d-sst.j2, whose outputs are read
+references:
+  - catalog: '{{ references.ocean2d_sst.catalog }}'
+    model: '{{ references.ocean2d_sst.model }}'
+    exp: '{{ references.ocean2d_sst.exp }}'
+    source: '{{ references.ocean2d_sst.source }}'
+    regrid: '{{ regrid }}'
+
+setup:
+  loglevel: '{{ loglevel }}'
+
+output:
+  outputdir: "./"
+  rebuild: {{ output.rebuild }}
+  save_netcdf: {{ output.save_netcdf }}
+  save_format: {{ output.save_format }}
+  dpi: {{ output.dpi }}
+
+diagnostics:
+  lat_lon_profiles:
+    run: true
+    diagnostic_name: 'ocean2d'
+    mean_type: 'zonal'
+    variables:
+      - name: 'tos'
+        regions: [null]  # global

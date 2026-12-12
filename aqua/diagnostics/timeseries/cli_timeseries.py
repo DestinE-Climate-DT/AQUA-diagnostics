@@ -13,6 +13,7 @@ import sys
 
 import pandas as pd
 
+from aqua.core.exceptions import NotEnoughDataError
 from aqua.diagnostics.base import DiagnosticCLI, load_var_config, round_enddate, round_startdate, template_parse_arguments
 from aqua.diagnostics.timeseries import Gregory, PlotGregory, PlotSeasonalCycles, PlotTimeseries, SeasonalCycles, Timeseries
 
@@ -51,13 +52,14 @@ def main(argv=None):
             diagnostic_name = cli.config_dict["diagnostics"]["timeseries"].get("diagnostic_name", "timeseries")
             center_time = cli.config_dict["diagnostics"]["timeseries"].get("center_time", True)
             exclude_incomplete = cli.config_dict["diagnostics"]["timeseries"].get("exclude_incomplete", True)
+            include_global = cli.config_dict["diagnostics"]["timeseries"].get("include_global", True)
 
             for var in cli.config_dict["diagnostics"]["timeseries"].get("variables", []):
                 var_config, regions = load_var_config(
                     cli.config_dict,
                     var,
                     diagnostic="timeseries",
-                    prepend_global=True,
+                    prepend_global=include_global,
                     collapse_freq_keys=_TIMESERIES_FREQ_KEYS,
                 )
                 cli.logger.info(
@@ -125,7 +127,7 @@ def main(argv=None):
                                         # create_catalog_entry=False,
                                         reader_kwargs=reference.get("reader_kwargs") or {},
                                     )
-                                except ValueError as e:
+                                except (ValueError, NotEnoughDataError) as e:
                                     # Model and reference periods do not overlap at all (or another data
                                     # availability issue): skip this reference instead of crashing the CLI.
                                     cli.logger.warning(f"Skipping reference {reference} for variable {var}: {e}")
@@ -206,7 +208,7 @@ def main(argv=None):
                     cli.config_dict,
                     var,
                     diagnostic="timeseries",
-                    prepend_global=True,
+                    prepend_global=include_global,
                     collapse_freq_keys=_TIMESERIES_FREQ_KEYS,
                 )
                 cli.logger.info(f"Running Timeseries diagnostic for variable {var} with config {var_config}")
@@ -273,7 +275,7 @@ def main(argv=None):
                                         # create_catalog_entry=False,
                                         reader_kwargs=reference.get("reader_kwargs") or {},
                                     )
-                                except ValueError as e:
+                                except (ValueError, NotEnoughDataError) as e:
                                     # Model and reference periods do not overlap at all (or another data
                                     # availability issue): skip this reference instead of crashing the CLI.
                                     cli.logger.warning(f"Skipping reference {reference} for variable {var}: {e}")
@@ -357,6 +359,7 @@ def main(argv=None):
             diagnostic_name = cli.config_dict["diagnostics"]["seasonalcycles"].get("diagnostic_name", "seasonalcycles")
             center_time = cli.config_dict["diagnostics"]["seasonalcycles"].get("center_time", True)
             exclude_incomplete = cli.config_dict["diagnostics"]["seasonalcycles"].get("exclude_incomplete", True)
+            include_global = cli.config_dict["diagnostics"]["seasonalcycles"].get("include_global", True)
 
             for var in cli.config_dict["diagnostics"]["seasonalcycles"].get("variables", []):
                 try:
@@ -364,7 +367,7 @@ def main(argv=None):
                         cli.config_dict,
                         var,
                         diagnostic="seasonalcycles",
-                        prepend_global=True,
+                        prepend_global=include_global,
                     )
                     cli.logger.info(f"Running SeasonalCycles diagnostic for variable {var} with config {var_config}")
 
@@ -425,7 +428,7 @@ def main(argv=None):
                                         # create_catalog_entry=False,
                                         reader_kwargs=reference.get("reader_kwargs") or {},
                                     )
-                                except ValueError as e:
+                                except (ValueError, NotEnoughDataError) as e:
                                     # Model and reference periods do not overlap at all (or another data
                                     # availability issue): skip this reference instead of crashing the CLI.
                                     cli.logger.warning(f"Skipping reference {reference} for variable {var}: {e}")

@@ -18,8 +18,9 @@ dependencies:
   # z3fdb (pip, fdb extra) requires zarr~=3.1.6: conda installs zarr through aqua-core,
   # so pin it here or pip later replaces the conda zarr with its own
   - zarr>=3.1.6,<3.2
-  # ecmean depends on esmpy binary, so we need to install it first
-  - esmpy<=8.9.1
+  # ecmean from conda-forge brings xesmf and esmpy
+  # keep the version in sync with pyproject.toml
+  - ecmean>=0.3.1
   # various
   - pip
   - pip:

@@ -39,7 +39,7 @@ dependencies = [
     "cartopy",
     "dask",
     "distributed",
-    "ecmean>=0.2.2",
+    "ecmean>=0.3.1",
     "filelock",
     "geopandas",
     "matplotlib",
@@ -81,7 +81,7 @@ tests = [
 ]
 style = [
     "pre-commit",
-    "ruff==0.17.4"
+    "ruff==0.17.6"
 ]
 # minimal = [
 #     "aqua-diagnostics[core]"
