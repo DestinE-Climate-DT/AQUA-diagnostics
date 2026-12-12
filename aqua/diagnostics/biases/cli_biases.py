@@ -92,17 +92,25 @@ def main(argv=None):
         default_params = all_plot_params.get("default", {})
 
         for var, is_formula in all_vars:
+            cli.logger.info("Running Climatology diagnostic for %s: %s", "formula" if is_formula else "variable", var)
+            var_params = all_plot_params.get(var, {})
+            plot_params = {**default_params, **var_params}
+
+            vmin, vmax = plot_params.get("vmin"), plot_params.get("vmax")
+            param_dict = tool_dict.get("params", {}).get(var, {})
+            units = param_dict.get("units", None)
+            long_name = param_dict.get("long_name", None)
+            short_name = param_dict.get("short_name", None)
+
+            show_stats = default_params.get("show_stats", False)
+            show_significance = plot_params.get("show_significance", False)
+            significance_alpha = plot_params.get("significance_alpha", 0.05)
+            stipple_density = plot_params.get("stipple_density", None)
+            stipple_size = plot_params.get("stipple_size", 0.8)
+            target_spacing_deg = plot_params.get("target_spacing_deg", 2)
+
+            # Data and climatologies (saved as netCDF by compute_climatology): a failure skips the variable
             try:
-                cli.logger.info("Running Climatology diagnostic for %s: %s", "formula" if is_formula else "variable", var)
-                var_params = all_plot_params.get(var, {})
-                plot_params = {**default_params, **var_params}
-
-                vmin, vmax = plot_params.get("vmin"), plot_params.get("vmax")
-                param_dict = tool_dict.get("params", {}).get(var, {})
-                units = param_dict.get("units", None)
-                long_name = param_dict.get("long_name", None)
-                short_name = param_dict.get("short_name", None)
-
                 biases_dataset.retrieve(
                     var=var,
                     units=units,
@@ -120,13 +128,6 @@ def main(argv=None):
                     reader_kwargs=reference.get("reader_kwargs") or {},
                 )
 
-                show_stats = default_params.get("show_stats", False)
-                show_significance = plot_params.get("show_significance", False)
-                significance_alpha = plot_params.get("significance_alpha", 0.05)
-                stipple_density = plot_params.get("stipple_density", None)
-                stipple_size = plot_params.get("stipple_size", 0.8)
-                target_spacing_deg = plot_params.get("target_spacing_deg", 2)
-
                 # Compute climatologies (seasonal if specified) and areas if stats are to be shown
                 biases_dataset.compute_climatology(
                     seasonal=seasons,
@@ -136,10 +137,15 @@ def main(argv=None):
                     areas=bool(show_stats),
                 )
                 biases_reference.compute_climatology(seasonal=seasons, seasons_stat=seasons_stat, areas=bool(show_stats))
+            except Exception as e:
+                cli.log_failure(e, "%s %s", "formula" if is_formula else "variable", var)
+                continue
 
-                if short_name is not None:
-                    var = short_name
+            if short_name is not None:
+                var = short_name
 
+            # Plots: the netCDF are already saved, so a failure here only skips the figures
+            try:
                 if "plev" in biases_dataset.data.get(var, {}).dims and plev:
                     plev_list = to_list(plev)
                 else:
@@ -219,7 +225,7 @@ def main(argv=None):
                         vmax=vmax_v,
                     )
             except Exception as e:
-                cli.log_failure(e, "%s %s", "formula" if is_formula else "variable", var)
+                cli.log_failure(e, "bias plots of %s", var)
 
     cli.close_dask_cluster()
 
