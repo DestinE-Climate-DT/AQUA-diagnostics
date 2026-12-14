@@ -65,22 +65,39 @@ Basic usage
 Configuration
 -------------
 
-The product is enabled with the ``seaice_2d_bias`` block of ``config-seaice-ensemble.yaml``:
+In ``aqua analysis ensemble``, the ``seaice`` collection reads the configurations of the sea ice diagnostic,
+``config-seaice-concentration.j2`` (``fraction``) and ``config-seaice-thickness.j2`` (``thickness``), and uses their ``seaice_2d_bias`` block.
+As in the sea ice diagnostic, each reference is used for its ``use_for_method`` and for the regions of its ``domain``.
+The settings of the ensemble plots are in the ``ensemble_plot`` block, by region (projection and extent) and by method (colour limits):
 
 .. code-block:: yaml
 
     seaice_2d_bias:
       run: true
-      diagnostic_name: 'seaice'
-      methods: ['fraction', 'thickness']
+      methods: ["fraction"]
       regions: ['arctic', 'antarctic']
       months: [3, 9]
       references:
+        - <<: *ref_osi_nh       # domain: "nh"
+          use_for_method: "fraction"
+        - <<: *ref_osi_sh       # domain: "sh"
+          use_for_method: "fraction"
+      ensemble_plot:
+        arctic:
+          projection: 'nh_polar_stereo'
+          extent: [-180, 180, 50, 90]
+        antarctic:
+          projection: 'sh_polar_stereo'
+          extent: [-180, 180, -90, -50]
         fraction:
-          arctic: {catalog: 'obs', model: 'OSI-SAF', exp: 'osi-saf-ssmis', source: 'nh-monthly'}
-          antarctic: {catalog: 'obs', model: 'OSI-SAF', exp: 'osi-saf-ssmis', source: 'sh-monthly'}
-
-The ``plot_params`` section sets the projection and extent of each region and the colour limits of each method.
+          vmin_ensemble: 0          # ensemble mean
+          vmax_ensemble: 1
+          vmax_std_ensemble: 0.2    # ensemble STD
+          vmin: -0.5                # bias
+          vmax: 0.5
+          cmap_ensemble: 'Blues_r'
+          cmap_std_ensemble: 'viridis'
+          cbar_label: 'Sea ice fraction'
 
 Output
 ------

@@ -202,18 +202,27 @@ Contributions are welcome — please open an issue or a pull request.
 Atmosphere 3D collection
 ------------------------
 
-In ``aqua analysis ensemble``, the ``atmosphere3d`` collection uses the ``zonal`` block of ``config-atmosphere3d-ensemble.yaml``:
+In ``aqua analysis ensemble``, the ``atmosphere3d`` collection reads ``config-atmosphere3d-plev.j2``, the configuration of the biases diagnostic.
+Its ``biases`` block has ``vertical: true``, so the ensemble computes the zonal means of its variables instead of maps.
+The settings of the ensemble plots are in the ``ensemble_plot`` block:
 
 .. code-block:: yaml
 
-    zonal:
+    biases:
       run: true
       diagnostic_name: 'atmosphere3d'
       variables: ['t', 'u', 'v', 'q']
-      plot_params:
+      params:
+        default:
+          vertical: true
+      ensemble_plot:
         default:
           ylim: [100000, 100]
           ylabel: 'Pressure (Pa)'
+          cmap: 'RdBu_r'        # ensemble mean
+          cmap_std: 'viridis'   # ensemble STD
+
+A ``zonal`` block with the same keys can be used in a configuration file of its own.
 
 The zonal mean of the ``annual_climatology`` output of each realization is computed first, then ``EnsembleZonal`` computes the statistics.
 Figures of the ensemble mean and standard deviation are produced and, if the reference is available, of the bias of the ensemble mean.

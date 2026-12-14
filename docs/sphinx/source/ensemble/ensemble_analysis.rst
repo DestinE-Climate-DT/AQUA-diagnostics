@@ -19,7 +19,7 @@ The list of realizations is taken from the catalog.
 Collections
 -----------
 
-The collections are set in ``config.aqua-analysis-ensemble.yaml``. Each of them has its own configuration template in ``config/collections/jinja``, rendered with the ``--kind`` of ``climatedt-experiment-kind.yaml`` as in ``aqua analysis``, so that the references are the ones used for the realizations (the ``default`` rendering is in ``config/collections/legacy``):
+The collections are set in ``config.aqua-analysis-ensemble.yaml``. Each of them reads the same configuration files of ``config/collections/jinja`` as ``aqua analysis``, rendered with the same ``--kind``, so that the ensemble finds the outputs and the references of the realizations (the ``default`` rendering is in ``config/collections/legacy``):
 
 .. list-table::
    :header-rows: 1
@@ -28,20 +28,48 @@ The collections are set in ``config.aqua-analysis-ensemble.yaml``. Each of them 
      - Configuration file
      - Products
    * - ``atmosphere2d``
-     - ``config-atmosphere2d-berkeley-ensemble.j2``
+     - ``config-atmosphere2d-temperature.j2``
      - Time series, annual and seasonal maps, seasonal cycles, latitude profiles
    * - ``atmosphere3d``
-     - ``config-atmosphere3d-ensemble.j2``
+     - ``config-atmosphere3d-plev.j2``
      - Zonal means
    * - ``ocean2d``
-     - ``config-ocean2d-ensemble.j2``
-     - Latitude profiles
+     - ``config-ocean2d-sst.j2``
+     - Time series, annual and seasonal maps, seasonal cycles, latitude profiles
    * - ``water_cycle``
-     - ``config-water_cycle-ensemble.j2``
-     - Latitude profiles
+     - ``config-water_cycle-precipitation.j2``
+     - Time series, annual and seasonal maps, seasonal cycles, latitude profiles
    * - ``seaice``
-     - ``config-seaice-ensemble.j2``
+     - ``config-seaice-concentration.j2`` and ``config-seaice-thickness.j2``
      - Sea ice maps
+
+The blocks that the ensemble does not support (e.g. ``histogram``) are ignored.
+Time series and seasonal cycles are computed for the ``global`` region and for the regions of the block, as the diagnostics write them.
+
+Ensemble plot settings
+----------------------
+
+The graphical settings of the ensemble products go in an ``ensemble_plot`` block of the diagnostic block, so that the configuration files are shared with the diagnostics.
+It has the same layout as ``plot_params`` (``default`` settings, overridden by the ones of a variable, method or region) and overrides it; the bias plots use the ``plot_params`` of the diagnostic:
+
+.. code-block:: yaml
+
+    biases:
+      run: true
+      diagnostic_name: 'atmosphere2d'
+      variables: ['2t']
+      plot_params:          # used by the diagnostic and by the ensemble bias
+        2t:
+          vmin: -7
+          vmax: 7
+      ensemble_plot:        # used by the ensemble only
+        2t:
+          vmin_ensemble: 250       # ensemble mean
+          vmax_ensemble: 310
+          vmin_std_ensemble: 0     # ensemble STD
+          vmax_std_ensemble: 2
+
+The available keys are described in the page of each product.
 
 Products
 --------
@@ -59,7 +87,7 @@ Each block of the ``diagnostics`` section of a configuration file enables one pr
      - :ref:`ensemble_timeseries`
    * - ``biases``
      - ``annual_climatology`` and, with ``seasons: true``, ``seasonal_climatology``
-     - :ref:`ensemble_maps`
+     - :ref:`ensemble_maps`, or :ref:`ensemble_zonal` with ``vertical: true``
    * - ``seasonalcycles``
      - ``seasonalcycles``
      - :ref:`ensemble_profiles`
