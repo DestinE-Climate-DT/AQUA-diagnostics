@@ -103,6 +103,7 @@ class PlotEnsembleMaps(BaseMixin):
             ref_catalog=self.ref_catalog,
             ref_model=self.ref_model,
             ref_exp=self.ref_exp,
+            region=self.region,
             outputdir=self.outputdir,
         )
 

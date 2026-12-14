@@ -159,3 +159,29 @@ class TestBaseMixin:
         assert names == ["atmosphere2d.timeseries.cat1.mod1.exp1.ensemble.obs.refmod.refexp.2t.png"]
 
         plt.close("all")
+
+    def test_save_figure_names_the_statistic_as_a_realization(self, tmp_path):
+        """A statistic takes the place of the realization; the reference is named only if the plot uses it."""
+        base = BaseMixin(
+            diagnostic_name="atmosphere2d",
+            diagnostic_product="seasonal_bias",
+            catalog_list=["cat1"],
+            model_list=["mod1"],
+            exp_list=["exp1"],
+            ref_model="refmod",
+            ref_exp="refexp",
+            outputdir=str(tmp_path),
+        )
+
+        for data_name in ("ensemble_mean", "ensemble_std", "ensemble_bias_mean"):
+            fig, _ = plt.subplots()
+            base.save_figure(var="2t", fig=fig, data_name=data_name, format="png", dpi=50)
+
+        names = sorted(path.name for path in (tmp_path / "png").glob("*.png"))
+        assert names == [
+            "atmosphere2d.seasonal_bias.cat1.mod1.exp1.ensemble.mean.2t.png",
+            "atmosphere2d.seasonal_bias.cat1.mod1.exp1.ensemble.mean.refmod.refexp.2t.png",
+            "atmosphere2d.seasonal_bias.cat1.mod1.exp1.ensemble.std.2t.png",
+        ]
+
+        plt.close("all")

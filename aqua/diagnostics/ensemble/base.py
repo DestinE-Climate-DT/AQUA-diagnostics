@@ -7,6 +7,16 @@ from aqua.core.logger import log_configure
 from aqua.core.util import pandas_freq_to_string
 from aqua.diagnostics.base import SAVE_FORMAT, Diagnostic, OutputSaver
 
+# Plots of a statistic are named as the plots of a realization, with the statistic after "ensemble" in place of
+# the realization (e.g. ensemble.mean), so that they sort next to the plots of the members.
+# The reference is in the name only if the plot uses it, as for the members.
+FIGURE_STATISTICS = {
+    "ensemble_mean": ("mean", False),
+    "ensemble_std": ("std", False),
+    "ensemble_bias_mean": ("mean", True),
+    "ensemble_bias_std": ("std", True),
+}
+
 
 class BaseMixin(Diagnostic):
     """
@@ -358,7 +368,14 @@ class BaseMixin(Diagnostic):
             enddate = enddate.strftime("%Y-%m-%d")
             metadata.update({"enddate": enddate})
 
-        extra_keys = {"var": var, "data": data_name}
+        realization = "ensemble"
+        with_ref = True
+        extra_keys = {"var": var}
+        if data_name in FIGURE_STATISTICS:
+            statistic, with_ref = FIGURE_STATISTICS[data_name]
+            realization = f"ensemble.{statistic}"
+        else:
+            extra_keys["data"] = data_name
         if fig is not None:
             outputsaver = OutputSaver(
                 diagnostic=self.diagnostic_name,
@@ -366,10 +383,10 @@ class BaseMixin(Diagnostic):
                 catalog=self.catalog,
                 model=self.model,
                 exp=self.exp,
-                catalog_ref=self.ref_catalog,
-                model_ref=self.ref_model,
-                exp_ref=self.ref_exp,
-                realization="ensemble",
+                catalog_ref=self.ref_catalog if with_ref else None,
+                model_ref=self.ref_model if with_ref else None,
+                exp_ref=self.ref_exp if with_ref else None,
+                realization=realization,
                 outputdir=self.outputdir,
                 loglevel=self.loglevel,
             )

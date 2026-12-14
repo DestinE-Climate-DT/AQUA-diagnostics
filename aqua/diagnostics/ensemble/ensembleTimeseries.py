@@ -132,7 +132,7 @@ class EnsembleTimeseries(BaseMixin):
             self.save_netcdf(
                 var=self.var,
                 freq="hourly",
-                data_name="mean",
+                data_name="ensemble_mean",
                 data=self.hourly_data_mean,
                 description=self.description,
                 startdate=self.hourly_data_mean.time.values[0],
@@ -141,7 +141,7 @@ class EnsembleTimeseries(BaseMixin):
             self.save_netcdf(
                 var=self.var,
                 freq="hourly",
-                data_name="std",
+                data_name="ensemble_std",
                 data=self.hourly_data_std,
                 description=self.description,
                 startdate=self.hourly_data_std.time.values[0],
@@ -158,7 +158,7 @@ class EnsembleTimeseries(BaseMixin):
             self.save_netcdf(
                 var=self.var,
                 freq="daily",
-                data_name="mean",
+                data_name="ensemble_mean",
                 data=self.daily_data_mean,
                 description=self.description,
                 startdate=self.daily_data_mean.time.values[0],
@@ -167,7 +167,7 @@ class EnsembleTimeseries(BaseMixin):
             self.save_netcdf(
                 var=self.var,
                 freq="daily",
-                data_name="std",
+                data_name="ensemble_std",
                 data=self.daily_data_std,
                 description=self.description,
                 startdate=self.daily_data_std.time.values[0],
@@ -186,7 +186,7 @@ class EnsembleTimeseries(BaseMixin):
             self.save_netcdf(
                 var=self.var,
                 freq="monthly",
-                data_name="mean",
+                data_name="ensemble_mean",
                 data=self.monthly_data_mean,
                 description=self.description,
                 # TODO check the dates
@@ -196,7 +196,7 @@ class EnsembleTimeseries(BaseMixin):
             self.save_netcdf(
                 var=self.var,
                 freq="monthly",
-                data_name="std",
+                data_name="ensemble_std",
                 data=self.monthly_data_std,
                 description=self.description,
                 # TODO: check the dates
@@ -214,7 +214,7 @@ class EnsembleTimeseries(BaseMixin):
             self.save_netcdf(
                 var=self.var,
                 freq="annual",
-                data_name="mean",
+                data_name="ensemble_mean",
                 data=self.annual_data_mean,
                 description=self.description,
                 startdate=self.annual_data_mean.time.values[0],
@@ -223,7 +223,7 @@ class EnsembleTimeseries(BaseMixin):
             self.save_netcdf(
                 var=self.var,
                 freq="annual",
-                data_name="std",
+                data_name="ensemble_std",
                 data=self.annual_data_std,
                 description=self.description,
                 startdate=self.annual_data_std.time.values[0],

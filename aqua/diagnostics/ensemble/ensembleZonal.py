@@ -91,12 +91,12 @@ class EnsembleZonal(BaseMixin):
             )
             self.save_netcdf(
                 var=self.var,
-                data_name="mean",
+                data_name="ensemble_mean",
                 data=self.dataset_mean,
             )
             self.save_netcdf(
                 var=self.var,
-                data_name="std",
+                data_name="ensemble_std",
                 data=self.dataset_std,
             )
         else:

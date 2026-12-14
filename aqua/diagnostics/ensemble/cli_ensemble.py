@@ -288,11 +288,11 @@ class EnsembleContext:
             self._regions = load_yaml(os.path.join(ConfigLocator().configdir, "definitions", "regions.yaml"))["regions"]
         return self._regions
 
-    def ref_names(self, ref_args=None):
-        """Reference names for the plot classes."""
+    def ref_names(self, ref_args=None, with_catalog=True):
+        """Reference names for the plot classes. The bias maps of the diagnostics name it without its catalog."""
         ref_args = ref_args or self.ref_args or {}
         return {
-            "ref_catalog": ref_args.get("catalog_ref"),
+            "ref_catalog": ref_args.get("catalog_ref") if with_catalog else None,
             "ref_model": ref_args.get("model_ref"),
             "ref_exp": ref_args.get("exp_ref"),
         }
@@ -335,7 +335,7 @@ def run_seasonal_maps(ctx, diag_config, variable):
         outputdir=cli.outputdir,
         loglevel=cli.loglevel,
         **ctx.names,
-        **(ctx.ref_names() if dataset_ref is not None else {}),
+        **(ctx.ref_names(with_catalog=False) if dataset_ref is not None else {}),
     )
 
     plot_params = ensemble_plot_params(diag_config, variable)
@@ -421,7 +421,8 @@ def run_seasonal_cycles(ctx, diag_config):
             plot = PlotEnsembleProfiles(
                 diagnostic_name=diagnostic_name,
                 diagnostic_product=SEASONAL_CYCLE_PRODUCT,
-                region=region,
+                # The diagnostic names the global seasonal cycle without region
+                region=None if region == "global" else region,
                 outputdir=cli.outputdir,
                 loglevel=cli.loglevel,
                 **ctx.names,
@@ -434,7 +435,6 @@ def run_seasonal_cycles(ctx, diag_config):
                 members=dataset[variable],
                 ref=ref,
                 coord="month",
-                data_name="seasonal_cycle",
                 title=TitleBuilder(
                     diagnostic="Ensemble seasonal cycle", variable=variable, regions=region, model=ctx.model
                 ).generate(),
@@ -503,10 +503,11 @@ def run_lat_lon_profiles(ctx, diag_config):
                     diagnostic_name=diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     region=region,
+                    # The diagnostic names the profiles without reference: it is only in the legend
+                    ref_label=ctx.ref_names()["ref_model"] if has_ref else None,
                     outputdir=cli.outputdir,
                     loglevel=cli.loglevel,
                     **ctx.names,
-                    **(ctx.ref_names() if has_ref else {}),
                 )
 
             common = {
@@ -521,7 +522,6 @@ def run_lat_lon_profiles(ctx, diag_config):
             profile_plot(product).plot(
                 **{**common, **longterm},
                 ref=refs["longterm"],
-                data_name="longterm",
                 title=TitleBuilder(
                     diagnostic="Ensemble zonal profile", variable=variable, regions=region, model=ctx.model
                 ).generate(),
@@ -530,7 +530,6 @@ def run_lat_lon_profiles(ctx, diag_config):
                 **common,
                 ref=refs,
                 panels={season: {"period": season} for season in SEASONS},
-                data_name="seasonal",
                 figure_size=(12, 8),
                 title=TitleBuilder(
                     diagnostic="Seasonal ensemble zonal profile", variable=variable, regions=region, model=ctx.model
@@ -578,7 +577,7 @@ def run_zonal(ctx, diag_config):
             outputdir=cli.outputdir,
             loglevel=cli.loglevel,
             **ctx.names,
-            **(ctx.ref_names() if ref is not None else {}),
+            **(ctx.ref_names(with_catalog=False) if ref is not None else {}),
         )
         common = {
             "var": variable,
@@ -678,9 +677,11 @@ def run_seaice_maps(ctx, diag_config):
             dataset = ctx.load(filenames, variable)
             if dataset is None:
                 continue
+            # The diagnostic names its outputs after the method and the region (e.g. fraction.arctic)
+            dataset = dataset.rename({variable: method})
 
             ens = EnsembleMaps(
-                var=variable,
+                var=method,
                 dataset=dataset,
                 diagnostic_name=diagnostic_name,
                 diagnostic_product=SEAICE_PRODUCT,
@@ -717,11 +718,11 @@ def run_seaice_maps(ctx, diag_config):
                 outputdir=cli.outputdir,
                 loglevel=cli.loglevel,
                 **ctx.names,
-                **(ctx.ref_names(ref_args) if ref is not None else {}),
+                **(ctx.ref_names(ref_args, with_catalog=False) if ref is not None else {}),
             )
             region_params = ensemble_plot_params(diag_config, region)
             common = {
-                "var": variable,
+                "var": method,
                 "save_format": ctx.save_format,
                 "dpi": ctx.dpi,
                 "proj": region_params.get("projection", "orthographic"),
@@ -1205,7 +1206,7 @@ def main(argv=None):
                     model_list=model,
                     exp_list=exp,
                     source_list=source,
-                    ref_catalog=catalog_ref if dataset_ref is not None else None,
+                    # The bias maps of the diagnostic name the reference without its catalog
                     ref_model=model_ref if dataset_ref is not None else None,
                     ref_exp=exp_ref if dataset_ref is not None else None,
                     region=region,
