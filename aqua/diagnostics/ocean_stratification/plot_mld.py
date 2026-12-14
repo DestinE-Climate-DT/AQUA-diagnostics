@@ -277,10 +277,10 @@ class PlotMLD:
         self.vmin = 0.0
         if self.region == "arctic":
             self.vmax = 2000.0
-            self.nlevels = 4  # 0, 500, 1000, 1500, 2000
+            self.nlevels = 20
         elif self.region == "antarctic":
             self.vmax = 900.0
-            self.nlevels = 3  # 0, 300, 600, 900
+            self.nlevels = 6
         else:
             if self.obs:
                 self.vmax = max(self.obs["mld"].max(), self.data["mld"].max())
