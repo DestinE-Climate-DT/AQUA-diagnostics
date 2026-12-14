@@ -97,6 +97,7 @@ class PlotTrends:
         self.vmax = None
         self.sym = sym
         self.set_central_longitude()
+        self.set_proj()
         self.set_data_list()
         self.set_suptitle(plot_type="Multi-level Trends")
         self.set_title()
@@ -110,7 +111,7 @@ class PlotTrends:
             maps=self.data_list,
             nrows=self.nrows,
             ncols=self.ncols,
-            proj=ccrs.PlateCarree(central_longitude=self.central_longitude),
+            proj=self.proj,
             title=self.suptitle,
             col_vmin=self.vmin,
             col_vmax=self.vmax,
@@ -193,13 +194,17 @@ class PlotTrends:
 
     def set_extent(self):
         """Set the extent for the plot."""
-        self.extent = [
-            self.data_list[0].lon.min().values,
-            self.data_list[0].lon.max().values,
-            self.data_list[0].lat.min().values,
-            self.data_list[0].lat.max().values,
-        ]
-        self.logger.debug(f"Extent set to: {self.extent}")
+        region = (self.region or "").lower()
+        lonmin = self.data_list[0].lon.min().values
+        lonmax = self.data_list[0].lon.max().values
+        latmin = self.data_list[0].lat.min().values
+        latmax = self.data_list[0].lat.max().values
+        if region in ("arctic ocean", "arctic"):
+            latmax = 90
+        elif region in ("southern ocean", "antarctic"):
+            latmin = -90
+        self.extent = [lonmin, lonmax, latmin, latmax]
+        self.logger.debug("Extent set to: %s", self.extent)
 
     def set_ytext(self):
         """Set the y-axis text for the multi-level plots."""
@@ -215,7 +220,18 @@ class PlotTrends:
     def set_central_longitude(self):
         """Set the central longitude for the map projection from the data."""
         self.central_longitude = self.data.lon.mean().values
-        self.logger.debug(f"Central longitude set to: {self.central_longitude}")
+        self.logger.debug("Central longitude set to: %s", self.central_longitude)
+
+    def set_proj(self):
+        """Set the map projection based on the region."""
+        region = (self.region or "").lower()
+        if region in ("arctic ocean", "arctic"):
+            self.proj = ccrs.Orthographic(central_longitude=0, central_latitude=90)
+        elif region in ("southern ocean", "antarctic"):
+            self.proj = ccrs.Orthographic(central_longitude=0, central_latitude=-90)
+        else:
+            self.proj = ccrs.PlateCarree(central_longitude=self.central_longitude)
+        self.logger.debug("Projection set to: %s", self.proj)
 
     def set_data_list(self):
         """Prepare the list of data arrays to plot."""

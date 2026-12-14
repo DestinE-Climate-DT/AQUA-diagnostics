@@ -3,6 +3,7 @@
 from typing import Union
 
 import cartopy.crs as ccrs
+import matplotlib.path as mpath
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
@@ -12,6 +13,26 @@ from aqua.core.graphics import ConfigStyle
 from aqua.core.graphics.single_map import plot_single_map
 from aqua.core.logger import log_configure
 from aqua.core.util import add_cyclic_lon, evaluate_colorbar_limits, generate_colorbar_ticks, grid_figure_size
+
+
+def _style_axes(ax, is_polar: bool, row: int, col: int, nrows: int, ncols: int):
+    """Apply projection-specific styling (aspect, boundary, gridlines) to a subplot axis."""
+    if is_polar:
+        theta = np.linspace(0, 2 * np.pi, 100)
+        verts = np.vstack([np.sin(theta), np.cos(theta)]).T
+        circle = mpath.Path(verts * 0.5 + 0.5)
+        ax.set_boundary(circle, transform=ax.transAxes)
+        return
+
+    ax.set_aspect("auto")  # stretch plot to fill subplot
+    ax.set_facecolor(color="grey")  # adding land
+    gl = ax.gridlines(draw_labels=True, linewidth=0.5, color="gray", alpha=0.3)
+    gl.xlabel_style = {"color": "gray"}
+    gl.ylabel_style = {"color": "gray"}
+    gl.top_labels = False
+    gl.right_labels = False
+    gl.bottom_labels = row == nrows - 1
+    gl.left_labels = col != ncols - 1
 
 
 def plot_maps(
@@ -101,15 +122,10 @@ def plot_maps(
     logger.debug("Loading maps")
     maps = [data_map.load(keep_attrs=True) for data_map in maps]
 
-    figsize = grid_figure_size(nrows, ncols, panel_ratio=0.55)
-    fig, axs = plt.subplots(
-        nrows=nrows,
-        ncols=ncols,
-        figsize=figsize,
-        subplot_kw={"projection": ccrs.PlateCarree()},
-    )
-    fig.subplots_adjust(left=0.15, right=0.97, hspace=0.08, wspace=0.05)
-    axs = axs.flatten()
+    is_polar = isinstance(proj, ccrs.Orthographic)
+    figsize = grid_figure_size(nrows, ncols, panel_ratio=1.0 if is_polar else 0.55)
+    fig = plt.figure(figsize=figsize)
+    fig.subplots_adjust(left=0.15, right=0.97, hspace=0.15 if is_polar else 0.08, wspace=0.05)
 
     for i in range(len(maps)):
         try:
@@ -147,37 +163,18 @@ def plot_maps(
             cmap=this_cmap,
             cbar=False,
             transform_first=transform_first,
-            add_land=False,
+            add_land=is_polar,
             return_fig=True,
             cyclic_lon=cyclic_lon,
             fig=fig,
-            gridlines=False,
+            gridlines=is_polar,
             loglevel=loglevel,
             ax_pos=(nrows, ncols, i + 1),
             ticks_rounding=0,
-            coastlines=False,
+            coastlines=is_polar,
             **kwargs,
         )
-        ax.set_aspect("auto")  # NEW: stretch plot to fill subplot
-        ax.set_facecolor(color="grey")  # adding land
-
-        gl = ax.gridlines(draw_labels=True, linewidth=0.5, color="gray", alpha=0.3)
-
-        gl.xlabel_style = {"color": "gray"}
-        gl.ylabel_style = {"color": "gray"}
-
-        gl.top_labels = False
-        gl.right_labels = False
-
-        if row == nrows - 1:
-            gl.bottom_labels = True
-        else:
-            gl.bottom_labels = False
-
-        if col == ncols - 1:
-            gl.left_labels = False
-        else:
-            gl.left_labels = True
+        _style_axes(ax, is_polar=is_polar, row=row, col=col, nrows=nrows, ncols=ncols)
 
         if ytext:
             ax.text(
