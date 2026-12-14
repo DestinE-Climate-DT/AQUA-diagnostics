@@ -10,6 +10,7 @@ Main changes:
 
 Complete list:
 - Biases: much faster statistical significance t-test, vectorised over grid points (#621)
+- Documentation: AQUA-friends section for diagnostics developed outside AQUA-diagnostics (#622)
 - Diagnostic base: simplify time bound selection in `retrieve` with a single `_select_period` method and `effective_bounds` in `time_util`; a std period with only one date no longer crashes, a period with no data raises `NotEnoughDataError` (#548)
 - Ocean3d: Graphical improvements for Ocean timeseries (#594)
 - Boxplots: centering values into the boxes (#611)
