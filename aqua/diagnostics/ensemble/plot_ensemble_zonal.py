@@ -18,7 +18,11 @@ class PlotEnsembleZonal(BaseMixin):
         model_list: list[str] = None,
         exp_list: list[str] = None,
         source_list: list[str] = None,
+        ref_catalog: str = None,
+        ref_model: str = None,
+        ref_exp: str = None,
         region: str = None,
+        diagnostic_name: str = "ensemble",
         outputdir="./",
         loglevel: str = "WARNING",
     ):
@@ -42,7 +46,12 @@ class PlotEnsembleZonal(BaseMixin):
                 assigned to 'None_exp'.
             source_list (list[str], optional): List of source names. If None,
                 assigned to 'None_source'.
+            ref_catalog (str, optional): Reference catalog name, used in the output filenames. Defaults to None.
+            ref_model (str, optional): Reference model name, used in the output filenames. Defaults to None.
+            ref_exp (str, optional): Reference experiment name, used in the output filenames. Defaults to None.
             region (str, optional): Name of the region for zonal averaging. Defaults to None.
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
             outputdir (str, optional): Directory path to save plots. Defaults to "./".
             loglevel (str, optional): Logging level. Defaults to "WARNING".
 
@@ -74,11 +83,15 @@ class PlotEnsembleZonal(BaseMixin):
 
         super().__init__(
             loglevel=self.loglevel,
+            diagnostic_name=diagnostic_name,
             diagnostic_product=self.diagnostic_product,
             catalog_list=self.catalog_list,
             model_list=self.model_list,
             exp_list=self.exp_list,
             source_list=self.source_list,
+            ref_catalog=ref_catalog,
+            ref_model=ref_model,
+            ref_exp=ref_exp,
             outputdir=self.outputdir,
         )
 

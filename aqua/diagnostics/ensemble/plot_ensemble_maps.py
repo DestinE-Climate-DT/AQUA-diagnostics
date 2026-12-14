@@ -25,6 +25,7 @@ class PlotEnsembleMaps(BaseMixin):
         ref_model: str = None,
         ref_exp: str = None,
         region: str = None,
+        diagnostic_name: str = "ensemble",
         outputdir="./",
         loglevel: str = "WARNING",
     ):
@@ -48,6 +49,8 @@ class PlotEnsembleMaps(BaseMixin):
             ref_model (str, optional): Reference model name for bias calculation. Defaults to None.
             ref_exp (str, optional): Reference experiment name for bias calculation. Defaults to None.
             region (str, optional): Name of the region for plotting. Defaults to None.
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
             outputdir (str, optional): Directory to save output plots. Defaults to "./".
             loglevel (str, optional): Logging level. Defaults to "WARNING".
 
@@ -91,6 +94,7 @@ class PlotEnsembleMaps(BaseMixin):
 
         super().__init__(
             loglevel=self.loglevel,
+            diagnostic_name=diagnostic_name,
             diagnostic_product=self.diagnostic_product,
             catalog_list=self.catalog_list,
             model_list=self.model_list,

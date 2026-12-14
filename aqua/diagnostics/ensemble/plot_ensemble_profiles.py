@@ -22,6 +22,7 @@ class PlotEnsembleProfiles(BaseMixin):
         ref_model: str = None,
         ref_exp: str = None,
         region: str = None,
+        diagnostic_name: str = "ensemble",
         outputdir="./",
         loglevel: str = "WARNING",
     ):
@@ -38,11 +39,14 @@ class PlotEnsembleProfiles(BaseMixin):
             ref_model (str, optional): Reference model name. Defaults to None.
             ref_exp (str, optional): Reference experiment name. Defaults to None.
             region (str, optional): Name of the region. Defaults to None.
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
             outputdir (str, optional): Directory to save output plots. Defaults to "./".
             loglevel (str, optional): Logging level. Defaults to "WARNING".
         """
         super().__init__(
             loglevel=loglevel,
+            diagnostic_name=diagnostic_name,
             diagnostic_product=diagnostic_product,
             catalog_list=catalog_list,
             model_list=model_list,

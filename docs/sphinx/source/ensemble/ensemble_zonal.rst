@@ -202,7 +202,7 @@ Contributions are welcome — please open an issue or a pull request.
 Atmosphere 3D collection
 ------------------------
 
-In ``aqua analysis ensemble``, the ``ensemble_atmosphere3d`` collection uses the ``zonal`` block of ``config-atmosphere3d-ensemble.yaml``:
+In ``aqua analysis ensemble``, the ``atmosphere3d`` collection uses the ``zonal`` block of ``config-atmosphere3d-ensemble.yaml``:
 
 .. code-block:: yaml
 

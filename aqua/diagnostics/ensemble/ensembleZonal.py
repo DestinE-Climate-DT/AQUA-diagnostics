@@ -26,6 +26,8 @@ class EnsembleZonal(BaseMixin):
         exp_list=None,
         source_list=None,
         ensemble_dimension_name="ensemble",
+        diagnostic_name="ensemble",
+        diagnostic_product="EnsembleZonal",
         outputdir="./",
         loglevel="WARNING",
     ):
@@ -42,6 +44,9 @@ class EnsembleZonal(BaseMixin):
             source_list (list[str], optional): List of source names. Defaults to None.
             ensemble_dimension_name (str, optional): Name of the dimension along which individual
                 datasets are concatenated. Defaults to "ensemble".
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
+            diagnostic_product (str, optional): Product name used in the output filenames. Defaults to "EnsembleZonal".
             outputdir (str, optional): Output directory path for saving files. Defaults to "./".
             loglevel (str, optional): Logging level. Defaults to "WARNING".
         """
@@ -56,7 +61,8 @@ class EnsembleZonal(BaseMixin):
         self.outputdir = outputdir
 
         super().__init__(
-            diagnostic_product="EnsembleZonal",
+            diagnostic_name=diagnostic_name,
+            diagnostic_product=diagnostic_product,
             catalog_list=catalog_list,
             model_list=model_list,
             exp_list=exp_list,

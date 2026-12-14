@@ -137,3 +137,25 @@ class TestBaseMixin:
         assert len(png_files) >= 1
 
         plt.close("all")
+
+    def test_save_figure_name_with_reference(self, tmp_path):
+        """The figure is named after the diagnostic and product, with the full reference triplet."""
+        fig, _ = plt.subplots()
+        base = BaseMixin(
+            diagnostic_name="atmosphere2d",
+            diagnostic_product="timeseries",
+            catalog_list=["cat1"],
+            model_list=["mod1"],
+            exp_list=["exp1"],
+            ref_catalog="obs",
+            ref_model="refmod",
+            ref_exp="refexp",
+            outputdir=str(tmp_path),
+        )
+
+        base.save_figure(var="2t", fig=fig, format="png", dpi=50)
+
+        names = [path.name for path in (tmp_path / "png").glob("*.png")]
+        assert names == ["atmosphere2d.timeseries.cat1.mod1.exp1.ensemble.obs.refmod.refexp.2t.png"]
+
+        plt.close("all")

@@ -33,6 +33,9 @@ class EnsembleTimeseries(BaseMixin):
         source_list=None,
         ensemble_dimension_name="ensemble",
         description=None,
+        diagnostic_name="ensemble",
+        diagnostic_product="EnsembleTimeseries",
+        region=None,
         outputdir="./",
         loglevel="WARNING",
     ):
@@ -56,6 +59,11 @@ class EnsembleTimeseries(BaseMixin):
             ensemble_dimension_name (str, optional): Name of the dimension along which individual
                 datasets are concatenated. Defaults to "ensemble".
             description (str, optional): Description to include in the output NetCDF metadata. Defaults to None.
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
+            diagnostic_product (str, optional): Product name used in the output filenames.
+                Defaults to "EnsembleTimeseries".
+            region (str, optional): Region name, added to the output filenames. Defaults to None.
             outputdir (str, optional): Output directory path for saving files. Defaults to "./".
             loglevel (str, optional): Logging level. Defaults to "WARNING".
         """
@@ -63,7 +71,6 @@ class EnsembleTimeseries(BaseMixin):
         self.logger = log_configure(log_level=self.loglevel, log_name="Ensemble Timeseries")
         self.var = var
         self.dim = ensemble_dimension_name
-        self.diagnostic_product = "EnsembleTimeseries"
 
         self.hourly_data = hourly_data
         self.daily_data = daily_data
@@ -91,7 +98,9 @@ class EnsembleTimeseries(BaseMixin):
         self.outputdir = outputdir
 
         super().__init__(
-            diagnostic_product="EnsembleTimeseries",
+            diagnostic_name=diagnostic_name,
+            diagnostic_product=diagnostic_product,
+            region=region,
             catalog_list=catalog_list,
             model_list=model_list,
             exp_list=exp_list,

@@ -13,7 +13,7 @@ It does not read the model data again, so the analysis of the single realization
 
     aqua analysis ensemble --catalog <catalog> --model <model> --exp <exp> --source <source> -o <outputdir>
 
-The realizations are read from ``<outputdir>/<catalog>/<model>/<exp>/r<N>/`` and the results are written to ``<outputdir>/<catalog>/<model>/<exp>/ensemble/``.
+The realizations are read from ``<outputdir>/<catalog>/<model>/<exp>/r<N>/`` and the results are written to ``<outputdir>/<catalog>/<model>/<exp>/ensemble/``, with the same layout as a realization: one folder per collection (e.g. ``ensemble/atmosphere2d/``) and files named after the collection and the product of the diagnostic, with ``ensemble`` as realization (e.g. ``atmosphere2d.timeseries.<catalog>.<model>.<exp>.ensemble.obs.BERKELEY-EARTH.aqua-filled.2t.png``).
 The list of realizations is taken from the catalog.
 
 Collections
@@ -27,19 +27,19 @@ The collections are set in ``config.aqua-analysis-ensemble.yaml``. Each of them 
    * - Collection
      - Configuration file
      - Products
-   * - ``ensemble_atmosphere2d``
+   * - ``atmosphere2d``
      - ``config-atmosphere2d-berkeley-ensemble.j2``
      - Time series, annual and seasonal maps, seasonal cycles, latitude profiles
-   * - ``ensemble_atmosphere3d``
+   * - ``atmosphere3d``
      - ``config-atmosphere3d-ensemble.j2``
      - Zonal means
-   * - ``ensemble_ocean2d``
+   * - ``ocean2d``
      - ``config-ocean2d-ensemble.j2``
      - Latitude profiles
-   * - ``ensemble_water_cycle``
+   * - ``water_cycle``
      - ``config-water_cycle-ensemble.j2``
      - Latitude profiles
-   * - ``ensemble_seaice``
+   * - ``seaice``
      - ``config-seaice-ensemble.j2``
      - Sea ice maps
 

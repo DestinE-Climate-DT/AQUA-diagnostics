@@ -30,6 +30,8 @@ class PlotEnsembleTimeseries(BaseMixin):
         ref_catalog: str = None,
         ref_model: str = None,
         ref_exp: str = None,
+        diagnostic_name: str = "ensemble",
+        region: str = None,
         outputdir="./",
         loglevel: str = "WARNING",
     ):
@@ -39,6 +41,9 @@ class PlotEnsembleTimeseries(BaseMixin):
         Args:
             diagnostic_product (str, optional): Name of the diagnostic product.
                 Defaults to "EnsembleTimeseries". This is used for output file naming.
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
+            region (str, optional): Region name, added to the output filenames and to the title. Defaults to None.
             catalog_list (list[str], optional): List of catalog names. If None, it is assigned
                 to 'None_catalog'. For multiple catalogs, assigned to 'multi-catalog'. Defaults to None.
             model_list (list[str], optional): List of model names. If None, it is assigned
@@ -62,14 +67,12 @@ class PlotEnsembleTimeseries(BaseMixin):
         self.ref_catalog = ref_catalog
         self.ref_model = ref_model
         self.ref_exp = ref_exp
-        # TODO: Include region information
-        # self.region = region
-
         self.outputdir = outputdir
         self.loglevel = loglevel
 
         super().__init__(
             loglevel=self.loglevel,
+            diagnostic_name=diagnostic_name,
             diagnostic_product=self.diagnostic_product,
             catalog_list=self.catalog_list,
             model_list=self.model_list,
@@ -78,6 +81,7 @@ class PlotEnsembleTimeseries(BaseMixin):
             ref_catalog=self.ref_catalog,
             ref_model=self.ref_model,
             ref_exp=self.ref_exp,
+            region=region,
             outputdir=self.outputdir,
         )
 
@@ -208,7 +212,7 @@ class PlotEnsembleTimeseries(BaseMixin):
 
         if title is None:
             title = TitleBuilder(
-                diagnostic="Ensemble analysis", model=self.model, startyear=startdate, endyear=enddate
+                diagnostic="Ensemble analysis", model=self.model, regions=self.region, startyear=startdate, endyear=enddate
             ).generate()
 
         fig, ax = plot_timeseries(
