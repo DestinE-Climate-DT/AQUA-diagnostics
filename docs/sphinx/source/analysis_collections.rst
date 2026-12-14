@@ -217,7 +217,7 @@ The analysis file is given with ``--config`` and the kind with ``--kind``:
 
 .. code-block:: bash
 
-    aqua analysis --config $AQUA_CONFIG/analysis/config.aqua-analysis.yaml --kind climatedt-hist-cmip7 <options>
+    aqua analysis --config $AQUA_CONFIG/analysis/diagnostics/config.aqua-analysis.yaml --kind climatedt-hist-cmip7 <options>
 
 Without ``--kind`` the ``default`` kind is used, without ``--config`` the default analysis file is used.
 An unknown kind raises an error listing the available ones.
@@ -231,7 +231,7 @@ and does not define ``experiment_kind``, so no templating is performed and ``--k
 
 .. code-block:: bash
 
-    aqua analysis --config $AQUA_CONFIG/analysis/config.aqua-analysis-legacy.yaml <options>
+    aqua analysis --config $AQUA_CONFIG/analysis/diagnostics/config.aqua-analysis-legacy.yaml <options>
 
 Modifying existing files
 ------------------------

@@ -17,18 +17,16 @@ ANALYSIS_CONFIG = ANALYSIS_DIR / "config.aqua-analysis.yaml"
 ANALYSIS_CONFIGS = [
     ANALYSIS_CONFIG,
     ANALYSIS_DIR / "config.aqua-analysis-legacy.yaml",
-    pytest.param(
-        ANALYSIS_DIR / "config.aqua-analysis-ensemble.yaml",
-        marks=pytest.mark.xfail(strict=True, reason="ensemble_ocean2d points to a missing config-ocean2d-ensemble.yaml"),
-    ),
+    ANALYSIS_DIR / "config.aqua-analysis-ensemble.yaml",
 ]
 EXPERIMENT_KIND_CONFIG = DIAGNOSTICS_ROOT / "config" / "analysis" / "climatedt-experiment-kind.yaml"
 JINJA_COLLECTIONS_DIR = DIAGNOSTICS_ROOT / "config" / "collections" / "jinja"
 LEGACY_COLLECTIONS_DIR = DIAGNOSTICS_ROOT / "config" / "collections" / "legacy"
 
 
-def _load_analysis_config():
-    return load_yaml(str(ANALYSIS_CONFIG))
+@pytest.fixture(params=ANALYSIS_CONFIGS, ids=lambda path: path.name)
+def analysis_config(request):
+    return load_yaml(str(request.param))
 
 
 def _flatten_run_groups(run_groups):
@@ -56,9 +54,9 @@ def _resolve_config_path(path_value):
     return DIAGNOSTICS_ROOT / "config" / folder / relative_path
 
 
-def test_analysis_config_run_groups_reference_existing_diagnostics():
+def test_analysis_config_run_groups_reference_existing_diagnostics(analysis_config):
     """Entries in run groups must exist under diagnostics."""
-    cfg = _load_analysis_config()
+    cfg = analysis_config
     run_groups = _flatten_run_groups(cfg["run"])
     diagnostics = cfg["diagnostics"]
 
@@ -66,9 +64,9 @@ def test_analysis_config_run_groups_reference_existing_diagnostics():
     assert not missing_groups, f"Run groups reference undefined diagnostics sections: {missing_groups}."
 
 
-def test_analysis_config_diagnostics_reference_known_cli_entries():
+def test_analysis_config_diagnostics_reference_known_cli_entries(analysis_config):
     """Each diagnostic entry must reference a known CLI alias."""
-    cfg = _load_analysis_config()
+    cfg = analysis_config
     cli_aliases = set(cfg["cli"])
 
     missing_cli_aliases = []
@@ -80,9 +78,9 @@ def test_analysis_config_diagnostics_reference_known_cli_entries():
     assert not missing_cli_aliases, f"Diagnostics reference unknown cli aliases: {missing_cli_aliases}."
 
 
-def test_analysis_config_cli_paths_exist():
+def test_analysis_config_cli_paths_exist(analysis_config):
     """CLI aliases must point to existing diagnostic CLI scripts."""
-    cfg = _load_analysis_config()
+    cfg = analysis_config
 
     missing_paths = []
     for cli_alias, relative_cli_path in cfg["cli"].items():
@@ -93,10 +91,9 @@ def test_analysis_config_cli_paths_exist():
     assert not missing_paths, f"CLI aliases point to missing scripts: {missing_paths}."
 
 
-@pytest.mark.parametrize("analysis_config", ANALYSIS_CONFIGS, ids=["default", "legacy", "ensemble"])
 def test_analysis_config_collection_files_exist(analysis_config):
     """Collection config references in diagnostics must exist in the project folder."""
-    cfg = load_yaml(str(analysis_config))
+    cfg = analysis_config
 
     missing_collection_files = []
     for diagnostic_group, diagnostic_entries in cfg["diagnostics"].items():
@@ -115,9 +112,22 @@ def test_analysis_config_collection_files_exist(analysis_config):
 
 def test_analysis_config_experiment_kind_exists():
     """The experiment kind file is read from the analysis folder of the project."""
-    experiment_kind = _load_analysis_config()["job"]["experiment_kind"]
+    experiment_kind = load_yaml(str(ANALYSIS_CONFIG))["job"]["experiment_kind"]
     assert _resolve_config_path(experiment_kind) == EXPERIMENT_KIND_CONFIG
     assert EXPERIMENT_KIND_CONFIG.is_file()
+
+
+def test_analysis_config_with_templates_sets_experiment_kind(analysis_config):
+    """Without ``job.experiment_kind`` the ``.j2`` configs are passed to the tools unrendered."""
+    templates = [
+        config_path
+        for diagnostic_entries in analysis_config["diagnostics"].values()
+        for options in diagnostic_entries.values()
+        for config_path in _as_list(options.get("config"))
+        if isinstance(config_path, str) and config_path.endswith(".j2")
+    ]
+    if templates:
+        assert analysis_config["job"].get("experiment_kind"), f"Templates used without experiment_kind: {templates}."
 
 
 # TODO(aqua-core #2834): this local renderer exists only because the CI-pinned aqua-core (from PyPI)
@@ -267,6 +277,24 @@ def test_boxplots_skip_duplicate_reference(collection):
         expected = 1 if kind_name.startswith("highresmip") else 2
         assert len(references) == expected, kind_name
         assert references[0]["exp"] == "era5", kind_name
+
+
+@pytest.mark.parametrize(
+    "ensemble_template, analysis_template",
+    [
+        ("atmosphere2d/config-atmosphere2d-berkeley-ensemble.j2", "atmosphere2d/config-atmosphere2d-temperature.j2"),
+        ("atmosphere3d/config-atmosphere3d-ensemble.j2", "atmosphere3d/config-atmosphere3d-plev.j2"),
+        ("ocean2d/config-ocean2d-ensemble.j2", "ocean2d/config-ocean2d-sst.j2"),
+        ("water_cycle/config-water_cycle-ensemble.j2", "water_cycle/config-water_cycle-precipitation.j2"),
+    ],
+)
+def test_ensemble_reference_matches_analysis_reference(ensemble_template, analysis_template):
+    """The ensemble finds the reference files by name: a different reference than the analysis would skip it."""
+    for kind_name, resolved in _resolved_experiment_kinds().items():
+        ensemble_ref = _render_template_strict(JINJA_COLLECTIONS_DIR / ensemble_template, resolved)["references"][0]
+        analysis_ref = _render_template_strict(JINJA_COLLECTIONS_DIR / analysis_template, resolved)["references"][0]
+        for key in ("catalog", "model", "exp"):
+            assert ensemble_ref[key] == analysis_ref[key], f"{ensemble_template} [{kind_name}]: {key}"
 
 
 def test_legacy_collections_match_default_jinja_rendering():

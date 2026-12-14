@@ -235,6 +235,9 @@ Reference datasets
 ECmean4 uses multiple sources as reference climatologies: please refer to the climatology description for `Performance Indices <https://ecmean4.readthedocs.io/en/latest/performanceindices.html#climatologies-available>`_
 and for `Global Mean <https://ecmean4.readthedocs.io/en/latest/globalmean.html#climatology-computation>`_ to get more insight.
 
+By default AQUA uses the ``EC26-CMIP-HR`` climatology (HighResMIP models) for the Performance Indices and the ``EC26-CMIP`` reference for the Global Means,
+set by ``climatology`` and ``reference`` in ``ecmean_config_climatedt.yaml``.
+
 Example Plot(s)
 ---------------
 
