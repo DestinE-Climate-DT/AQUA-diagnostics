@@ -379,7 +379,7 @@ class PlotEnsembleMaps(BaseMixin):
             proj_params (dict, optional): Extra parameters for the projection. Defaults to {}.
             cyclic_lon (bool, optional): Whether longitude is cyclic. Default is True.
             contour (bool, optional): Plot filled contours instead of pcolormesh. Default is True.
-            cbar_label (str, optional): Label for the colorbar. Defaults to the variable name.
+            cbar_label (str, optional): Label for the colorbar. Defaults to the long name and units of the variable.
             cmap (str or colormap, optional): Colormap to use. Defaults to "RdBu_r".
             data_name (str, optional): File naming label to distinguish saved plots.
             dim (str, optional): Dimension to select the panels from. Default is "season".
@@ -410,7 +410,9 @@ class PlotEnsembleMaps(BaseMixin):
         maps = [dataset.sel({dim: panel}) for panel in panels]
         if ref_dataset is not None:
             ref_dataset = ref_dataset.load()
-            maps = [data - ref_dataset.sel({dim: panel}) for data, panel in zip(maps, panels)]
+            # Keep the long name and units of the variable for the colorbar label
+            with xr.set_options(keep_attrs=True):
+                maps = [data - ref_dataset.sel({dim: panel}) for data, panel in zip(maps, panels)]
 
         if title is None:
             title = TitleBuilder(diagnostic="Seasonal ensemble diagnostic", variable=var, model=self.model).generate()
@@ -430,7 +432,7 @@ class PlotEnsembleMaps(BaseMixin):
             titles_size=14,
             figsize=figsize,
             extent=extent,
-            cbar_label=cbar_label or var,
+            cbar_label=cbar_label,
             cmap=cmap or "RdBu_r",
             loglevel=self.loglevel,
         )
