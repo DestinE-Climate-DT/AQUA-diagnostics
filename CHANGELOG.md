@@ -9,6 +9,7 @@ Unreleased in the current development version (target v0.28.0):
 Main changes:
 
 Complete list:
+- Ocean trends: graphical improvements for multi-level (polar projections, colormaps, layout, description) and zonal plots (units, depth label, per-region CLI execution) (#610)
 - Boxplots: the units option of a variable group no longer crashes, and the anomaly y-axis label uses the data units (#606)
 - Trends: colorbar and units configurable per variable (#604)
 - PlotBase: first centralised plot class version (#577)
