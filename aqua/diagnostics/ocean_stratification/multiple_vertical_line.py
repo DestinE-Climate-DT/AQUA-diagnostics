@@ -87,12 +87,13 @@ def plot_multi_vertical_lines(
                 ref_label=obs_label,
                 lev_name=vert_coord,
                 invert_yaxis=True,
-                linewidth=2,
                 return_fig=True,
                 ax=ax,
                 fig=fig,
                 loglevel=loglevel,
             )
+            for line in ax.lines:
+                line.set_linewidth(2)
             if titles:
                 ax.set_title(titles[i])
             if xtext:
