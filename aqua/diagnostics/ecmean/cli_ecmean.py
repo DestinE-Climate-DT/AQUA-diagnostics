@@ -258,10 +258,12 @@ def set_description(diagnostic, model, exp, year1, year2, config):
     regions_phrase = f"Processed regions are {region_text}"
 
     if diagnostic == "performance_indices":
+        climatology = config[diagnostic]["climatology"]
         return (
-            f"Reichler and Kim (2008) Performance Indices (normalized against an ensemble of CMIP6 models) "
+            f"Reichler and Kim (2008) Performance Indices "
+            f"(normalized against the CMIP6 models of the {climatology} climatology) "
             f"for different regions and seasons {model_time} "
-            f"{regions_phrase}. Values smaller than one imply better results than the CMIP6 multi-model mean."
+            f"{regions_phrase}. Values smaller than one imply better results than their multi-model mean."
         )
     elif diagnostic == "global_mean":
         return (

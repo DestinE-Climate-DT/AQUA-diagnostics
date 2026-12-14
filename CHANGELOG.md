@@ -11,11 +11,14 @@ Main changes:
 Complete list:
 - Ocean3d: graphical improvements for stratification profiles and MLD maps (#608)
 - Ocean3d: graphical improvements for Ocean timeseries (#594)
+- Diagnostic base: simplify time bound selection in `retrieve` with a single `_select_period` method and `effective_bounds` in `time_util`; a std period with only one date no longer crashes, a period with no data raises `NotEnoughDataError` (#548)
+- Ocean3d: Graphical improvements for Ocean timeseries (#594)
 - Boxplots: centering values into the boxes (#611)
 - Ensemble: seasonal climatology maps in `aqua analysis ensemble`, enabled with `seasons: true` in the `biases` params (#554)
 - Ensemble: latitude profiles and seasonal cycles with `EnsembleProfiles` and `PlotEnsembleProfiles`, zonal means for the atmosphere 3D collection and sea ice maps in `aqua analysis ensemble`; missing realizations are reported (#554)
 - Ensemble: `aqua analysis ensemble` uses jinja collection configs, so the references follow `--kind` as in `aqua analysis` (#554)
-- ECmean: temporarily pin to 0.2.2 to preserve support for AQUA's `2t` variable and check that its global mean is finite (#583).
+- ECmean: require ecmean>=0.3.1 and switch to the new default climatologies `EC26-CMIP-HR` (PIs) and `EC26-CMIP` (global means), replacing `EC24` and `EC23`; results are not comparable with previous versions (#619)
+- ECmean: the global mean is checked to be finite (#583)
 - Boxplots: the units option of a variable group no longer crashes, and the anomaly y-axis label uses the data units (#606)
 - Trends: colorbar and units configurable per variable (#604)
 - PlotBase: first centralised plot class version (#577)
