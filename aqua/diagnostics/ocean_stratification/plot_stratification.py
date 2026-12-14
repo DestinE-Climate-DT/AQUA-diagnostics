@@ -133,19 +133,12 @@ class PlotStratification:
         for var in self.vars:
             units = self.data[var].attrs.get("units", "")
             units_latex = unit_to_latex(units) if units else ""
-            self.xtext.append(f"{var} ({units_latex})")
+            self.xtext.append(f"{var} [{units_latex}]")
         self.logger.debug("X-axis text labels set to: %s", self.xtext)
 
     def set_ytext(self):
-        """Build y-axis labels from depth levels. Empty unless ``self.levels`` is set."""
-        self.ytext = []
-        if hasattr(self, "levels") and self.levels:
-            for level in self.levels:
-                for i in range(len(self.vars)):
-                    if i == 0:
-                        self.ytext.append(f"{level}m")
-                    else:
-                        self.ytext.append(None)
+        """Y-axis label on every profile panel."""
+        self.ytext = ["Depth [m]"] * len(self.vars)
 
     def set_label_line_plot(self):
         """Set the legend labels for the model and observation lines."""

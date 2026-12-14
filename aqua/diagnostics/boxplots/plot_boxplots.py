@@ -87,7 +87,12 @@ class PlotBoxplots:
         extra_keys = {"var": "_".join(var) if isinstance(var, list) else var}
 
         outputsaver.save_figure(
-            fig, diagnostic_product="boxplot", extra_keys=extra_keys, metadata=metadata, extension=self.format_to_save
+            fig,
+            diagnostic_product="boxplot",
+            extra_keys=extra_keys,
+            metadata=metadata,
+            extension=self.format_to_save,
+            dpi=self.dpi,
         )
 
     def _units_label(self, data, variables):
@@ -205,7 +210,9 @@ class PlotBoxplots:
                         except IndexError:
                             continue
 
-                        x = patch.get_path().vertices[:, 0].mean() + 0.05
+                        # centre of the box (the mean of its vertices is not: the path repeats the first corner)
+                        extents = patch.get_path().get_extents()
+                        x = (extents.x0 + extents.x1) / 2
                         base_var = v.lstrip("-")
 
                         means_dict = abs_means[dataset_idx]
@@ -223,7 +230,7 @@ class PlotBoxplots:
                                 va="bottom",
                                 color="black",
                                 fontsize="small",
-                                fontweight="bold",
+                                fontweight="semibold",
                             )
 
         if self.format_to_save:

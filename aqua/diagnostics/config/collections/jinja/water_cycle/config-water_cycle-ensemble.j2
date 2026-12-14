@@ -1,0 +1,37 @@
+# Currently, the diagnostic supports comparing one dataset against one reference dataset at a time.
+datasets:
+  - catalog: null
+    model: null
+    exp: null
+    source: null
+    regrid: null
+    reader_kwargs: null # it can be a dictionary with reader kwargs
+    startdate: null
+    enddate: null
+
+# Same reference as config-water_cycle-precipitation.j2, whose outputs are read
+references:
+  - catalog: '{{ references.water_cycle_precipitation.catalog }}'
+    model: '{{ references.water_cycle_precipitation.model }}'
+    exp: '{{ references.water_cycle_precipitation.exp }}'
+    source: '{{ references.water_cycle_precipitation.source }}'
+    regrid: '{{ regrid }}'
+
+setup:
+  loglevel: '{{ loglevel }}'
+
+output:
+  outputdir: "./"
+  rebuild: {{ output.rebuild }}
+  save_netcdf: {{ output.save_netcdf }}
+  save_format: {{ output.save_format }}
+  dpi: {{ output.dpi }}
+
+diagnostics:
+  lat_lon_profiles:
+    run: true
+    diagnostic_name: 'water_cycle'
+    mean_type: 'zonal'
+    variables:
+      - name: 'tprate'
+        regions: [null, 'tropics']  # global and tropics
