@@ -106,7 +106,8 @@ if __name__ == "__main__":
 - Failure policy: whatever can fail on its own (variable, region, dataset, reference, sub-diagnostic, ...) gets its own
   `try/except Exception`, reported with `cli.log_failure(e, "<what is skipped>", *args)`: `NoDataError` and
   `NotEnoughDataError` are logged as a warning, anything else as an error with its traceback, which the `aqua analysis`
-  report collects. A failing dataset is skipped and the others are plotted; a failing reference is not plotted.
+  report collects. A failing dataset is skipped and the others are plotted; a failing reference is left out of the plot,
+  unless the tool cannot do without it (e.g. Biases), which then skips that figure.
   Configuration errors that hold for the whole run may still raise
 - `--reader_kwargs` takes JSON and rejects keys that have a dedicated flag
 - Always pass `--config`: the `default_config` fallback points to `$AQUA_CONFIG/collections/<tool>/`, which no longer exists
