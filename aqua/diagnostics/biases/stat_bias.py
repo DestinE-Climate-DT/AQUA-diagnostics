@@ -91,28 +91,42 @@ class StatBias:
 
         return yearly_means[var]
 
+    @staticmethod
+    def _finite_moments(vals):
+        """Number of valid values, mean and sample variance along the last axis, skipping NaN and inf."""
+        vals = np.asarray(vals, dtype=np.float64)
+        valid = np.isfinite(vals)
+        n = valid.sum(axis=-1)
+        mean = np.where(valid, vals, 0.0).sum(axis=-1) / n
+        var = np.where(valid, (vals - mean[..., None]) ** 2, 0.0).sum(axis=-1) / (n - 1)
+        return n, mean, var
+
     def ttest_at_grid_point(self, model_vals, ref_vals, min_samples: int = 3):
         """
-        Perform t-test at a single grid point.
+        Two-sided Welch's t-test at each grid point, as scipy.stats.ttest_ind(equal_var=False) skipping NaNs.
 
         Args:
-            model_vals (np.ndarray): 1D array of model values at a grid point.
-            ref_vals (np.ndarray): 1D array of reference values at the same grid point.
-            min_samples (int): Minimum number of samples required to perform the t-test. Default is 3.
+            model_vals (np.ndarray): Model values, time along the last axis.
+            ref_vals (np.ndarray): Reference values, time along the last axis.
+            min_samples (int): Minimum number of valid values in both datasets. Default is 3.
 
         Returns:
-            float: p-value from the t-test.
+            np.ndarray: p-values, NaN where there are fewer than min_samples valid values.
         """
-        # Remove NaN values
-        model_clean = model_vals[np.isfinite(model_vals)]
-        ref_clean = ref_vals[np.isfinite(ref_vals)]
+        # Points with too few samples (e.g. all NaN over land) divide by zero: they are masked below
+        with np.errstate(divide="ignore", invalid="ignore"):
+            n_model, mean_model, var_model = self._finite_moments(model_vals)
+            n_ref, mean_ref, var_ref = self._finite_moments(ref_vals)
+            se_model, se_ref = var_model / n_model, var_ref / n_ref
+            t_stat = (mean_model - mean_ref) / np.sqrt(se_model + se_ref)
+            dof = (se_model + se_ref) ** 2 / (se_model**2 / (n_model - 1) + se_ref**2 / (n_ref - 1))
 
-        if len(model_clean) < min_samples or len(ref_clean) < min_samples:
-            return np.nan
+        # With zero variance in both datasets dof is undefined but irrelevant, as t is infinite (p=0)
+        # or undefined (p=NaN): any finite value works, as in scipy
+        dof = np.where(np.isnan(dof), 1.0, dof)
+        p_value = 2 * stats.t.sf(np.abs(t_stat), dof)
 
-        # Perform t-test
-        _, p_value = stats.ttest_ind(model_clean, ref_clean, equal_var=False)
-        return p_value
+        return np.where((n_model >= min_samples) & (n_ref >= min_samples), p_value, np.nan)
 
     def compute_significance_ttest(
         self, data: xr.Dataset, data_ref: xr.Dataset, var: str, alpha: float = 0.05, min_samples: int = 3
@@ -169,8 +183,7 @@ class StatBias:
         data_temporal = data_temporal.chunk({time_dim: -1})
         data_ref_temporal = data_ref_temporal.chunk({time_dim: -1})
 
-        # Perform t-test at each grid point
-        # Use scipy.stats.ttest_ind for independent samples
+        # Welch's t-test for independent samples, vectorised over all grid points
         self.logger.debug("Performing t-test at each grid point.")
 
         # Rename time dimensions to avoid xarray alignment issues when model and reference
@@ -188,7 +201,6 @@ class StatBias:
             data_temporal,
             data_ref_temporal,
             input_core_dims=[[time_dim], [time_dim_ref]],
-            vectorize=True,
             dask="parallelized",
             output_dtypes=[float],
             kwargs={"min_samples": min_samples},
