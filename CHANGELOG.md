@@ -9,6 +9,7 @@ Unreleased in the current development version (target v0.28.0):
 Main changes:
 
 Complete list:
+- SeaIce: simplify regional sea ice extent and volume calculations
 - Biases: much faster statistical significance t-test, vectorised over grid points (#621)
 - Ocean3d: graphical improvements for stratification profiles and MLD maps (#608)
 - Ocean3d: graphical improvements for Ocean timeseries (#594)
