@@ -9,6 +9,7 @@ Unreleased in the current development version (target v0.28.0):
 Main changes:
 
 Complete list:
+- Projects: install as the `diagnostics` project (plugin contract v2 of aqua-core 1.3): the folders are declared by owner (`project`, `exclusive`, `shared`), tool files are read from the shared `tools/<tool>` whatever the active project, analysis configs use `${AQUA_PROJECT}`, CLIs without `--config` read their template from `templates/collections`. Requires `aqua-core>=1.3.0`: existing installations must be recreated with `aqua install` (#589)
 - Biases: much faster statistical significance t-test, vectorised over grid points (#621)
 - Ocean3d: graphical improvements for stratification profiles and MLD maps (#608)
 - Ocean3d: graphical improvements for Ocean timeseries (#594)
