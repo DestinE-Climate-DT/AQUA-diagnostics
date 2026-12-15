@@ -10,6 +10,7 @@ Main changes:
 
 Complete list:
 - Biases: CLI optimization for try/except (#563)
+- Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
 - Biases: much faster statistical significance t-test, vectorised over grid points (#621)
 - Ocean3d: graphical improvements for stratification profiles and MLD maps (#608)
 - Ocean3d: graphical improvements for Ocean timeseries (#594)
