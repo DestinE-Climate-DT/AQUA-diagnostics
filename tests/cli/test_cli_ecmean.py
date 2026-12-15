@@ -47,7 +47,11 @@ BASE_ECMEAN = {
 
 
 def _tools_config():
-    return {"dirs": {}, "global_mean": {"regions": ["Global"]}, "performance_indices": {"regions": ["Global"]}}
+    return {
+        "dirs": {},
+        "global_mean": {"regions": ["Global"]},
+        "performance_indices": {"regions": ["Global"], "climatology": "EC26-CMIP-HR"},
+    }
 
 
 def _prepare_config_load(mock_ecmean, build_config, *, save_format=None, catalog="test-catalog"):
@@ -190,6 +194,13 @@ def test_set_description_global_mean():
     assert "IFS hist (from 2000-01 to 2001-12)" in description
     assert "Global (90°S-90°N)" in description
     assert "NH (20°N-90°N)" in description
+
+
+def test_set_description_performance_indices_names_climatology():
+    """The Performance Indices description names the climatology used for the normalization."""
+    config = {"performance_indices": {"regions": ["Global"], "climatology": "EC26-CMIP-HR"}}
+    description = set_description("performance_indices", "IFS", "hist", 2000, 2001, config)
+    assert "CMIP6 models of the EC26-CMIP-HR climatology" in description
 
 
 def test_time_check_infers_years_and_validates_minimum_months():
