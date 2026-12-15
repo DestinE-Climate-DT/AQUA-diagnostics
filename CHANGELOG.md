@@ -9,8 +9,11 @@ Unreleased in the current development version (target v0.28.0):
 Main changes:
 
 Complete list:
+- Biases: much faster statistical significance t-test, vectorised over grid points (#621)
+- Ocean3d: graphical improvements for stratification profiles and MLD maps (#608)
+- Ocean3d: graphical improvements for Ocean timeseries (#594)
+- Documentation: AQUA-friends section for diagnostics developed outside AQUA-diagnostics (#622)
 - Diagnostic base: simplify time bound selection in `retrieve` with a single `_select_period` method and `effective_bounds` in `time_util`; a std period with only one date no longer crashes, a period with no data raises `NotEnoughDataError` (#548)
-- Ocean3d: Graphical improvements for Ocean timeseries (#594)
 - Boxplots: centering values into the boxes (#611)
 - Ensemble: seasonal climatology maps in `aqua analysis ensemble`, enabled with `seasons: true` in the `biases` params (#554)
 - Ensemble: latitude profiles and seasonal cycles with `EnsembleProfiles` and `PlotEnsembleProfiles`, zonal means for the atmosphere 3D collection and sea ice maps in `aqua analysis ensemble`; missing realizations are reported (#554)
