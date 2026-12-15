@@ -5,7 +5,7 @@ description: Create or review an AQUA diagnostic (tool) in aqua-diagnostics foll
 
 # Writing an AQUA diagnostic
 
-Conventions of `aqua-diagnostics` (aqua-core >= 1.2.1). The full text, with the rationale and the list of what is
+Conventions of `aqua-diagnostics` (aqua-core >= 1.3.0). The full text, with the rationale and the list of what is
 not homogeneous yet, is [DIAGNOSTIC_GUIDELINES.md](../../../DIAGNOSTIC_GUIDELINES.md) at the repository root:
 read the section named below when a rule here is not enough. API tables (`Diagnostic`, `OutputSaver`, aqua-core
 helpers, config folders) are in [reference.md](reference.md).
