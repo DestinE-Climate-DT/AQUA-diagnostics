@@ -55,7 +55,8 @@ All tools of a collection share the output folder: that is why `diagnostic_name`
 
 Helpers: `get_diagnostic_configpath(diagnostic, folder=...)`, `load_diagnostic_config(...)`. `.j2` files are only
 rendered by `aqua analysis`: a standalone run with a `.j2` keeps the literal `'{{ period.standard.startdate }}'`.
-Without `--config`, the default lookup of `DiagnosticCLI` does not resolve for most tools: pass `--config`.
+Without `--config`, the CLI reads its `default_config` from `$AQUA_CONFIG/templates/collections/` (no template yet for `ecmean` and
+`cli_ensemble`: pass `--config`).
 
 ## aqua-core functions worth knowing
 

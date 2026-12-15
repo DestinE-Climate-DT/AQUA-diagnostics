@@ -11,7 +11,7 @@ the core functionalities required for running diagnostics. In the Conda/Mamba in
 from conda-forge, together with its binary dependencies, while the ``core`` extra of AQUA-diagnostics
 lets pip install it when it is missing, giving you access to both packages.
 
-Once the installation is completed, continue with :ref:`getting_started` to set up AQUA (``aqua install``, ``aqua add``)
+Once the installation is completed, continue with :ref:`getting_started` to set up AQUA (``aqua install``, ``aqua catalog add``)
 and run your first diagnostic.
 
 .. _installation-pip:
