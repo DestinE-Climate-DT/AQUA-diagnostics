@@ -171,7 +171,7 @@ class BaseMixin(Diagnostic):
         # Add yaml to definition if not present
         if not definition.endswith(".yaml"):
             definition = f"{definition}.yaml"
-        # If configdir is not provided, use the definitions shipped in the tools folder of the active project
+        # If configdir is not provided, use the definitions in the shared tools folder
         if not configdir:
             configdir = os.path.join(get_diagnostic_configpath("teleconnections", folder="tools"), "definitions")
 

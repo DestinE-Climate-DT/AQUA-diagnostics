@@ -188,8 +188,7 @@ After the installation the folder structure is:
         │   └── collections/
         │       └── config-<diagnostic>.yaml
         └── tools/
-            └── diagnostics/
-                └── <diagnostic>/
+            └── <diagnostic>/
 
 The ``definitions/`` folder contains shared lookup files used by all diagnostics.
 ``regions.yaml`` is the centralized registry of all available geographic regions:
