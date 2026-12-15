@@ -93,8 +93,6 @@ The settings of the ensemble plots are in the ``ensemble_plot`` block, by region
           vmin_ensemble: 0          # ensemble mean
           vmax_ensemble: 1
           vmax_std_ensemble: 0.2    # ensemble STD
-          vmin: -0.5                # bias
-          vmax: 0.5
           cmap_ensemble: 'Blues_r'
           cmap_std_ensemble: 'viridis'
           cbar_label: 'Sea ice fraction'
@@ -103,6 +101,8 @@ Output
 ------
 
 For each method and hemisphere: NetCDF files with the ensemble mean and standard deviation of all the months, and figures of the mean, the standard deviation and the bias for the selected months.
+The bias of the ensemble mean is drawn by the sea ice diagnostic itself (``PlotEnsembleSeaIce``): reference, ensemble mean and their difference for each month,
+with its projection and colour scales, so that it compares directly with the bias of each member.
 
 Example plot
 ------------

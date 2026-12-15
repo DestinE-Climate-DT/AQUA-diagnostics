@@ -142,7 +142,7 @@ diagnostics:
     # -- OSI-SAF for fraction in SH --
     - <<: *ref_osi_sh
       use_for_method: "fraction"
-    # Settings of the sea ice maps of aqua analysis ensemble (the bias uses vmin and vmax)
+    # Settings of the ensemble mean and STD maps of aqua analysis ensemble (the bias of the ensemble mean is drawn as above)
     ensemble_plot:
       arctic:
         projection: 'nh_polar_stereo'
@@ -154,8 +154,6 @@ diagnostics:
         vmin_ensemble: 0
         vmax_ensemble: 1
         vmax_std_ensemble: 0.2
-        vmin: -0.5
-        vmax: 0.5
         cmap_ensemble: 'Blues_r'
         cmap_std_ensemble: 'viridis'
         cbar_label: 'Sea ice fraction'

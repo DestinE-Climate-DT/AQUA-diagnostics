@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 import xarray as xr
+from PIL import Image
 
 from aqua.diagnostics.ensemble.base import BaseMixin
 
@@ -183,5 +184,92 @@ class TestBaseMixin:
             "atmosphere2d.seasonal_bias.cat1.mod1.exp1.ensemble.mean.refmod.refexp.2t.png",
             "atmosphere2d.seasonal_bias.cat1.mod1.exp1.ensemble.std.2t.png",
         ]
+
+        plt.close("all")
+
+    def test_save_figure_metadata_matches_the_members(self, tmp_path):
+        """
+        The dashboard pairs the figures by their metadata: the model is a plain string, the bias of the
+        ensemble mean has the metadata of a member bias, and the other maps carry a "plotted" key.
+        """
+        base = BaseMixin(
+            diagnostic_name="atmosphere2d",
+            diagnostic_product="bias",
+            catalog_list=["cat1"],
+            model_list=["mod1"],
+            exp_list=["exp1"],
+            source_list=["src1"],
+            ref_model="refmod",
+            ref_exp="refexp",
+            outputdir=str(tmp_path),
+        )
+        for data_name in ("ensemble_mean", "ensemble_std", "ensemble_bias_mean", None):
+            fig, _ = plt.subplots()
+            base.save_figure(var="2t", fig=fig, data_name=data_name, format="png", dpi=50)
+
+        def metadata(realization, ref=""):
+            name = f"atmosphere2d.bias.cat1.mod1.exp1.{realization}{ref}.2t.png"
+            return Image.open(tmp_path / "png" / name).info
+
+        bias = metadata("ensemble.mean", ".refmod.refexp")
+        assert bias["model"] == "mod1"
+        assert bias["exp"] == "exp1"
+        assert bias["source"] == "src1"
+        assert "plotted" not in bias
+        assert metadata("ensemble.mean")["plotted"] == "ensemble_mean"
+        assert metadata("ensemble.std")["plotted"] == "ensemble_std"
+        assert "data" not in metadata("ensemble", ".refmod.refexp")
+
+        plt.close("all")
+
+    def test_save_figure_variable_key(self, tmp_path):
+        """Sea ice writes its variable as "method", as the diagnostic does."""
+        base = BaseMixin(
+            diagnostic_name="seaice",
+            diagnostic_product="bias",
+            catalog_list=["cat1"],
+            model_list=["mod1"],
+            exp_list=["exp1"],
+            region="Arctic",
+            outputdir=str(tmp_path),
+        )
+        base.var_key = "method"
+        fig, _ = plt.subplots()
+        base.save_figure(var="fraction", fig=fig, data_name="ensemble_mean", format="png", dpi=50)
+
+        (path,) = (tmp_path / "png").glob("*.png")
+        assert path.name == "seaice.bias.cat1.mod1.exp1.ensemble.mean.fraction.arctic.png"
+        info = Image.open(path).info
+        assert info["method"] == "fraction"
+        assert info["region"] == "Arctic"
+        assert "var" not in info
+
+        plt.close("all")
+
+    def test_save_figure_climatology_product(self, tmp_path):
+        """The maps of the ensemble mean and standard deviation are named as climatologies, not as biases."""
+        base = BaseMixin(
+            diagnostic_name="atmosphere2d",
+            diagnostic_product="bias",
+            catalog_list=["cat1"],
+            model_list=["mod1"],
+            exp_list=["exp1"],
+            ref_model="refmod",
+            ref_exp="refexp",
+            outputdir=str(tmp_path),
+        )
+        base.climatology_product = "annual_climatology"
+        for data_name in ("ensemble_mean", "ensemble_std", "ensemble_bias_mean"):
+            fig, _ = plt.subplots()
+            base.save_figure(var="2t", fig=fig, data_name=data_name, format="png", dpi=50)
+
+        names = sorted(path.name for path in (tmp_path / "png").glob("*.png"))
+        assert names == [
+            "atmosphere2d.annual_climatology.cat1.mod1.exp1.ensemble.mean.2t.png",
+            "atmosphere2d.annual_climatology.cat1.mod1.exp1.ensemble.std.2t.png",
+            "atmosphere2d.bias.cat1.mod1.exp1.ensemble.mean.refmod.refexp.2t.png",
+        ]
+        info = Image.open(tmp_path / "png" / names[0]).info
+        assert info["diagnostic_product"] == "annual_climatology"
 
         plt.close("all")

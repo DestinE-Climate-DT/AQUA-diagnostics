@@ -16,8 +16,12 @@ It does not read the model data again, so the analysis of the single realization
 The realizations are read from ``<outputdir>/<catalog>/<model>/<exp>/r<N>/`` and the results are written to ``<outputdir>/<catalog>/<model>/<exp>/ensemble/``, with the same layout as a realization: one folder per collection (e.g. ``ensemble/atmosphere2d/``) and files named after the collection and the product of the diagnostic, with ``ensemble`` as realization (e.g. ``atmosphere2d.timeseries.<catalog>.<model>.<exp>.ensemble.obs.BERKELEY-EARTH.aqua-filled.2t.png``).
 The figures of a statistic have it after ``ensemble``, in place of the realization, so that they sort next to the figures of the members:
 ``atmosphere2d.seasonal_bias.<catalog>.<model>.<exp>.ensemble.mean.BERKELEY-EARTH.aqua-filled.2t.png`` is the bias of the ensemble mean,
-to compare with ``…r2.BERKELEY-EARTH.aqua-filled.2t.png``, while the maps of the ensemble mean and standard deviation, which do not use the reference,
-are ``…ensemble.mean.2t.png`` and ``…ensemble.std.2t.png``. The NetCDF files of the statistics end with ``ensemble_mean`` and ``ensemble_std``.
+to compare with ``…r2.BERKELEY-EARTH.aqua-filled.2t.png``. The maps of the ensemble mean and standard deviation are climatologies, not biases:
+they are named ``annual_climatology``, ``seasonal_climatology``, ``vertical_climatology`` (zonal means) or ``climatology`` (sea ice),
+e.g. ``atmosphere2d.seasonal_climatology.<catalog>.<model>.<exp>.ensemble.mean.2t.png`` and ``…ensemble.std.2t.png``.
+The NetCDF files of the statistics have the same products and end with ``ensemble_mean`` and ``ensemble_std``.
+The metadata of the figures follow the realizations as well, so that the AQUA dashboard pairs the bias of the ensemble mean with the bias of each member;
+the maps of the ensemble mean and standard deviation carry a ``plotted`` key (``ensemble_mean``, ``ensemble_std``).
 The list of realizations is taken from the catalog.
 
 Collections

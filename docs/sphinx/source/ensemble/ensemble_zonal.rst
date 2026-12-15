@@ -226,6 +226,7 @@ A ``zonal`` block with the same keys can be used in a configuration file of its 
 
 The zonal mean of the ``annual_climatology`` output of each realization is computed first, then ``EnsembleZonal`` computes the statistics.
 Figures of the ensemble mean and standard deviation are produced and, if the reference is available, of the bias of the ensemble mean.
+The bias of the ensemble mean is drawn as the vertical bias of the biases diagnostic (logarithmic pressure axis, ensemble mean as contours, ``vmin_v`` and ``vmax_v`` of its ``plot_params``).
 
 .. figure:: figures/ensemble_zonal_t_bias.png
    :align: center

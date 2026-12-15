@@ -1,8 +1,9 @@
 import xarray as xr
 
 from aqua.core.graphics import plot_maps, plot_single_map, plot_single_map_diff
-from aqua.core.util import get_projection
+from aqua.core.util import get_projection, unit_to_latex
 from aqua.diagnostics.base import SAVE_FORMAT, TitleBuilder
+from aqua.diagnostics.biases.stat_bias import StatBias
 
 from .base import BaseMixin
 
@@ -26,6 +27,8 @@ class PlotEnsembleMaps(BaseMixin):
         ref_exp: str = None,
         region: str = None,
         diagnostic_name: str = "ensemble",
+        var_key: str = "var",
+        climatology_product: str = None,
         outputdir="./",
         loglevel: str = "WARNING",
     ):
@@ -48,6 +51,10 @@ class PlotEnsembleMaps(BaseMixin):
             ref_catalog (str, optional): Reference catalog name for bias calculation. Defaults to None.
             ref_model (str, optional): Reference model name for bias calculation. Defaults to None.
             ref_exp (str, optional): Reference experiment name for bias calculation. Defaults to None.
+            var_key (str, optional): Metadata key of the variable in the figures (e.g. ``method`` for sea ice).
+                Defaults to ``var``.
+            climatology_product (str, optional): Product of the maps of the ensemble mean and standard deviation,
+                which are climatologies (e.g. ``annual_climatology``). Defaults to None, for ``diagnostic_product``.
             region (str, optional): Name of the region for plotting. Defaults to None.
             diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
                 Defaults to "ensemble".
@@ -88,6 +95,8 @@ class PlotEnsembleMaps(BaseMixin):
         self.ref_exp = ref_exp
 
         self.region = region
+        self.var_key = var_key
+        self.climatology_product = climatology_product
 
         self.outputdir = outputdir
         self.loglevel = loglevel
@@ -181,9 +190,6 @@ class PlotEnsembleMaps(BaseMixin):
             self.logger.warning(f"The map is empty (all NaN or all zero. Skipping the ensemble maps for {var} and {data_name}")
             return
 
-        if cbar_label is None:
-            cbar_label = var
-
         if long_name is None:
             long_name = dataset.attrs.get("long_name") or var
 
@@ -207,6 +213,8 @@ class PlotEnsembleMaps(BaseMixin):
                 vmin=vmin,
                 vmax=vmax,
                 cmap=cmap,
+                # None: the long name and units of the variable
+                cbar_label=cbar_label,
                 loglevel=self.loglevel,
             )
             ax.set_xlabel("Longitude")
@@ -239,6 +247,8 @@ class PlotEnsembleMaps(BaseMixin):
         units=None,
         cmap=None,
         data_name=None,
+        show_stats=False,
+        area=None,
     ):
         """
         Plot the difference (bias) between an ensemble dataset and a reference dataset.
@@ -269,6 +279,9 @@ class PlotEnsembleMaps(BaseMixin):
             units (str, optional): Units of the variable. Used for titles and labels.
             cmap (str or colormap, optional): Colormap to use. Defaults to None.
             data_name (str, optional): File naming label to distinguish saved plots.
+            show_stats (bool, optional): Show the mean bias and RMSE in the bottom left corner, as the biases
+                diagnostic does. Default is False.
+            area (xarray.DataArray, optional): Grid cell areas, to weight the statistics. Defaults to None (unweighted).
 
         Returns:
             tuple or None: A tuple containing the `(matplotlib.figure.Figure, matplotlib.axes.Axes)`
@@ -276,6 +289,7 @@ class PlotEnsembleMaps(BaseMixin):
 
         Notes:
             - Calculates and plots `dataset - ref_dataset`.
+            - The colour scale is symmetric only if vmin or vmax is not given, as in the biases diagnostic.
             - Titles and colorbar labels are automatically generated if not provided.
             - Uses `self.save_figure` to save figures in the formats specified.
         """
@@ -295,9 +309,6 @@ class PlotEnsembleMaps(BaseMixin):
         if bool(dataset.isnull().all()) or bool((dataset == 0).all()):
             self.logger.warning(f"The map is empty (all NaN or all zero. Skipping the ensemble maps for {var} and {data_name}")
             return
-
-        if cbar_label is None:
-            cbar_label = var
 
         if long_name is None:
             long_name = dataset.attrs.get("long_name") or var
@@ -324,16 +335,53 @@ class PlotEnsembleMaps(BaseMixin):
             # transform_first=transform_first,
             return_fig=True,
             title=title,
+            sym=vmin is None or vmax is None,
             vmin_fill=vmin,
             vmax_fill=vmax,
+            cbar_label=cbar_label,
             cmap=cmap,
             loglevel=self.loglevel,
         )
         ax.set_xlabel("Longitude")
         ax.set_ylabel("Latitude")
+        if show_stats:
+            self._add_bias_statistics(ax, var, dataset, ref_dataset, area)
         self.logger.debug("Saving 2D ensemble bias map")
         self.save_figure(var=var, fig=fig, data_name=data_name, description=description, format=save_format, dpi=dpi)
         return fig, ax
+
+    def _add_bias_statistics(self, ax, var, dataset, ref_dataset, area=None):
+        """
+        Write the mean bias and RMSE in the bottom left corner of the map, as the biases diagnostic does.
+
+        Args:
+            ax (matplotlib.axes.Axes): Axes of the map.
+            var (str): Variable name.
+            dataset (xarray.DataArray): Ensemble mean.
+            ref_dataset (xarray.DataArray): Reference.
+            area (xarray.DataArray, optional): Grid cell areas. Defaults to None (unweighted statistics).
+        """
+        if area is None:
+            self.logger.warning("Grid areas not provided, unweighted statistics will be computed.")
+        stats = StatBias(loglevel=self.loglevel).compute_bias_statistics(
+            data=dataset.to_dataset(name=var), data_ref=ref_dataset.to_dataset(name=var), var=var, area=area
+        )
+        mean_bias = float(stats.mean_bias.values)
+        rmse = float(stats.rmse.values)
+        units = unit_to_latex(dataset.attrs.get("units", ""))
+        text = f"Mean: {mean_bias:.2g}" + (f" {units}" if units else "")
+        text += f"\nRMSE: {rmse:.2g}" + (f" {units}" if units else "")
+        ax.text(
+            0.01,
+            0.01,
+            text,
+            ha="left",
+            va="bottom",
+            transform=ax.transAxes,
+            fontsize="small",
+            bbox={"facecolor": "white", "alpha": 0.7, "edgecolor": "none"},
+        )
+        self.logger.info("Added statistics to plot: Mean=%.2g, RMSE=%.2g", mean_bias, rmse)
 
     def plot_seasonal(
         self,

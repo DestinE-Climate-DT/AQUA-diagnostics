@@ -2,6 +2,7 @@ from collections import Counter
 from typing import Union
 
 import pandas as pd
+from matplotlib.ticker import MaxNLocator
 
 from aqua.core.logger import log_configure
 from aqua.core.util import pandas_freq_to_string
@@ -10,15 +11,53 @@ from aqua.diagnostics.base import SAVE_FORMAT, Diagnostic, OutputSaver
 # Plots of a statistic are named as the plots of a realization, with the statistic after "ensemble" in place of
 # the realization (e.g. ensemble.mean), so that they sort next to the plots of the members.
 # The reference is in the name only if the plot uses it, as for the members.
+# The dashboard pairs the figures of the ensemble and of the members by their metadata, not by their names:
+# the maps that have no member counterpart carry a "plotted" key, so that they do not share the metadata
+# of the bias of the ensemble mean, which is the counterpart of the bias of a member.
+# data_name: (statistic in the name, reference in the name, "plotted" metadata)
 FIGURE_STATISTICS = {
-    "ensemble_mean": ("mean", False),
-    "ensemble_std": ("std", False),
-    "ensemble_bias_mean": ("mean", True),
-    "ensemble_bias_std": ("std", True),
+    "ensemble_mean": ("mean", False, "ensemble_mean"),
+    "ensemble_std": ("std", False, "ensemble_std"),
+    "ensemble_bias_mean": ("mean", True, None),
+    "ensemble_bias_std": ("std", True, "ensemble_bias_std"),
 }
 
 
+def _overlapping(labels):
+    """True if two neighbouring visible tick labels overlap or nearly touch (gap below a third of their height)."""
+    boxes = [label.get_window_extent() for label in labels if label.get_visible() and label.get_text()]
+    return any(first.padded(first.height / 6).overlaps(second) for first, second in zip(boxes, boxes[1:]))
+
+
+def thin_colorbar_ticks(fig, max_ticks=11):
+    """
+    Use fewer ticks, at round values, on the colorbars of a figure whose tick labels overlap.
+
+    Args:
+        fig (matplotlib.figure.Figure): Figure to check.
+        max_ticks (int): Most ticks of a colorbar to try first, fewer until the labels do not overlap.
+    """
+    colorbars = [ax._colorbar for ax in fig.axes if getattr(ax, "_colorbar", None) is not None]
+    for nbins in range(max_ticks - 1, 2, -1):
+        fig.draw_without_rendering()
+        crowded = [
+            cbar
+            for cbar in colorbars
+            if _overlapping(cbar.ax.get_xticklabels() if cbar.orientation == "horizontal" else cbar.ax.get_yticklabels())
+        ]
+        if not crowded:
+            return
+        for cbar in crowded:
+            cbar.set_ticks(MaxNLocator(nbins=nbins, steps=[1, 2, 2.5, 5, 10]))
+
+
 class BaseMixin(Diagnostic):
+    # Metadata key of the variable of the figures. Sea ice uses "method", as the diagnostic does.
+    var_key = "var"
+    # Product of the maps of the ensemble mean and standard deviation, which are climatologies, not biases
+    # (e.g. annual_climatology next to bias). None keeps diagnostic_product.
+    climatology_product = None
+
     """
     BaseMixin class for managing and saving outputs from the ensemble module.
 
@@ -260,10 +299,10 @@ class BaseMixin(Diagnostic):
                 )
             )
 
+        # The OutputSaver writes the model and experiment as plain strings, as for the members
         metadata = {"Description": description}
-        metadata.update({"model": self.model_list})
-        metadata.update({"experiment": self.exp_list})
-        metadata.update({"source": self.source_list})
+        if self.source_list:
+            metadata["source"] = ",".join(map(str, self.source_list))
 
         if startdate is not None:
             startdate = pd.Timestamp(startdate)
@@ -336,6 +375,8 @@ class BaseMixin(Diagnostic):
             - Filenames are automatically generated based on catalog, model, exp, variable,
             and whether it represents a mean or STD.
         """
+        if fig is not None:
+            thin_colorbar_ticks(fig)
         if description is None:
             description = " ".join(
                 filter(
@@ -354,10 +395,10 @@ class BaseMixin(Diagnostic):
                 )
             )
 
+        # The OutputSaver writes the model and experiment as plain strings, as for the members
         metadata = {"Description": description}
-        metadata.update({"model": self.model_list})
-        metadata.update({"experiment": self.exp_list})
-        metadata.update({"source": self.source_list})
+        if self.source_list:
+            metadata["source"] = ",".join(map(str, self.source_list))
 
         if startdate is not None:
             startdate = pd.Timestamp(startdate)
@@ -370,11 +411,16 @@ class BaseMixin(Diagnostic):
 
         realization = "ensemble"
         with_ref = True
-        extra_keys = {"var": var}
+        diagnostic_product = self.diagnostic_product
+        extra_keys = {self.var_key: var}
         if data_name in FIGURE_STATISTICS:
-            statistic, with_ref = FIGURE_STATISTICS[data_name]
+            statistic, with_ref, plotted = FIGURE_STATISTICS[data_name]
             realization = f"ensemble.{statistic}"
-        else:
+            if plotted is not None:
+                metadata["plotted"] = plotted
+            if not with_ref and self.climatology_product:
+                diagnostic_product = self.climatology_product
+        elif data_name is not None:
             extra_keys["data"] = data_name
         if fig is not None:
             outputsaver = OutputSaver(
@@ -394,7 +440,7 @@ class BaseMixin(Diagnostic):
                 extra_keys.update({"region": self.region})
             outputsaver.save_figure(
                 fig,
-                diagnostic_product=self.diagnostic_product,
+                diagnostic_product=diagnostic_product,
                 extra_keys=extra_keys,
                 metadata=metadata,
                 extension=format,

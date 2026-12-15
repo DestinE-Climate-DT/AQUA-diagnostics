@@ -1,6 +1,10 @@
+import textwrap
+
 import pandas as pd
+import xarray as xr
 
 from aqua.core.graphics import plot_timeseries
+from aqua.core.util import legend_above
 from aqua.diagnostics.base import SAVE_FORMAT, TitleBuilder
 
 # from aqua.logger import log_configure
@@ -211,8 +215,18 @@ class PlotEnsembleTimeseries(BaseMixin):
         enddate = pd.Timestamp(enddate).strftime("%Y-%m-%d")
 
         if title is None:
+            # Title of the timeseries of a member, for the ensemble
+            data = _time_src[var] if isinstance(_time_src, xr.Dataset) else _time_src
             title = TitleBuilder(
-                diagnostic="Ensemble analysis", model=self.model, regions=self.region, startyear=startdate, endyear=enddate
+                diagnostic="Time series",
+                variable=data.attrs.get("long_name", var),
+                regions=self.region,
+                model=self.model,
+                exp=self.exp,
+                realizations="ensemble",
+                comparison="compared to" if self.ref_model else None,
+                ref_model=self.ref_model,
+                ref_exp=self.ref_exp,
             ).generate()
 
         fig, ax = plot_timeseries(
@@ -236,8 +250,12 @@ class PlotEnsembleTimeseries(BaseMixin):
                     annual_data=annual_data[var][i, :] if annual_data is not None else None,
                     figsize=figure_size,
                     title=title,
+                    legend=False,
                     loglevel=self.loglevel,
                 )
+            # Each call resets the title over the legend: set the title, then the legend above the axes, once
+            ax.set_title(textwrap.fill(title, width=70, break_on_hyphens=False))
+            legend_above(ax, fontsize="medium")
         # Saving plots
         self.logger.debug(f"Saving plots for Ensemble Timeseries for {var}")
         self.save_figure(

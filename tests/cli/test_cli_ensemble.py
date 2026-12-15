@@ -274,6 +274,7 @@ class TestRunners:
             patch.object(EnsembleContext, "reference", return_value=MagicMock()) as load_reference,
             patch.object(cli_ensemble, "EnsembleMaps"),
             patch.object(cli_ensemble, "PlotEnsembleMaps") as plot,
+            patch.object(cli_ensemble, "plot_seaice_bias") as plot_bias,
         ):
             run_seaice_maps(ctx, config)
 
@@ -282,7 +283,11 @@ class TestRunners:
         assert plot.call_args.kwargs["ref_model"] == "OSI-SAF"
 
         calls = plot.return_value.plot_seasonal.call_args_list
-        assert [call.kwargs["data_name"] for call in calls] == ["ensemble_mean", "ensemble_std", "ensemble_bias_mean"]
+        assert [call.kwargs["data_name"] for call in calls] == ["ensemble_mean", "ensemble_std"]
+        # The bias of the ensemble mean is drawn by the sea ice diagnostic, with the reference of the hemisphere
+        method, region = plot_bias.call_args.args[3:5]
+        assert (method, region) == ("fraction", "arctic")
+        assert plot_bias.call_args.args[8]["source"] == "nh-monthly"
         assert all(call.kwargs["dim"] == "month" and call.kwargs["panels"] == [3, 9] for call in calls)
         assert calls[0].kwargs["titles"] == ["March", "September"]
 
@@ -330,10 +335,13 @@ class TestRunners:
         ):
             run_seasonal_maps(ctx, {"diagnostic_name": "collection"}, "2t")
 
-        # The outputs are named after the collection and the product of the diagnostic
+        # The outputs are named after the collection and the product of the diagnostic: the ensemble mean
+        # and standard deviation are climatologies, the bias of the ensemble mean is a bias
         assert ens.call_args.kwargs["diagnostic_name"] == "collection"
-        assert ens.call_args.kwargs["diagnostic_product"] == cli_ensemble.SEASONAL_PRODUCT
+        assert ens.call_args.kwargs["diagnostic_product"] == "seasonal_climatology"
         assert plot.call_args.kwargs["diagnostic_name"] == "collection"
+        assert plot.call_args.kwargs["diagnostic_product"] == "seasonal_bias"
+        assert plot.call_args.kwargs["climatology_product"] == "seasonal_climatology"
         calls = plot.return_value.plot_seasonal.call_args_list
         assert [call.kwargs["data_name"] for call in calls] == products
 
@@ -343,7 +351,7 @@ class TestRunners:
 
         ens.assert_not_called()
 
-    def test_zonal_bias_is_the_difference_of_the_zonal_means(self, ctx):
+    def test_zonal_bias_is_drawn_as_the_vertical_bias_of_a_member(self, ctx):
         plev = [100000.0, 50000.0]
         members = ensemble("t", ("plev", "lat", "lon"), (2, LAT.size, LON.size), plev=plev, lat=LAT, lon=LON)
         zonal_mean = members["t"].mean(("ensemble", "lon"))
@@ -358,13 +366,23 @@ class TestRunners:
         ):
             ens.return_value.dataset_mean = zonal_mean
             ens.return_value.dataset_std = zonal_mean
-            run_zonal(ctx, {"diagnostic_name": "collection", "variables": ["t"]})
+            run_zonal(
+                ctx,
+                {
+                    "diagnostic_name": "collection",
+                    "variables": ["t"],
+                    # The bias takes the colour scale of the vertical bias of the diagnostic, not of ensemble_plot
+                    "plot_params": {"t": {"vmin_v": -12, "vmax_v": 12, "cmap": "RdBu_r"}},
+                    "ensemble_plot": {"default": {"cmap": "viridis"}},
+                },
+            )
 
         calls = plot.return_value.plot.call_args_list
-        assert [call.kwargs["data_name"] for call in calls] == ["ensemble_mean", "ensemble_std", "ensemble_bias_mean"]
+        assert [call.kwargs["data_name"] for call in calls] == ["ensemble_mean", "ensemble_std"]
+        bias = plot.return_value.plot_bias.call_args.kwargs
         # The reference is 2 K below the first member, which is 1 K below the ensemble mean
-        assert calls[2].kwargs["dataset"].values == pytest.approx(3.0)
-        assert calls[2].kwargs["countour_levels"][0] == pytest.approx(-3.0)
+        assert (bias["dataset"] - bias["ref_dataset"]).values == pytest.approx(3.0)
+        assert (bias["vmin"], bias["vmax"], bias["cmap"]) == (-12, 12, "RdBu_r")
 
 
 class TestReference:
@@ -415,3 +433,19 @@ class TestEnsemblePlot:
         run_zonal.assert_called_once()
         assert run_zonal.call_args.args[1] is config["diagnostics"]["biases"]
         maps.assert_not_called()
+
+
+class TestBiasHelpers:
+    def test_cell_area_is_read_from_the_climatology(self, tmp_path):
+        path = tmp_path / "clim.nc"
+        xr.Dataset({"2t": ("lat", [1.0, 2.0]), "cell_area": ("lat", [3.0, 4.0])}, coords={"lat": [0, 1]}).to_netcdf(path)
+
+        assert cli_ensemble.cell_area([str(tmp_path / "missing.nc"), str(path)]).values.tolist() == [3.0, 4.0]
+        assert cli_ensemble.cell_area([str(tmp_path / "missing.nc")]) is None
+
+    def test_long_name(self):
+        data = xr.DataArray([1.0], dims="x", attrs={"long_name": "2 metre temperature"})
+
+        assert cli_ensemble.long_name(data, "2t") == "2 metre temperature"
+        assert cli_ensemble.long_name(data.to_dataset(name="2t"), "2t") == "2 metre temperature"
+        assert cli_ensemble.long_name(xr.DataArray([1.0], dims="x"), "2t") == "2t"
