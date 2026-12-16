@@ -70,9 +70,8 @@ def plot_multi_vertical_lines(
         figsize = figsize if figsize is not None else grid_figure_size(nrows, ncols, panel_ratio=1.5)
         logger.debug("Creating a %d x %d grid with figsize %s", nrows, ncols, figsize)
 
-    fig = plt.figure(figsize=figsize)
-    # wspace: room for the depth axis labels of the following panel (margins set by subplots_adjust below)
-    spec = fig.add_gridspec(nrows=nrows, ncols=ncols, wspace=0.4, hspace=0.1)
+    fig = plt.figure(figsize=figsize, layout="constrained")  # margins fitted to the labels
+    spec = fig.add_gridspec(nrows=nrows, ncols=ncols)
 
     for j in range(nrows):
         for i, var in enumerate(variables):
@@ -117,22 +116,12 @@ def plot_multi_vertical_lines(
                     ha="center",
                 )
 
-    # One legend under the panels. bottom leaves room for it and the x-axis labels.
-    handles, labels = fig.axes[0].get_legend_handles_labels() if fig.axes else ([], [])
-    if handles:
-        fig.legend(
-            handles,
-            labels,
-            loc="upper center",
-            bbox_to_anchor=(0.5, 0.02),
-            ncol=len(handles),
-            frameon=False,
-        )
-    fig.subplots_adjust(bottom=0.18, top=0.9, left=0.08, right=0.95)
-
     if title:
         logger.debug("Setting super title to %s", title)
-        fig.suptitle(title, y=1.05)
+        fig.suptitle(title)
+    handles, labels = fig.axes[0].get_legend_handles_labels()
+    if labels:  # matplotlib fails on a legend with no columns
+        fig.legend(handles, labels, loc="outside lower center", ncol=len(labels), frameon=False, fontsize="medium")
 
     if return_fig:
         return fig

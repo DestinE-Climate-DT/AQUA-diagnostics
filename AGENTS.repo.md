@@ -46,7 +46,11 @@ Anything generic (not tied to one tool) belongs in aqua-core, not here.
 | `notebooks/diagnostics/<tool>/`, `docs/sphinx/source/` | Usage examples and per-tool documentation |
 
 `config/` and `templates/` are installed into `$AQUA_CONFIG` (default `~/.aqua`) by `aqua install <machine>` through the
-`aqua.plugins` entry point (`get_install_dirs()`). Repo edits are visible at runtime only with an editable install
+`aqua.plugins` entry point (`get_install_dirs()`, plugin contract v2, keys by owner): `project` folders `analysis` and
+`collections` go to the `diagnostics` subfolder (`~/.aqua/analysis/diagnostics`), the `exclusive` folder `definitions`
+is owned by diagnostics alone, the `shared` folders `tools` and `templates` get one entry each next to those of core
+and of other projects (`~/.aqua/tools/<tool>`, `~/.aqua/templates/collections`), whatever the active project.
+Analysis configs refer to them as `${AQUA_CONFIG}/collections/${AQUA_PROJECT}/...`. Repo edits are visible at runtime only with an editable install
 (`aqua install <machine> --diagnostics <repo-path>`, which symlinks); otherwise reinstall.
 
 ---
@@ -110,7 +114,7 @@ if __name__ == "__main__":
   unless the tool cannot do without it (e.g. Biases), which then skips that figure.
   Configuration errors that hold for the whole run may still raise
 - `--reader_kwargs` takes JSON and rejects keys that have a dedicated flag
-- Always pass `--config`: the `default_config` fallback points to `$AQUA_CONFIG/collections/<tool>/`, which no longer exists
+- Without `--config` the CLI reads `default_config` from `$AQUA_CONFIG/templates/collections/`: keep it equal to the tool's template name
 - `.j2` files contain unrendered `{{ ... }}` dates: for standalone runs use the `legacy/` YAML or a custom config
 
 ```bash
@@ -178,7 +182,7 @@ collection in a `run` group → `config.grouping.yaml` entry. New `<tool_key>`s 
 
 ## Testing
 
-- Data: `AQUA_tests/` at the repo root (DVC/HTTP download) plus the `ci` catalog (`aqua add ci`); test experiments are loaded via
+- Data: `AQUA_tests/` at the repo root (DVC/HTTP download) plus the `ci` catalog (`aqua catalog add ci`); test experiments are loaded via
   session fixtures in `tests/conftest.py` (IFS `test-tco79`, FESOM `test-pi`, ICON `test-healpix`, NEMO `test-e_orca1`, ...).
 - Two layers (details and template in `CONTRIBUTING.md`):
   - `tests/<tool>/`: tool logic on real `ci` data, no CLI

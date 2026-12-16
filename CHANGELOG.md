@@ -4,13 +4,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
-Unreleased in the current development version (target v0.28.0):
+Unreleased in the current development version (target v0.29.0):
 
 Main changes:
 
 Complete list:
 - Biases: CLI optimization for try/except (#563)
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
+- Ocean3d, Ensemble: centralized legend in drift, stratification and ensemble timeseries; one set of coordinate labels on MLD maps (#620)
+
+## [v0.28.0]
+
+Main changes:
+1. Require aqua-core>=1.3.0: AQUA-diagnostics is installed as the `diagnostics` project, existing installations must be recreated with `aqua install` (#589)
+2. ECmean: new default climatologies `EC26-CMIP-HR` and `EC26-CMIP`, results not comparable with previous versions (#619)
+3. `aqua analysis ensemble` follows `--kind` and adds seasonal maps, latitude profiles and seasonal cycles (#554)
+4. New Europe collection (#595) and DMI (Indian Ocean Dipole) teleconnection index (#276)
+5. AQUA-friends documentation section for diagnostics developed outside AQUA-diagnostics (#622)
+
+Complete list:
+- Projects: install as the `diagnostics` project (plugin contract v2 of aqua-core 1.3): the folders are declared by owner (`project`, `exclusive`, `shared`), tool files are read from the shared `tools/<tool>` whatever the active project, analysis configs use `${AQUA_PROJECT}`, CLIs without `--config` read their template from `templates/collections`. Requires `aqua-core>=1.3.0`: existing installations must be recreated with `aqua install` (#589)
 - Biases: much faster statistical significance t-test, vectorised over grid points (#621)
 - Ocean3d: graphical improvements for stratification profiles and MLD maps (#608)
 - Ocean3d: graphical improvements for Ocean timeseries (#594)
@@ -277,7 +290,8 @@ Complete list:
 ## Previous versions
 Please notice that before v0.21.0 (i.e. up to v0.20.0) aqua-core and aqua-diagnostics have been developed in the same repository. Please refer to AQUA main repo for past changelog
 
-[unreleased]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.27.0...HEAD
+[unreleased]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.28.0...HEAD
+[v0.28.0]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.27.0...v0.28.0
 [v0.27.0]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.26.0...v0.27.0
 [v0.26.0]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.25.1...v0.26.0
 [v0.25.1]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.25.0...v0.25.1
