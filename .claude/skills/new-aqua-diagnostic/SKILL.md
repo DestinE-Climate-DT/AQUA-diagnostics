@@ -160,8 +160,8 @@ clashes, e.g. the ocean `Trends` are re-exported as `OceanTrends`).
   helper only when building them takes some logic, as in the skeleton; `load()` takes the same identifying arguments
   as `run()`, sets `self.realization`, resolves the region with `_set_region`, passes `startdate/enddate`; a missing
   file leaves the attribute untouched.
-- **Always save a `Dataset`**: `OutputSaver.save_netcdf` raises `TypeError` on anything else. A `DataArray` result is
-  converted only when saving, with `result.load().to_dataset()` (load first, or the plot computes it again).
+- **NetCDF files are always written from a `Dataset`**: `OutputSaver.save_netcdf` raises `TypeError` on anything else,
+  while `Diagnostic.save_netcdf` loads a named `DataArray` result and converts it, so pass it as it is.
   `load_netcdf()` compares `startdate/enddate` with the `AQUA_startdate/enddate` of the file, and a standard deviation
   with its `AQUA_std_*` when called with `std=True`. Keep `test_load_checks_the_period`.
 - Do not create a new instance or `AQUA_*` attribute unless strictly needed: reuse an existing one first
@@ -271,7 +271,7 @@ and reference slots) is in `docs/sphinx/source/analysis_collections.rst`; detail
 - [ ] Classes exported in `aqua/diagnostics/__init__.py`
 - [ ] `MINIMUM_MONTHS_REQUIRED` defined and passed to `retrieve()`
 - [ ] Results named, in memory, with `AQUA_*` provenance attributes
-- [ ] `save_netcdf()` passes a `Dataset` and uses the same filename keys as `load()`; `load()` passes `startdate`/`enddate`
+- [ ] `save_netcdf()` uses the same filename keys as `load()`; `load()` passes `startdate`/`enddate`
 - [ ] Plot class reads metadata from attributes, uses `TitleBuilder`, writes a description, saves with `OutputSaver`
 - [ ] CLI with `main(argv=None)`, `template_parse_arguments`, `DiagnosticCLI`, per-variable error handling, `plot_only`, cluster closed in `finally`
 - [ ] Template `templates/collections/config-<name>.yaml` (+ `.j2` collection config if it runs in `aqua analysis`)

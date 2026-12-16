@@ -69,8 +69,8 @@ Three layers, kept separate (see `histogram/` for a compact reference):
      (`AQUA_catalog/model/exp/realization/region`, dates); after Dataset→DataArray, call `self._set_date_attrs()` again
    - `save_netcdf()` via `Diagnostic.save_netcdf`; `load()` must mirror it with the same filename keys, checked by a
      save/load round-trip test (this is what makes `output.plot_only` work); a shared key helper only if building the keys takes logic
-   - **NetCDF files are always written from a `Dataset`** (`TypeError` otherwise): a `DataArray` result is converted only when
-     saving, with `data.load().to_dataset()`, and read back with `load_netcdf(..., as_dataarray=True)`
+   - **NetCDF files are always written from a `Dataset`**: `Diagnostic.save_netcdf` loads a named `DataArray` result and
+     converts it (`OutputSaver.save_netcdf` raises `TypeError` on anything else); read it back with `load_netcdf(..., as_dataarray=True)`
 2. **Plot class** `PlotMyDiag` (not a `Diagnostic`): takes computed data for one or more models plus reference,
    reads labels from attrs, draws with `aqua.core.graphics`, titles with `TitleBuilder`, writes a dashboard
    description, saves with `OutputSaver.save_figure(fig, diagnostic_product, extra_keys=..., metadata=...)`
