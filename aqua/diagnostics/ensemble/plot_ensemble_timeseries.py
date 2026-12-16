@@ -253,9 +253,8 @@ class PlotEnsembleTimeseries(BaseMixin):
                     legend=False,
                     loglevel=self.loglevel,
                 )
-            # Each call resets the title over the legend: set the title, then the legend above the axes, once
+            # Each call resets the title: set it again before the legend, raised above the axes once
             ax.set_title(textwrap.fill(title, width=70, break_on_hyphens=False))
-            legend_above(ax, fontsize="medium")
         legend_above(ax)
         # Saving plots
         self.logger.debug(f"Saving plots for Ensemble Timeseries for {var}")

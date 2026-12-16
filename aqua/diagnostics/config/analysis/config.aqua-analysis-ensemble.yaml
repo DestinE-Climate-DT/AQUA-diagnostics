@@ -47,26 +47,29 @@ cli:
   #ensemble_zonal: "ensemble/cli_zonal_ensemble.py"
 
 run:
-    - ["ensemble_atmosphere2d", "ensemble_atmosphere3d", "ensemble_ocean2d", "ensemble_water_cycle", "ensemble_seaice"]
+    - ["atmosphere2d", "atmosphere3d", "ocean2d", "water_cycle", "seaice"]
 
+# The ensemble reads the same collection configuration files as config.aqua-analysis.yaml, so that it
+# finds the outputs of the realizations: its own plot settings are in the ensemble_plot blocks of these files.
 # Each diagnostic can have the following options (all optional):
 #    config: the configuration file(s) for the diagnostic.
 #    extra: extra command line arguments to pass to the diagnostic script.
 #    outname: the name of the output directory for the diagnostic. Default is the diagnostic name itself.
 #    nocluster: boolean, if true the diagnostic will not use the global dask cluster.
 diagnostics:
-  ensemble_atmosphere2d:
+  atmosphere2d:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/atmosphere2d/config-atmosphere2d-berkeley-ensemble.j2"
-  ensemble_atmosphere3d:
+      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/atmosphere2d/config-atmosphere2d-temperature.j2"
+  atmosphere3d:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/atmosphere3d/config-atmosphere3d-ensemble.j2"
-  ensemble_ocean2d:
+      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/atmosphere3d/config-atmosphere3d-plev.j2"
+  ocean2d:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/ocean2d/config-ocean2d-ensemble.j2"
-  ensemble_water_cycle:
+      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/ocean2d/config-ocean2d-sst.j2"
+  water_cycle:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/water_cycle/config-water_cycle-ensemble.j2"
-  ensemble_seaice:
+      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/water_cycle/config-water_cycle-precipitation.j2"
+  seaice:
     ensemble:
-      config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/seaice/config-seaice-ensemble.j2"
+      config: ["${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/seaice/config-seaice-concentration.j2",
+               "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/seaice/config-seaice-thickness.j2"]
