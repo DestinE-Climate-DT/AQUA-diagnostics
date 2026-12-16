@@ -31,6 +31,7 @@ KNOWN_DIAGNOSTIC_KEYS = {
     "timeseries",
     "variabilitymap",
     "trends",
+    "zonal",
 }
 
 

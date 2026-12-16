@@ -6,13 +6,11 @@ from typing import Union
 import xarray as xr
 
 from aqua.core.logger import log_configure
-from aqua.core.util import cbar_get_label, get_realizations, time_to_string, unit_to_latex
+from aqua.core.util import cbar_get_label, get_realizations, grid_figure_size, time_to_string, unit_to_latex
 from aqua.diagnostics.base import SAVE_FORMAT, OutputSaver, TitleBuilder
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 
 from .multiple_vertical_line import plot_multi_vertical_lines
-
-xr.set_options(keep_attrs=True)
 
 
 class PlotStratification:
@@ -107,7 +105,7 @@ class PlotStratification:
             obs_label=self.obs_label if self.obs else None,
             title=self.suptitle,
             titles=self.title_list,
-            figsize=(4 * self.ncols, 5 * self.nrows),
+            figsize=grid_figure_size(self.nrows, self.ncols, panel_ratio=1.25),
             xtext=self.xtext,
             ytext=self.ytext,
             return_fig=True,
@@ -135,19 +133,12 @@ class PlotStratification:
         for var in self.vars:
             units = self.data[var].attrs.get("units", "")
             units_latex = unit_to_latex(units) if units else ""
-            self.xtext.append(f"{var} ({units_latex})")
+            self.xtext.append(f"{var} [{units_latex}]")
         self.logger.debug("X-axis text labels set to: %s", self.xtext)
 
     def set_ytext(self):
-        """Build y-axis labels from depth levels. Empty unless ``self.levels`` is set."""
-        self.ytext = []
-        if hasattr(self, "levels") and self.levels:
-            for level in self.levels:
-                for i in range(len(self.vars)):
-                    if i == 0:
-                        self.ytext.append(f"{level}m")
-                    else:
-                        self.ytext.append(None)
+        """Y-axis label on every profile panel."""
+        self.ytext = ["Depth [m]"] * len(self.vars)
 
     def set_label_line_plot(self):
         """Set the legend labels for the model and observation lines."""

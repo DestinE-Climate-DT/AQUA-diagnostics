@@ -65,7 +65,7 @@ Each diagnostic class must:
   round-trip test, which saves the results and reads them back with a new instance that never retrieved any data.
   When building the keys takes some logic, put it in a single helper shared by the two methods.
   Pass the ``startdate`` and ``enddate`` of the instance to ``load_netcdf()``, so that results computed over another period
-  are not loaded in place of the requested ones.
+  are not loaded in place of the requested ones. A standard deviation has its own period: pass its dates with ``std=True``.
   Results with no file on disk should be left untouched, so that ``load()`` can be called both before and after ``run()``.
 
 Comparison and Plot Classes
@@ -75,13 +75,33 @@ Each diagnostic module should also include a dedicated class for eventually comp
 
 .. code-block:: python
 
-    class MyDiagnosticPlot():
-        def __init__(self, *args, **kwargs):
+    from aqua.diagnostics.base import PlotBase
+
+    class MyDiagnosticPlot(PlotBase):
+        def __init__(self, data, ref_data=None, diagnostic_name='mydiagnostic', outputdir='.', loglevel='WARNING'):
+            super().__init__(diagnostic_name=diagnostic_name, outputdir=outputdir, loglevel=loglevel)
+            self.data = data
+            self.get_data_info(data, ref_data)
 
 In this case, it may not fit the usage of the ``Diagnostic`` class, as it does not support multiple models.
 It should provide methods for dataset comparison and plotting.
 It should as much as possible rely on the available AQUA plotting functions.
 Details about the plot should be deduced from the xarray attributes, if available.
+
+The ``PlotBase`` class, available in ``aqua.diagnostics.base``, is the plotting counterpart of ``Diagnostic``.
+It holds what the plot classes have in common around their figure, so that a plot class contains only what is specific to it:
+
+- ``get_data_info(data, ref_data=None)`` reads catalog, model, experiment, realization, region and period from the ``AQUA_*`` attributes
+  of the results and of the references. They are stored as lists with one entry per dataset
+  (``catalogs``, ``models``, ``exps``, ``realizations``, ``startdates``, ``enddates`` and the ``ref_`` ones), plus the ``region``.
+  The results themselves are not stored, so the method can be called in the constructor or in the plot method.
+- ``set_title(**kwargs)`` fills a ``TitleBuilder`` with the region, models, experiments and references.
+  The keyword arguments add what is specific to the figure (``diagnostic``, ``variable``, ``startyear``, ...) or replace a default.
+- ``save_plot(fig, diagnostic_product, ...)`` saves the figure through a single ``OutputSaver`` built with all the plotted datasets
+  and references, stores the caption in the metadata under the key ``description`` and closes the figure.
+  ``rebuild``, ``save_format`` and ``dpi`` default to the values given to the constructor.
+
+The description of the figure and a common ``run()`` method are not part of ``PlotBase``: they are left to each plot class.
 
 Command-Line Interface (CLI)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -131,8 +151,14 @@ The configuration files shipped with AQUA-diagnostics are copied in the AQUA con
 (by default ``$HOME/.aqua``) by the ``aqua install`` command of the AQUA console (see :ref:`getting_started`).
 The console finds them through the ``aqua.plugins`` entry point declared in the ``pyproject.toml`` of the package,
 which points to the ``get_install_dirs()`` function of ``aqua.diagnostics``.
-This function returns the folders to be installed (``DIAGNOSTIC_CONFIG_DIRECTORIES`` and
-``DIAGNOSTIC_TEMPLATE_DIRECTORIES`` in ``aqua/diagnostics/__init__.py``).
+This function returns the folders to be installed following the plugin contract version 2 of AQUA-core
+(``DIAGNOSTIC_PROJECT_DIRECTORIES``, ``DIAGNOSTIC_EXCLUSIVE_DIRECTORIES`` and ``DIAGNOSTIC_SHARED_DIRECTORIES``
+in ``aqua/diagnostics/__init__.py``), named after who owns what is installed.
+AQUA-diagnostics is the ``diagnostics`` project (the name of its entry point; the term "project" is provisional):
+``analysis`` and ``collections`` are *project* folders, installed in a ``diagnostics`` subfolder
+so that other projects can install their own next to them; ``definitions`` is an *exclusive* folder, owned by
+AQUA-diagnostics alone; ``tools`` and ``templates`` are *shared* folders, where each tool (``tools/ecmean``) and
+``templates/collections`` are installed next to the entries of AQUA-core and of the other projects.
 The mechanism is described in the AQUA-core
 `documentation <https://aqua.readthedocs.io/en/latest/aqua_console.html#how-aqua-discovers-installable-components>`_.
 
@@ -153,7 +179,9 @@ After the installation the folder structure is:
 
     $HOME/.aqua/
         ├── analysis/
+        │   └── diagnostics/
         ├── collections/
+        │   └── diagnostics/
         ├── definitions/
         │   └── regions.yaml
         ├── templates/
@@ -174,6 +202,10 @@ so with the limits alone the mean would silently be global.
 
 The ``tools/`` folder contains a subfolder only for the diagnostics that need settings or lookup files
 *specific to that diagnostic* (e.g. custom index definitions for teleconnections).
+Read it with ``get_diagnostic_configpath("<diagnostic>", folder="tools")``, which returns
+``<config folder>/tools/<diagnostic>``: the tools folder is shared and does not depend on the active project,
+so the name of the subfolder must be unique among the installed projects.
+A command line interface run without ``--config`` reads its ``default_config`` from ``templates/collections``.
 
 .. note::
     If AQUA-diagnostics is installed in editable mode, with ``aqua install <machine> --diagnostics <path/to/AQUA-diagnostics>``,

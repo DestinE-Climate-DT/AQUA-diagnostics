@@ -5,6 +5,7 @@ import xarray as xr
 
 from aqua.core.graphics import ConfigStyle, plot_vertical_lines
 from aqua.core.logger import log_configure
+from aqua.core.util import grid_figure_size
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 
 
@@ -32,7 +33,7 @@ def plot_multi_vertical_lines(
     """Plot multiple vertical line profiles in a grid layout.
 
     Rows correspond to datasets in ``data_list``; columns correspond to ``variables``.
-    Legend is shown on the first column only. ``xtext``/``ytext`` override axis labels
+    One legend is drawn below the figure. ``xtext``/``ytext`` override axis labels
     set by ``plot_vertical_lines`` when provided.
 
     Args:
@@ -66,11 +67,12 @@ def plot_multi_vertical_lines(
     if all(isinstance(data_map, xr.Dataset) for data_map in data_list):
         # nrows = 1  # len(data_list)
         # ncols = len(variables)
-        figsize = figsize if figsize is not None else (ncols * 2, nrows * 3 + 1)
+        figsize = figsize if figsize is not None else grid_figure_size(nrows, ncols, panel_ratio=1.5)
         logger.debug("Creating a %d x %d grid with figsize %s", nrows, ncols, figsize)
 
     fig = plt.figure(figsize=figsize)
-    spec = fig.add_gridspec(nrows=nrows, ncols=ncols, wspace=0.2, hspace=0.1)
+    # wspace: room for the depth axis labels of the following panel (margins set by subplots_adjust below)
+    spec = fig.add_gridspec(nrows=nrows, ncols=ncols, wspace=0.4, hspace=0.1)
 
     for j in range(nrows):
         for i, var in enumerate(variables):
@@ -90,16 +92,17 @@ def plot_multi_vertical_lines(
                 fig=fig,
                 loglevel=loglevel,
             )
+            for line in ax.lines:
+                line.set_linewidth(2)
             if titles:
-                ax.set_title(titles[i], fontsize=12)
+                ax.set_title(titles[i])
             if xtext:
                 ax.set_xlabel(xtext[i])
             if ytext:
                 ax.set_ylabel(ytext[i])
-            if i == 0:  # only first column
-                ax.legend(fontsize=14)
-            else:
-                ax.legend().remove()
+            legend = ax.get_legend()
+            if legend is not None:
+                legend.remove()
 
             if text:
                 logger.debug("Adding text in the plot: %s", text)
@@ -107,20 +110,29 @@ def plot_multi_vertical_lines(
                     -0.3,
                     0.33,
                     text[k],
-                    fontsize=15,
+                    fontsize="large",
                     color="dimgray",
                     rotation=90,
                     transform=ax.transAxes,
                     ha="center",
                 )
 
-    # Adjust overall layout
-    fig.subplots_adjust(bottom=0.1, top=0.9, left=0.05, right=0.95)
-    fig.tight_layout(rect=[0, 0, 1, 0.95])  # Leave space for title
+    # One legend under the panels. bottom leaves room for it and the x-axis labels.
+    handles, labels = fig.axes[0].get_legend_handles_labels() if fig.axes else ([], [])
+    if handles:
+        fig.legend(
+            handles,
+            labels,
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.02),
+            ncol=len(handles),
+            frameon=False,
+        )
+    fig.subplots_adjust(bottom=0.18, top=0.9, left=0.08, right=0.95)
 
     if title:
         logger.debug("Setting super title to %s", title)
-        fig.suptitle(title, fontsize=ncols * 5, y=1.05)
+        fig.suptitle(title, y=1.05)
 
     if return_fig:
         return fig

@@ -1,4 +1,5 @@
 import matplotlib as plt
+from metpy.units import units as metpy_units
 
 from aqua.core.graphics import boxplot
 from aqua.core.logger import log_configure
@@ -86,8 +87,41 @@ class PlotBoxplots:
         extra_keys = {"var": "_".join(var) if isinstance(var, list) else var}
 
         outputsaver.save_figure(
-            fig, diagnostic_product="boxplot", extra_keys=extra_keys, metadata=metadata, extension=self.format_to_save
+            fig,
+            diagnostic_product="boxplot",
+            extra_keys=extra_keys,
+            metadata=metadata,
+            extension=self.format_to_save,
+            dpi=self.dpi,
         )
+
+    def _units_label(self, data, variables):
+        """
+        Return the units shared by the variables to plot, in LaTeX, for the y-axis label.
+
+        Units are compared in base units as in ``aqua.core.graphics.boxplot``,
+        so that e.g. 'W m-2' and 'W/m2' count as the same.
+
+        Args:
+            data (xarray.Dataset): Dataset containing the fldmeans of the variables.
+            variables (list of str): Variable names, possibly with a leading '-'.
+
+        Returns:
+            str or None: Units in LaTeX, or None if they are missing or differ between variables.
+        """
+        names = [v.lstrip("-") for v in to_list(variables)]
+        units_str = [data[v].attrs.get("units") for v in names if v in data]
+        if not units_str or not all(units_str):
+            return None
+        try:
+            base_units = {metpy_units(u).to_base_units() for u in units_str}
+        except Exception as e:  # units string metpy cannot parse
+            self.logger.debug("Cannot parse units %s: %s", units_str, e)
+            return None
+        if len(base_units) != 1:
+            self.logger.warning("Variables %s have different units %s, y-axis label has no units", names, units_str)
+            return None
+        return unit_to_latex(units_str[0])
 
     def plot_boxplots(self, data, data_ref=None, var=None, anomalies=False, add_mean_line=False, ref_number=0, title=None):
         """
@@ -124,6 +158,9 @@ class PlotBoxplots:
             long_name = extract_attrs(fldmeans[0][base_var], "long_name")
             long_names.append(long_name or base_var)
 
+        # Read units before computing anomalies: arithmetic drops the variable attributes
+        units_label = self._units_label(fldmeans[0], var)
+
         # Compute anomalies relative to reference
 
         abs_means = []
@@ -157,7 +194,8 @@ class PlotBoxplots:
         )
 
         if self.anomalies and data_ref:
-            ax.set_ylabel(f"Anomalies with respect to observation mean [{unit_to_latex('W/m2')}]")
+            ylabel = "Anomalies with respect to observation mean"
+            ax.set_ylabel(f"{ylabel} [{units_label}]" if units_label else ylabel)
 
             if add_mean_line:
                 # Annotate absolute median values on the boxplots
@@ -172,7 +210,9 @@ class PlotBoxplots:
                         except IndexError:
                             continue
 
-                        x = patch.get_path().vertices[:, 0].mean() + 0.05
+                        # centre of the box (the mean of its vertices is not: the path repeats the first corner)
+                        extents = patch.get_path().get_extents()
+                        x = (extents.x0 + extents.x1) / 2
                         base_var = v.lstrip("-")
 
                         means_dict = abs_means[dataset_idx]
@@ -182,7 +222,16 @@ class PlotBoxplots:
                             if v.startswith("-"):
                                 anom_val = -anom_val
 
-                            ax.text(x, anom_val, f"{abs_val:.2f}", ha="center", va="bottom", color="black", fontweight="bold")
+                            ax.text(
+                                x,
+                                anom_val,
+                                f"{abs_val:.2f}",
+                                ha="center",
+                                va="bottom",
+                                color="black",
+                                fontsize="small",
+                                fontweight="semibold",
+                            )
 
         if self.format_to_save:
             self._save_figure(fig=fig, data=data, data_ref=data_ref, var=var)

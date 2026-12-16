@@ -63,6 +63,8 @@ jobs:
       enable-coverage: false
       install-mode: ${{ matrix.install-mode }}
       aqua-core-ref: ${{ inputs.aqua_core_ref || 'main' }}
+      # cross-check: composite CI actions from the tested aqua-core ref
+      aqua-actions-ref: ${{ matrix.install-mode == 'cross-check' && (inputs.aqua_core_ref || 'main') || 'main' }}
       test-data-source: 'auto'
     secrets:
       AQUA_GITHUB_PAT: ${{ secrets.AQUA_GITHUB_PAT }}
@@ -75,7 +77,7 @@ jobs:
 
   report-failure:
     needs: aqua-diagnostics-nightly-tests
-    if: ${{ always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.aqua-diagnostics-nightly-tests.result == 'failure' }}
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && (needs.aqua-diagnostics-nightly-tests.result == 'failure' || needs.aqua-diagnostics-nightly-tests.result == 'success') }}
     permissions:
       contents: read
       actions: read
@@ -83,3 +85,4 @@ jobs:
     uses: DestinE-Climate-DT/AQUA/.github/workflows/report-failure-reusable.yml@main
     with:
       test-name: Nightly
+      result: ${{ needs.aqua-diagnostics-nightly-tests.result }}

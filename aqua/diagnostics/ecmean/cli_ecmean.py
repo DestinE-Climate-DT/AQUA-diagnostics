@@ -10,11 +10,13 @@ import sys
 
 import xarray as xr
 from ecmean import __version__ as eceversion
+from matplotlib.text import Text
 
 from aqua import Reader
 from aqua import __version__ as aquaversion
 from aqua.core.configurer import ConfigCatalog
 from aqua.core.exceptions import NoDataError, NotEnoughDataError
+from aqua.core.graphics import ConfigStyle
 from aqua.core.logger import log_configure
 from aqua.core.util import (
     get_arg,
@@ -258,10 +260,12 @@ def set_description(diagnostic, model, exp, year1, year2, config):
     regions_phrase = f"Processed regions are {region_text}"
 
     if diagnostic == "performance_indices":
+        climatology = config[diagnostic]["climatology"]
         return (
-            f"Reichler and Kim (2008) Performance Indices (normalized against an ensemble of CMIP6 models) "
+            f"Reichler and Kim (2008) Performance Indices "
+            f"(normalized against the CMIP6 models of the {climatology} climatology) "
             f"for different regions and seasons {model_time} "
-            f"{regions_phrase}. Values smaller than one imply better results than the CMIP6 multi-model mean."
+            f"{regions_phrase}. Values smaller than one imply better results than their multi-model mean."
         )
     elif diagnostic == "global_mean":
         return (
@@ -444,7 +448,14 @@ def main(argv=None):
                 ecmean.store(yamlfile=filename_dict["yml"])
             elif diagnostic == "global_mean":
                 ecmean.store(yamlfile=filename_dict["yml"], tablefile=filename_dict["txt"])
+            ConfigStyle(loglevel=loglevel)
             ecmean_fig = ecmean.plot(diagname=diagnostic, returnfig=True, storefig=False)
+            for text in ecmean_fig.findobj(Text):
+                text.set_fontsize(text.get_fontsize() * 14 / 12)
+            # cell values in bold (observations are italic)
+            for text in ecmean_fig.axes[0].texts:
+                if text.get_fontstyle() == "normal":
+                    text.set_fontweight("bold")
 
             if save_format:
                 logger.info("Saving ecmean %s plot in format(s): %s", diagnostic, save_format)

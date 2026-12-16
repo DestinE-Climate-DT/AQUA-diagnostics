@@ -7,12 +7,10 @@ import cartopy.crs as ccrs
 import xarray as xr
 
 from aqua.core.logger import log_configure
-from aqua.core.util import cbar_get_label, get_realizations, time_to_string
+from aqua.core.util import cbar_get_label, get_realizations, grid_figure_size, time_to_string
 from aqua.diagnostics.base import SAVE_FORMAT, OutputSaver, TitleBuilder
 
 from .mld_profiles import plot_maps
-
-xr.set_options(keep_attrs=True)
 
 
 class PlotMLD:
@@ -139,7 +137,8 @@ class PlotMLD:
 
     def set_figsize(self):
         """Set the figure size based on the number of rows and columns."""
-        self.figsize = (3.5 * self.ncols, 3.5 * self.nrows)
+        # 1.3: the round polar maps are limited by the height, a taller figure lets them fill the column width
+        self.figsize = grid_figure_size(self.nrows, self.ncols, panel_ratio=1.3)
 
     def set_nrowcol(self):
         """Set the number of rows and columns for the subplot grid."""
@@ -270,20 +269,25 @@ class PlotMLD:
             return math.ceil(value / 100) * 100  # Round up to next 100
 
     def set_cbar_limits(self):
-        """Set the colorbar limits and number of levels for MLD plots."""
+        """Set the colorbar limits and number of levels for MLD plots.
+
+        Arctic and Antarctic use fixed maxima so the ticks stay on round depths.
+        Other regions keep a data-based maximum.
+        """
         self.vmin = 0.0
-        if self.obs:
-            self.vmax = max(self.obs["mld"].max(), self.obs["mld"].max())
+        if self.region == "arctic":
+            self.vmax = 2000.0
+            self.nlevels = 20
+        elif self.region == "antarctic":
+            self.vmax = 900.0
+            self.nlevels = 6
         else:
-            self.vmax = self.data["mld"].max()
-        self.vmax = self._round_up(self.vmax)
-        if self.vmax < 200:
-            nlevels = 10
-        elif self.vmax > 1500:
-            nlevels = 100
-        else:
-            nlevels = 50
-        self.nlevels = nlevels
+            if self.obs:
+                self.vmax = max(self.obs["mld"].max(), self.data["mld"].max())
+            else:
+                self.vmax = self.data["mld"].max()
+            self.vmax = self._round_up(self.vmax)
+            self.nlevels = 10
         self.logger.debug(f"Colorbar limits set to vmin: {self.vmin}, vmax: {self.vmax}, nlevels: {self.nlevels}")
 
     def set_suptitle(self, plot_type=None):

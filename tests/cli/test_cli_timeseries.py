@@ -3,6 +3,7 @@
 import pandas as pd
 import pytest
 
+from aqua.core.exceptions import NotEnoughDataError
 from aqua.diagnostics.timeseries.cli_timeseries import main, parse_arguments
 from tests.cli.conftest import DEFAULT_REFERENCE
 
@@ -165,6 +166,40 @@ class TestMainExecutionFlow:
 
         mock_ts["PlotSeasonalCycles"].assert_called_once()
         mock_ts["PlotSeasonalCycles"].return_value.plot_seasonalcycles.assert_called_once()
+
+    @pytest.mark.parametrize(
+        "diagnostic, plot, plot_method",
+        [
+            ("Timeseries", "PlotTimeseries", "plot_timeseries"),
+            ("SeasonalCycles", "PlotSeasonalCycles", "plot_seasonalcycles"),
+        ],
+    )
+    def test_reference_without_overlap_is_skipped(self, build_config, mock_cluster, mock_ts, diagnostic, plot, plot_method):
+        """
+        A reference with no data in the model window raises NotEnoughDataError:
+        the reference is skipped but the model is still plotted (as on main).
+        """
+        config_file = build_config({"timeseries": BASE_TIMESERIES, "seasonalcycles": BASE_SEASONALCYCLES})
+        # first call is the dataset, second the reference
+        mock_ts[diagnostic].return_value.run.side_effect = [None, NotEnoughDataError("no overlap")]
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_ts[plot].assert_called_once()
+        getattr(mock_ts[plot].return_value, plot_method).assert_called_once()
+
+    def test_include_global_false_runs_only_regions(self, build_config, mock_cluster, mock_ts):
+        """With ``include_global: false`` timeseries and seasonal cycles run only the listed regions, not the global mean."""
+        params = {"default": {**BASE_TIMESERIES["params"]["default"], "regions": ["europe"]}}
+        block = {"include_global": False, "params": params}
+        config_file = build_config(
+            {"timeseries": {**BASE_TIMESERIES, **block}, "seasonalcycles": {**BASE_SEASONALCYCLES, **block}}
+        )
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        for diagnostic in ("Timeseries", "SeasonalCycles"):
+            assert {call.kwargs["region"] for call in mock_ts[diagnostic].call_args_list} == {"europe"}
 
     def test_gregory_full_pipeline(self, build_config, mock_cluster, mock_ts):
         """
