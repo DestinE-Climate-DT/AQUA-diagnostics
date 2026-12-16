@@ -7,7 +7,7 @@ import xarray as xr
 
 from aqua import Reader
 from aqua.core.configurer import ConfigCatalog, ConfigLocator
-from aqua.core.exceptions import NotEnoughDataError
+from aqua.core.exceptions import NoDataError, NotEnoughDataError
 from aqua.core.fldstat import AreaSelection
 from aqua.core.logger import log_configure
 from aqua.core.util import (
@@ -378,10 +378,10 @@ class Diagnostic:
 
         # If the data is empty, raise an error
         if not data:
-            raise ValueError(f"No data found for {model} {exp} {source} with variable {var}")
+            raise NoDataError(f"No data found for {model} {exp} {source} with variable {var}")
 
         if data.time.size == 0:
-            raise ValueError(f"No data found for {model} {exp} {source} between {startdate} and {enddate}")
+            raise NoDataError(f"No data found for {model} {exp} {source} between {startdate} and {enddate}")
         self.logger.debug(f"Data selected between {data.time[0].values} and {data.time[-1].values}")
 
         # If there is a month requirement we check how many months are available in the data
