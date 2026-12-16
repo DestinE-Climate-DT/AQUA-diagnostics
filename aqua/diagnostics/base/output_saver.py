@@ -266,7 +266,7 @@ class OutputSaver:
         if not isinstance(dataset, xr.Dataset):
             raise TypeError(
                 f"save_netcdf accepts only an xarray Dataset, got {type(dataset).__name__}: "
-                "convert a DataArray when saving it, with data.load().to_dataset()"
+                "save it through Diagnostic.save_netcdf, which converts a DataArray, or with data.load().to_dataset()"
             )
 
         filepath = self._core_save(diagnostic_product=diagnostic_product, file_format="nc", extra_keys=extra_keys)

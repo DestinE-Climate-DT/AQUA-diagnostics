@@ -202,7 +202,7 @@ class BaseMixin(Diagnostic):
         self.logger.info("Saving output data for %s to netcdf in %s", diagnostic_product, self.outputdir)
 
         super().save_netcdf(
-            data=data.load().to_dataset(),
+            data=data,
             diagnostic=self.diagnostic_name,
             diagnostic_product=diagnostic_product,
             outputdir=self.outputdir,

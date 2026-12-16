@@ -124,9 +124,9 @@ class Dummy(Diagnostic):
             outputdir (str, optional): The output directory. Default is '.'.
             rebuild (bool, optional): If True, overwrite an existing file. Default is True.
         """
-        # The OutputSaver writes only a Dataset. Load first, or self.result stays lazy and the plot computes it again.
+        # A DataArray is written as a Dataset by Diagnostic.save_netcdf, which needs it named
         super().save_netcdf(
-            data=self.result.load().to_dataset(),
+            data=self.result,
             diagnostic=self.diagnostic_name,
             diagnostic_product=self.DIAGNOSTIC_PRODUCT,
             outputdir=outputdir,
