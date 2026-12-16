@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import pandas as pd
 import pytest
 import xarray as xr
@@ -148,13 +150,27 @@ def test_resolve_catalog():
 
 
 @pytest.mark.aqua
-def test_save_netcdf_rejects_dataarray(tmp_path):
-    """The diagnostics convert a DataArray when saving it: nothing does it for them."""
+def test_save_netcdf_names_anonymous_dataarray(tmp_path):
+    """A DataArray that lost its name has it restored before writing the file, with a warning."""
     diag = Diagnostic(model="ERA5", exp="era5-hpz3", source="monthly", catalog="ci", loglevel=loglevel)
-    data = xr.DataArray([1.0, 2.0], dims=["lat"], name="tcc")
+    data = xr.DataArray([1.0, 2.0], dims=["lat"], attrs={"short_name": "tcc"})
+    assert data.name is None
 
-    with pytest.raises(TypeError, match="to_dataset"):
+    # AQUA loggers do not propagate, so caplog cannot see them: spy on the logger instead
+    with patch.object(diag.logger, "warning") as warning:
         diag.save_netcdf(data=data, diagnostic="test", diagnostic_product="save", outputdir=tmp_path)
+
+    # The fallback is not silent, so that the diagnostic missing the name can be found and fixed
+    warning.assert_called_once()
+
+    # The name is fixed on the object as well, not only on its copy on disk
+    assert data.name == "tcc"
+    loaded = diag.load_netcdf(diagnostic="test", diagnostic_product="save", outputdir=tmp_path)
+    assert "tcc" in loaded.data_vars
+
+    # With no metadata to restore it from, the diagnostic has to name its data
+    with pytest.raises(ValueError, match="unnamed"):
+        diag.save_netcdf(data=xr.DataArray([1.0]), diagnostic="test", diagnostic_product="save", outputdir=tmp_path)
 
 
 @pytest.mark.aqua
