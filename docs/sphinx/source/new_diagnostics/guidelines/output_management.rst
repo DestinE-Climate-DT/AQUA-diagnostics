@@ -126,8 +126,9 @@ They are read at dataset level and, in a file with a single variable, also on th
 With ``std=True`` the dates are matched against ``AQUA_std_startdate`` and ``AQUA_std_enddate``, for a file holding a standard deviation.
 
 .. note::
-    ``save_netcdf()`` accepts only a Dataset and raises a ``TypeError`` otherwise. A diagnostic working on a DataArray converts it
-    when saving, with ``data.load().to_dataset()``: loading it first keeps the result in memory for the plots.
+    ``OutputSaver.save_netcdf()`` accepts only a Dataset and raises a ``TypeError`` otherwise. ``Diagnostic.save_netcdf()`` converts
+    a DataArray for the diagnostics: it loads it first, keeping the result in memory for the plots, and restores a missing name
+    from ``short_name`` or ``standard_name``, raising a ``ValueError`` if there is none.
     The ``AQUA_*`` attributes of a Dataset with a single variable are copied at dataset level, where the dates are checked,
     while a Dataset with more variables has to set them there.
     Pass ``as_dataarray=True`` to read the single variable of the file back as a DataArray, with the dataset attributes merged into it.
