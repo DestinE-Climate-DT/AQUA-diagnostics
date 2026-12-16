@@ -235,7 +235,7 @@ class PlotEnsembleTimeseries(BaseMixin):
             ens_label=model_str,
             figsize=figure_size,
             title=title,
-            legend_fontsize="medium",  # single-panel figure: larger legend than in panels of a grid
+            legend=False,  # added after the members, whose plotting resets the title raised above the legend
             loglevel=self.loglevel,
         )
         # Loop over if need to plot the ensemble members
@@ -256,6 +256,7 @@ class PlotEnsembleTimeseries(BaseMixin):
             # Each call resets the title over the legend: set the title, then the legend above the axes, once
             ax.set_title(textwrap.fill(title, width=70, break_on_hyphens=False))
             legend_above(ax, fontsize="medium")
+        legend_above(ax)
         # Saving plots
         self.logger.debug(f"Saving plots for Ensemble Timeseries for {var}")
         self.save_figure(

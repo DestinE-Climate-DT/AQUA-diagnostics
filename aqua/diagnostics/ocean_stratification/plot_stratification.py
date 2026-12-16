@@ -105,7 +105,7 @@ class PlotStratification:
             obs_label=self.obs_label if self.obs else None,
             title=self.suptitle,
             titles=self.title_list,
-            figsize=grid_figure_size(self.nrows, self.ncols, panel_ratio=1.25),
+            figsize=grid_figure_size(self.nrows, self.ncols, panel_ratio=1.6),  # room for the legend below the panels
             xtext=self.xtext,
             ytext=self.ytext,
             return_fig=True,
