@@ -1,6 +1,7 @@
 import pandas as pd
 
 from aqua.core.graphics import plot_timeseries
+from aqua.core.util import legend_above
 from aqua.diagnostics.base import SAVE_FORMAT, TitleBuilder
 
 # from aqua.logger import log_configure
@@ -217,7 +218,7 @@ class PlotEnsembleTimeseries(BaseMixin):
             ens_label=model_str,
             figsize=figure_size,
             title=title,
-            legend_fontsize="medium",  # single-panel figure: larger legend than in panels of a grid
+            legend=False,  # added after the members, whose plotting resets the title raised above the legend
             loglevel=self.loglevel,
         )
         # Loop over if need to plot the ensemble members
@@ -234,6 +235,7 @@ class PlotEnsembleTimeseries(BaseMixin):
                     title=title,
                     loglevel=self.loglevel,
                 )
+        legend_above(ax)
         # Saving plots
         self.logger.debug(f"Saving plots for Ensemble Timeseries for {var}")
         self.save_figure(

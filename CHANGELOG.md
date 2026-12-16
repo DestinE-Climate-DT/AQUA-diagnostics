@@ -4,19 +4,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
-Unreleased in the current development version (target v0.28.0):
+Unreleased in the current development version (target v0.29.0):
 
 Main changes:
 
 Complete list:
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#592)
+- Ocean3d, Ensemble: centralized legend in drift, stratification and ensemble timeseries; one set of coordinate labels on MLD maps (#620)
+
+## [v0.28.0]
+
+Main changes:
+1. Require aqua-core>=1.3.0: AQUA-diagnostics is installed as the `diagnostics` project, existing installations must be recreated with `aqua install` (#589)
+2. ECmean: new default climatologies `EC26-CMIP-HR` and `EC26-CMIP`, results not comparable with previous versions (#619)
+3. `aqua analysis ensemble` follows `--kind` and adds seasonal maps, latitude profiles and seasonal cycles (#554)
+4. New Europe collection (#595) and DMI (Indian Ocean Dipole) teleconnection index (#276)
+5. AQUA-friends documentation section for diagnostics developed outside AQUA-diagnostics (#622)
+
+Complete list:
+- Projects: install as the `diagnostics` project (plugin contract v2 of aqua-core 1.3): the folders are declared by owner (`project`, `exclusive`, `shared`), tool files are read from the shared `tools/<tool>` whatever the active project, analysis configs use `${AQUA_PROJECT}`, CLIs without `--config` read their template from `templates/collections`. Requires `aqua-core>=1.3.0`: existing installations must be recreated with `aqua install` (#589)
+- Biases: much faster statistical significance t-test, vectorised over grid points (#621)
+- Ocean3d: graphical improvements for stratification profiles and MLD maps (#608)
+- Ocean3d: graphical improvements for Ocean timeseries (#594)
+- Documentation: AQUA-friends section for diagnostics developed outside AQUA-diagnostics (#622)
 - Diagnostic base: simplify time bound selection in `retrieve` with a single `_select_period` method and `effective_bounds` in `time_util`; a std period with only one date no longer crashes, a period with no data raises `NotEnoughDataError` (#548)
-- Ocean3d: Graphical improvements for Ocean timeseries (#594)
 - Boxplots: centering values into the boxes (#611)
 - Ensemble: seasonal climatology maps in `aqua analysis ensemble`, enabled with `seasons: true` in the `biases` params (#554)
 - Ensemble: latitude profiles and seasonal cycles with `EnsembleProfiles` and `PlotEnsembleProfiles`, zonal means for the atmosphere 3D collection and sea ice maps in `aqua analysis ensemble`; missing realizations are reported (#554)
 - Ensemble: `aqua analysis ensemble` uses jinja collection configs, so the references follow `--kind` as in `aqua analysis` (#554)
-- ECmean: temporarily pin to 0.2.2 to preserve support for AQUA's `2t` variable and check that its global mean is finite (#583).
+- ECmean: require ecmean>=0.3.1 and switch to the new default climatologies `EC26-CMIP-HR` (PIs) and `EC26-CMIP` (global means), replacing `EC24` and `EC23`; results are not comparable with previous versions (#619)
+- ECmean: the global mean is checked to be finite (#583)
 - Boxplots: the units option of a variable group no longer crashes, and the anomaly y-axis label uses the data units (#606)
 - Trends: colorbar and units configurable per variable (#604)
 - PlotBase: first centralised plot class version (#577)
@@ -272,7 +289,8 @@ Complete list:
 ## Previous versions
 Please notice that before v0.21.0 (i.e. up to v0.20.0) aqua-core and aqua-diagnostics have been developed in the same repository. Please refer to AQUA main repo for past changelog
 
-[unreleased]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.27.0...HEAD
+[unreleased]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.28.0...HEAD
+[v0.28.0]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.27.0...v0.28.0
 [v0.27.0]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.26.0...v0.27.0
 [v0.26.0]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.25.1...v0.26.0
 [v0.25.1]: https://github.com/DestinE-Climate-DT/AQUA-diagnostics/compare/v0.25.0...v0.25.1

@@ -137,6 +137,9 @@ AQUA ``Reader`` interface and the ClimateDT data catalog.
    `ClimateDT external user guide <https://github.com/DestinE-Climate-DT/climatedt-external-user-guide>`_
    for additional documentation on accessing ClimateDT data.
 
+Diagnostics and tools built on AQUA, but developed and maintained outside this package, are collected in the
+`AQUA-friends <https://github.com/AQUA-friends>`_ GitHub organisation (see :ref:`aqua-friends`).
+
 
 Contributing
 ------------
