@@ -55,7 +55,6 @@ Frontier diagnostics may include novel metrics, advanced statistical methods, an
 Examples of frontier diagnostics include:
 - Sea surface height variability analyses capturing fine-scale ocean dynamics
 - Tropical rainfall diagnostics focusing on precipitation distributions and extremes
-- Tropical cyclones tracking and zoom-in
 
 3. **Ensemble Diagnostics**: This category focuses on the analysis of multi-model ensembles and large collections of climate simulations.
 

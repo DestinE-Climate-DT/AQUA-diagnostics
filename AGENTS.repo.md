@@ -42,7 +42,7 @@ Anything generic (not tied to one tool) belongs in aqua-core, not here.
 | `aqua/diagnostics/config/definitions/regions.yaml` | Central region registry, resolved by name |
 | `aqua/diagnostics/config/tools/<tool>/` | Tool-specific static files (ECmean, teleconnection indices, SSH) |
 | `aqua/diagnostics/templates/collections/` | Blank per-tool config templates for users |
-| `frontier-diagnostics/` | **Deprecated** (`tropical_rainfall`, `tropical_cyclones`): not exported, not in `aqua analysis`, not tested in CI. Never use as a reference; modify only if the task explicitly targets them |
+| `frontier-diagnostics/` | **Deprecated** (`tropical_rainfall`): not exported, not in `aqua analysis`, not tested in CI. Never use as a reference; modify only if the task explicitly targets them |
 | `notebooks/diagnostics/<tool>/`, `docs/sphinx/source/` | Usage examples and per-tool documentation |
 
 `config/` and `templates/` are installed into `$AQUA_CONFIG` (default `~/.aqua`) by `aqua install <machine>` through the

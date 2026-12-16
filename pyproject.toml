@@ -149,8 +149,7 @@ markers = [
 ]
 pythonpath = [
     ".",
-    "frontier-diagnostics/tropical_rainfall",
-    "frontier-diagnostics/tropical_cyclones"
+    "frontier-diagnostics/tropical_rainfall"
 ]
 
 [tool.coverage.run]
