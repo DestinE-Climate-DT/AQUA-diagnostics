@@ -18,5 +18,4 @@ Currently implemented diagnostics are:
    :maxdepth: 1
 
    ssh_variability
-   tropical_cyclones
    tropical-rainfall
