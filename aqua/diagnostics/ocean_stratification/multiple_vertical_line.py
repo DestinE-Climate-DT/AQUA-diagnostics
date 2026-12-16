@@ -33,7 +33,7 @@ def plot_multi_vertical_lines(
     """Plot multiple vertical line profiles in a grid layout.
 
     Rows correspond to datasets in ``data_list``; columns correspond to ``variables``.
-    The panels share one legend, below them. ``xtext``/``ytext`` override axis labels
+    One legend is drawn below the figure. ``xtext``/``ytext`` override axis labels
     set by ``plot_vertical_lines`` when provided.
 
     Args:
@@ -91,13 +91,17 @@ def plot_multi_vertical_lines(
                 fig=fig,
                 loglevel=loglevel,
             )
+            for line in ax.lines:
+                line.set_linewidth(2)
             if titles:
                 ax.set_title(titles[i])
             if xtext:
                 ax.set_xlabel(xtext[i])
             if ytext:
                 ax.set_ylabel(ytext[i])
-            ax.get_legend().remove()  # one legend for all the panels, added at the end
+            legend = ax.get_legend()
+            if legend is not None:
+                legend.remove()
 
             if text:
                 logger.debug("Adding text in the plot: %s", text)

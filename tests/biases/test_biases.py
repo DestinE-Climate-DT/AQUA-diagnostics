@@ -5,6 +5,7 @@ import cartopy.crs as ccrs
 import numpy as np
 import pytest
 import xarray as xr
+from scipy import stats
 
 from aqua.core.exceptions import NoDataError
 from aqua.diagnostics import Climatology, PlotBias, PlotClimatology, StatBias
@@ -110,13 +111,25 @@ class TestBiases:
         assert float(result["mean_bias"].values) == pytest.approx(0.0, abs=1e-12)
         assert float(result["rmse"].values) == pytest.approx(0.0, abs=1e-12)
 
-        # With a +1000 offset, every grid point must be flagged as significant
-        ds_base = gb.data
-        ds_big = gb.data.copy(deep=True) + 1000.0
-        result = stat_gb.compute_significance_ttest(data=ds_base, data_ref=ds_big, var=var, alpha=0.05)
+        # A shorter reference with a 2% offset is significant at about 20% of the grid points: the same points
+        # as scipy.stats.ttest_ind on the yearly means, as computed before the vectorisation
+        ds_ref = gb.data.sel(time=slice("1992", "1994")) * 1.02
+        result = stat_gb.compute_significance_ttest(data=gb.data, data_ref=ds_ref, var=var, alpha=0.05)
         assert isinstance(result, xr.DataArray)
         assert result.dtype == bool
-        assert bool(result.all())
+        yearly = [stat_gb.compute_yearly_temporal_means(ds, var).astype("float64") for ds in (gb.data, ds_ref)]
+        p_scipy = stats.ttest_ind(*yearly, axis=0, equal_var=False).pvalue
+        assert 0 < int(result.sum()) < result.size
+        np.testing.assert_array_equal(result, p_scipy < 0.05)
+
+        # The vectorised t-test matches scipy point by point, NaNs and min_samples included
+        rng = np.random.default_rng(42)
+        model, ref = rng.normal(size=(3, 10)), rng.normal(0.5, 2.0, size=(3, 12))
+        model[0, :4] = np.nan  # fewer samples, still enough
+        model[1, 2:] = np.nan  # below min_samples
+        expected = [stats.ttest_ind(m[np.isfinite(m)], r, equal_var=False).pvalue for m, r in zip(model, ref)]
+        expected[1] = np.nan
+        np.testing.assert_allclose(stat_gb.ttest_at_grid_point(model, ref), expected)
 
     def test_bias_with_stat(self, climatology_instance, plot_biases_instance, test_var):
         gb = climatology_instance

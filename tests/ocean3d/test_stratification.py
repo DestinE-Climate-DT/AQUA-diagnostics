@@ -147,9 +147,10 @@ def test_mld_maps_label_coordinates_once(proj):
 
 @pytest.mark.parametrize("data_max, obs_max", [(1226.0, 56.0), (56.0, 1226.0)])
 def test_mld_colorbar_covers_both_maps(data_max, obs_max):
-    """The shared colorbar reaches the deeper of the two mixed layers, so that neither map saturates."""
+    """Outside the polar regions, the shared colorbar reaches the deeper of the two mixed layers."""
     plot = object.__new__(PlotMLD)
     plot.logger = MagicMock()
+    plot.region = "labrador_sea"
     plot.data = xr.Dataset({"mld": ("lat", [0.0, data_max])})
     plot.obs = xr.Dataset({"mld": ("lat", [0.0, obs_max])})
     plot.set_cbar_limits()
