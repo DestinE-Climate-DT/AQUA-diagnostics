@@ -11,6 +11,7 @@ Main changes:
 Complete list:
 - Biases: CLI optimization for try/except (#563)
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
+- CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#592)
 - Ocean3d, Ensemble: centralized legend in drift, stratification and ensemble timeseries; one set of coordinate labels on MLD maps (#620)
 
 ## [v0.28.0]
