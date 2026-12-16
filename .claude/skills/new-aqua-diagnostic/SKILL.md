@@ -203,9 +203,9 @@ clashes, e.g. the ocean `Trends` are re-exported as `OceanTrends`).
   (`params.default` < `params.<var>` < inline; regions default to `[None]`).
 - Failure policy: wrap **each unit that can fail on its own** (variable, region, dataset, reference, sub-diagnostic)
   in `try/except Exception` and report it with `cli.log_failure(e, "variable %s in region %s", var, region)`, then
-  continue, so one missing variable does not kill a collection run. `log_failure` logs `NoDataError` and
-  `NotEnoughDataError` as a warning, anything else as an error with its traceback (collected by the `aqua analysis`
-  report). A failing dataset is skipped and the other datasets are plotted.
+  continue, so one missing variable does not kill a collection run. `log_failure` logs every failure as an error
+  (collected by the `aqua analysis` report), with its traceback unless it is a `NoDataError` or `NotEnoughDataError`.
+  A failing dataset is skipped and the other datasets are plotted.
 - Plot-only: `if not cli.plot_only: run`, `if cli.plot_only or cli.save_netcdf: load`, plot only if results exist.
 - No science in the CLI.
 - Contract with `aqua analysis`: the CLI is launched with the whole `template_parse_arguments` set, must work with

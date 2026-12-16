@@ -377,16 +377,16 @@ class TestDiagnosticCLI:
         assert first_dataset["source"] == "override-source"
 
     @pytest.mark.parametrize(
-        "error, level, traceback",
+        "error, traceback",
         [
-            (NoDataError("no data"), "WARNING", False),
-            (NotEnoughDataError("too short"), "WARNING", False),
-            (ValueError("boom"), "ERROR", True),
-            (KeyError("boom"), "ERROR", True),
+            (NoDataError("no data"), False),
+            (NotEnoughDataError("too short"), False),
+            (ValueError("boom"), True),
+            (KeyError("boom"), True),
         ],
     )
-    def test_log_failure(self, mock_args, error, level, traceback):
-        """Expected data errors are warnings without traceback, any other exception an error with its traceback."""
+    def test_log_failure(self, mock_args, error, traceback):
+        """Every failure is an error: expected data errors without traceback, any other exception with its traceback."""
         cli = DiagnosticCLI(args=mock_args, diagnostic_name="test_diagnostic", default_config="config_test.yaml")
         cli._setup_logging()
 
@@ -404,5 +404,5 @@ class TestDiagnosticCLI:
             cli.logger.removeHandler(handler)
 
         output = stream.getvalue()
-        assert f"{level:<8} -> Skipping variable 2t in region global: {type(error).__name__}: {error}" in output
+        assert f"{'ERROR':<8} -> Skipping variable 2t in region global: {type(error).__name__}: {error}" in output
         assert ("Traceback (most recent call last):" in output) is traceback

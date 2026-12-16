@@ -11,7 +11,7 @@ from .defaults import SAVE_FORMAT
 from .profiler import DiagnosticProfiler
 from .util import close_cluster, load_diagnostic_config, merge_config_args, open_cluster
 
-# Data availability problems: skipped with a warning, their message is enough to understand them
+# Data availability problems: logged without traceback, their message is enough to understand them
 EXPECTED_ERRORS = (NoDataError, NotEnoughDataError)
 
 
@@ -192,18 +192,17 @@ class DiagnosticCLI:
         """
         Log an exception caught by the CLI, which then skips that part of the diagnostic and goes on.
 
-        Expected data availability problems (``NoDataError``, ``NotEnoughDataError``) are logged as a warning,
-        any other exception as an error with its traceback, so that the log shows where it was raised.
+        Every failure is logged as an error, so that the ``aqua analysis`` report flags the diagnostic.
+        Expected data availability problems (``NoDataError``, ``NotEnoughDataError``) are logged without traceback,
+        any other exception with its traceback, so that the log shows where it was raised.
 
         Args:
             error (Exception): The caught exception.
             msg (str): What is skipped, %-style, e.g. ``"variable %s in region %s"``.
             *args: The arguments of ``msg``.
         """
-        if isinstance(error, EXPECTED_ERRORS):
-            self.logger.warning("Skipping " + msg + ": %s: %s", *args, type(error).__name__, error)
-        else:
-            self.logger.error("Skipping " + msg + ": %s: %s", *args, type(error).__name__, error, exc_info=error)
+        traceback = None if isinstance(error, EXPECTED_ERRORS) else error
+        self.logger.error("Skipping " + msg + ": %s: %s", *args, type(error).__name__, error, exc_info=traceback)
 
     def open_dask_cluster(self):
         """

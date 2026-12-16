@@ -108,9 +108,9 @@ if __name__ == "__main__":
 - CLI flags override **only `datasets[0]`**; `cli.dataset_args()` applies CLI regrid/dates, `cli.reference_args()` never does
 - Per-variable settings: `load_var_config()` with precedence `params.default < params.<var> < inline dict`
 - Failure policy: whatever can fail on its own (variable, region, dataset, reference, sub-diagnostic, ...) gets its own
-  `try/except Exception`, reported with `cli.log_failure(e, "<what is skipped>", *args)`: `NoDataError` and
-  `NotEnoughDataError` are logged as a warning, anything else as an error with its traceback, which the `aqua analysis`
-  report collects. A failing dataset is skipped and the others are plotted; a failing reference is left out of the plot,
+  `try/except Exception`, reported with `cli.log_failure(e, "<what is skipped>", *args)`: every failure is logged as an
+  error, which the `aqua analysis` report collects, with its traceback unless it is a `NoDataError` or `NotEnoughDataError`.
+  A failing dataset is skipped and the others are plotted; a failing reference is left out of the plot,
   unless the tool cannot do without it (e.g. Biases), which then skips that figure.
   Configuration errors that hold for the whole run may still raise
 - `--reader_kwargs` takes JSON and rejects keys that have a dedicated flag

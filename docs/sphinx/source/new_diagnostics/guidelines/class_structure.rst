@@ -122,8 +122,9 @@ and moves on to the next unit:
         except Exception as e:
             cli.log_failure(e, "variable %s in region %s", var, region)
 
-Missing or insufficient data (``NoDataError``, ``NotEnoughDataError``) are logged as a warning, any other exception as an
-error together with its traceback, so that the log shows where the problem was raised.
+Every failure is logged as an error, so that the ``aqua analysis`` report flags the diagnostic.
+Missing or insufficient data (``NoDataError``, ``NotEnoughDataError``) are logged without traceback, any other exception
+together with its traceback, so that the log shows where the problem was raised.
 A failing dataset is skipped and the other datasets are still plotted. A failing reference is left out of the plot,
 unless the diagnostic cannot do without it (e.g. a bias map), in which case that figure is skipped.
 
