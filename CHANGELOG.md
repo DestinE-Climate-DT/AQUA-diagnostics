@@ -10,6 +10,7 @@ Main changes:
 
 Complete list:
 - Ocean trends: graphical improvements for multi-level (polar projections, colormaps, layout, description) and zonal plots (units, depth label, per-region CLI execution) (#610)
+- OutputSaver: NetCDF files are always written from a Dataset, `save_netcdf` refuses a DataArray, which `Diagnostic.save_netcdf` converts (#613)
 - Biases: CLI optimization for try/except (#563)
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#592)

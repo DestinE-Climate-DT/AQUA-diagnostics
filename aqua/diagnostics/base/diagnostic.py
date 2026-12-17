@@ -183,7 +183,8 @@ class Diagnostic:
         Save the data to a netcdf file.
 
         Args:
-            data (xarray Dataset or DataArray): The data to be saved.
+            data (xarray Dataset or DataArray): The data to be saved. A DataArray is loaded in memory
+                                                and saved as a Dataset.
             diagnostic (str): The diagnostic name.
             diagnostic_product (str): The diagnostic product.
             outputdir(str): The path to save the data. Default is '.'.
@@ -194,22 +195,24 @@ class Diagnostic:
 
         Keyword Args:
             **kwargs: Additional keyword arguments to be passed to the OutputSaver.save_netcdf method.
-        """
-        if isinstance(data, xr.Dataset) is False and isinstance(data, xr.DataArray) is False:
-            self.logger.error("Data to save as netcdf must be an xarray Dataset or DataArray")
 
-        # Fallback for a DataArray that lost its name, which netcdf cannot store: restore it from the
-        # metadata. If there is none to restore, the OutputSaver warns instead.
-        if isinstance(data, xr.DataArray) and data.name is None:
-            name = data.attrs.get("short_name") or data.attrs.get("standard_name")
-            if name is not None:
+        Raises:
+            ValueError: If a DataArray has no name, nor a short_name or standard_name to restore it from.
+        """
+        if isinstance(data, xr.DataArray):
+            # Restore a lost name from the metadata if missing
+            if data.name is None:
+                data.name = data.attrs.get("short_name") or data.attrs.get("standard_name")
+                if data.name is None:
+                    raise ValueError(f"Cannot save an unnamed DataArray for {diagnostic}: name it before saving")
                 self.logger.warning(
                     "Unnamed DataArray saved by %s, name restored as '%s' from its attributes: "
                     "the diagnostic should name its data before saving",
                     diagnostic,
-                    name,
+                    data.name,
                 )
-                data.name = name
+            # The result stays in memory and the plots do not compute it again
+            data = data.load().to_dataset()
 
         outputsaver = self._outputsaver(diagnostic=diagnostic, outputdir=outputdir)
 
@@ -249,7 +252,7 @@ class Diagnostic:
             extra_keys (dict, optional): Dictionary of additional keys to include in the filename.
                 Must match the ones used when saving, otherwise the file will not be found.
             as_dataarray (bool): If True, return a DataArray instead of a Dataset. Use it when the
-                                 data was saved as a DataArray. Default is False.
+                                 diagnostic works on a DataArray. Default is False.
             startdate (str): The start date of the data. Default is None.
             enddate (str): The end date of the data. Default is None.
             expect_netcdf (bool): If True, a missing file is logged as an error instead of info. Default is False.

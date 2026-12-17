@@ -193,11 +193,11 @@ def test_load_netcdf_expect_netcdf(base_saver):
 
 @pytest.mark.aqua
 def test_load_netcdf_as_dataarray(base_saver):
-    """A DataArray survives the round trip with its attributes, as needed by the plot classes."""
+    """A DataArray saved with to_dataset() comes back with its attributes, as needed by the plot classes."""
     data = xr.DataArray([1.0, 2.0], dims=["lat"], name="tprate")
     data.attrs.update({"units": "mm/day", "AQUA_model": "IFS-NEMO", "AQUA_region": "tropics"})
 
-    base_saver.save_netcdf(dataset=data, diagnostic_product="mean")
+    base_saver.save_netcdf(dataset=data.to_dataset(), diagnostic_product="mean")
     loaded = base_saver.load_netcdf(diagnostic_product="mean", as_dataarray=True)
 
     assert isinstance(loaded, xr.DataArray)
@@ -237,14 +237,47 @@ def test_load_netcdf_as_dataarray_multiple_variables(base_saver):
 
 
 @pytest.mark.aqua
-def test_load_netcdf_unnamed_dataarray(base_saver):
-    """An unnamed DataArray comes back unnamed, not with the placeholder xarray uses on disk."""
-    data = xr.DataArray([1.0, 2.0], dims=["lat"])
-    base_saver.save_netcdf(dataset=data, diagnostic_product="mean")
+def test_save_netcdf_rejects_dataarray(base_saver, tmp_path):
+    """Only a Dataset can be saved: anything else is an error, and no output folder is created."""
+    data = xr.DataArray([1.0, 2.0], dims=["lat"], name="tprate")
 
-    loaded = base_saver.load_netcdf(diagnostic_product="mean", as_dataarray=True)
+    with pytest.raises(TypeError, match="to_dataset"):
+        base_saver.save_netcdf(dataset=data, diagnostic_product="mean")
 
-    assert loaded.name is None
+    assert not os.path.exists(os.path.join(tmp_path, "netcdf"))
+
+
+@pytest.mark.aqua
+def test_save_netcdf_aqua_attrs_at_dataset_level(base_saver):
+    """A plain to_dataset() is enough: the dates end up where load_netcdf looks for them."""
+    data = xr.DataArray([1.0, 2.0], dims=["lat"], name="tprate")
+    data.attrs.update({"units": "mm/day", "AQUA_startdate": "1991-01-01", "AQUA_enddate": "1992-12-31"})
+
+    filepath = base_saver.save_netcdf(dataset=data.to_dataset(), diagnostic_product="mean")
+
+    with xr.open_dataset(filepath) as saved:
+        assert saved.attrs["AQUA_startdate"] == "1991-01-01"
+        # Only the AQUA_ attributes move up: the units still belong to the variable alone
+        assert "units" not in saved.attrs
+        assert saved["tprate"].attrs["units"] == "mm/day"
+
+    loaded = base_saver.load_netcdf(diagnostic_product="mean", as_dataarray=True, startdate="1991-01-01", enddate="1992-12-31")
+    assert isinstance(loaded, xr.DataArray)
+    assert base_saver.load_netcdf(diagnostic_product="mean", as_dataarray=True, startdate="1992-01-01") is None
+
+
+@pytest.mark.aqua
+def test_save_netcdf_several_variables_keep_their_attrs(base_saver):
+    """With more variables the AQUA_ attributes can differ, so none of them is taken as valid for all."""
+    data = xr.Dataset({"arctic": ("x", [1, 2]), "antarctic": ("x", [3, 4])})
+    data["arctic"].attrs["AQUA_region"] = "Arctic"
+    data["antarctic"].attrs["AQUA_region"] = "Antarctic"
+
+    filepath = base_saver.save_netcdf(dataset=data, diagnostic_product="mean")
+
+    with xr.open_dataset(filepath) as saved:
+        assert "AQUA_region" not in saved.attrs
+        assert saved["arctic"].attrs["AQUA_region"] == "Arctic"
 
 
 @pytest.mark.aqua
