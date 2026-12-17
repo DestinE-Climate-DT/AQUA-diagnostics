@@ -14,6 +14,8 @@ Complete list:
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#592)
 - Ocean3d, Ensemble: centralized legend in drift, stratification and ensemble timeseries; one set of coordinate labels on MLD maps (#620)
+- VariabilityMap: STD along time computed with `Reader.timstd`, requiring at least 2 time steps instead of 2 months, so daily data within one month can be used (#207)
+- VariabilityMap: documentation moved to the state-of-the-art diagnostics, with updated notebooks (#207)
 
 ## [v0.28.0]
 
