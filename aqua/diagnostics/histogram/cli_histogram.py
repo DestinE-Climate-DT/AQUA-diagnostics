@@ -149,7 +149,12 @@ def main(argv=None):
         all_vars = [(v, False) for v in variables] + [(f, True) for f in formulae]
 
         for var, is_formula in all_vars:
-            var_config, regions = load_var_config(cli.config_dict, var, diagnostic="histogram")
+            # A wrong configuration of one variable skips only that variable
+            try:
+                var_config, regions = load_var_config(cli.config_dict, var, diagnostic="histogram")
+            except Exception as e:
+                cli.log_failure(e, "%s %s", "formula" if is_formula else "variable", var)
+                continue
             var_name = var_config.get("name")
             var_config["is_formula"] = is_formula
 
