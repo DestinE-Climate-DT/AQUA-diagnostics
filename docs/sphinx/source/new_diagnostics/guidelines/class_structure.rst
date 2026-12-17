@@ -59,6 +59,7 @@ Each diagnostic class must:
 - Specific substep should be called ``evaluate_<substep>()``.
 - The computed results should be stored as class attributes.
 - Implement a ``save_netcdf()`` method to save the results in NetCDF format, if an expansion of the ``Diagnostic.save_netcdf()`` method is needed.
+  A result computed as a DataArray can be passed as it is: ``Diagnostic.save_netcdf()`` loads it and writes it as a Dataset, so it needs a name.
 - Implement a ``load()`` method that populates the same result attributes from the NetCDF files, mirroring ``save_netcdf()``.
   The two must use the same ``diagnostic_product`` and filename keys. A mismatch goes unnoticed in a normal run, where ``load()``
   finds nothing and the results in memory are plotted, and only shows up when plotting from previous results: cover it with a

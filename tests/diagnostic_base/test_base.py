@@ -168,6 +168,10 @@ def test_save_netcdf_names_anonymous_dataarray(tmp_path):
     loaded = diag.load_netcdf(diagnostic="test", diagnostic_product="save", outputdir=tmp_path)
     assert "tcc" in loaded.data_vars
 
+    # With no metadata to restore it from, the diagnostic has to name its data
+    with pytest.raises(ValueError, match="unnamed"):
+        diag.save_netcdf(data=xr.DataArray([1.0]), diagnostic="test", diagnostic_product="save", outputdir=tmp_path)
+
 
 @pytest.mark.aqua
 @pytest.mark.parametrize("region", ["tropics", "io"])
