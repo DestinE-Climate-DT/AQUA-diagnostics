@@ -56,10 +56,10 @@ dependencies = [
 
 [project.optional-dependencies]
 core = [
-    "aqua-core>=1.2.4"
+    "aqua-core>=1.3.0"
 ]
 core-fdb = [
-    "aqua-core[fdb]>=1.2.4"
+    "aqua-core[fdb]>=1.3.0"
 ]
 docs = [
     "sphinx",
@@ -81,7 +81,7 @@ tests = [
 ]
 style = [
     "pre-commit",
-    "ruff==0.17.6"
+    "ruff==0.17.7"
 ]
 # minimal = [
 #     "aqua-diagnostics[core]"
