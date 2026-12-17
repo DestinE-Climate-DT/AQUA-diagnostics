@@ -1,5 +1,6 @@
 import xarray as xr
 
+from aqua.core.exceptions import NotEnoughDataError
 from aqua.core.logger import log_configure
 from aqua.diagnostics.base import Diagnostic
 
@@ -13,8 +14,8 @@ class VariabilityMap(Diagnostic):
     Note: Variability means STD in this diagnostic
     """
 
-    # The STD along time needs at least two time steps to be defined
-    MINIMUM_MONTHS_REQUIRED = 2
+    # The STD along time needs at least two time steps to be defined, whatever the frequency of the data
+    MINIMUM_TIMESTEPS_REQUIRED = 2
 
     def __init__(
         self,
@@ -83,9 +84,17 @@ class VariabilityMap(Diagnostic):
     def retrieve(self):
         """
         Retrieve the data for the given variable as a DataArray, with units and names set.
+
+        Raises:
+            NotEnoughDataError: If fewer than MINIMUM_TIMESTEPS_REQUIRED time steps are available.
         """
-        super().retrieve(var=self.var, reader_kwargs=self.reader_kwargs, months_required=self.MINIMUM_MONTHS_REQUIRED)
+        super().retrieve(var=self.var, reader_kwargs=self.reader_kwargs)
         self.data = self.data[self.var]
+        if self.data.sizes["time"] < self.MINIMUM_TIMESTEPS_REQUIRED:
+            raise NotEnoughDataError(
+                f"Not enough data for {self.model} {self.exp} {self.source}: at least "
+                f"{self.MINIMUM_TIMESTEPS_REQUIRED} time steps required, only {self.data.sizes['time']} found."
+            )
 
         if self.units is not None:
             self.data = self._check_data(data=self.data, var=self.var, units=self.units)
@@ -109,7 +118,8 @@ class VariabilityMap(Diagnostic):
             save_netcdf (bool): If True, save the STD map as netcdf. Default is True.
         """
         self.retrieve()
-        self.data_std = self.data.std(dim="time", skipna=True).compute()
+        # STD over the whole period at every grid point, computed once: the netcdf and the plots reuse it
+        self.data_std = self.reader.timstd(self.data).load()
         self.logger.info("Variability Map computation complete")
         # The time series is no longer needed, release it
         self.data = None

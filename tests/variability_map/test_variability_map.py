@@ -1,9 +1,11 @@
 import glob
 import os
 
+import pandas as pd
 import pytest
 import xarray as xr
 
+from aqua.core.exceptions import NotEnoughDataError
 from aqua.diagnostics import PlotVariabilityMap, VariabilityMap
 
 pytestmark = [
@@ -99,6 +101,16 @@ class TestVariabilityMap:
         assert vm.data_std.attrs.get("short_name") == "2t"
         assert "long_name" in vm.data_std.attrs
         assert "units" in vm.data_std.attrs
+
+    def test_not_enough_timesteps(self, variability_map_instance):
+        """A single time step is not enough to compute a STD."""
+        variability_map_instance.retrieve()
+        first_day = pd.Timestamp(variability_map_instance.data.time.values[0]).strftime("%Y-%m-%d")
+        vm = VariabilityMap(
+            catalog="ci", model="ERA5", exp="era5-hpz3", source="monthly", var="2t", startdate=first_day, enddate=first_day
+        )
+        with pytest.raises(NotEnoughDataError):
+            vm.run(save_netcdf=False)
 
     def test_units_conversion(self):
         """Units given to the class are applied at retrieve."""
