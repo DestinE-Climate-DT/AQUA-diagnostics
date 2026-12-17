@@ -18,10 +18,13 @@ Classes
 There are two main classes in this diagnotic namely, **VariabilityMap** and **PlotVariabilityMap**.
 
 * **VariabilityMap**: class to compute the VariabilityMap.
-  It retrieves the data on it original grid with an option of regridding the data on a different resolution.
-  Then the standard deviation (point-wise) is computed along the given time interval.
-  If on time interval is provided, standard deviation will be perfromed over the whole domain.
-  Then the data is stored in a netcdf file using the ``AQUA`` ``OutputSaver`` class.
+  It retrieves the data on its original grid, with an option of regridding the data to a different resolution.
+  Then ``run()`` computes the standard deviation along time at every grid point with ``Reader.timstd``,
+  over the period between ``startdate`` and ``enddate`` (the whole available period if they are not given).
+  The result is computed once and stored in the ``data_std`` attribute, which is saved in a netcdf file
+  using the ``AQUA`` ``OutputSaver`` class and reused by the plots.
+  At least 2 time steps are required, whatever the frequency of the data
+  (e.g. 2 months of monthly data, or 2 days of daily data): with fewer, a ``NotEnoughDataError`` is raised.
 
 * **PlotVariabilityMap**: class to plot the variability map.
   Once the standard deviation is performed, it can be passed to this class for plotting.
@@ -33,10 +36,10 @@ There are two main classes in this diagnotic namely, **VariabilityMap** and **Pl
 File Structure
 --------------
 
-* The diagnostic is located in ``src/aqua_diagnostics/variability_map`` directory, which contains both the source code and the command line interface (CLI) script.
+* The diagnostic is located in the ``aqua/diagnostics/variability_map`` directory, which contains both the source code and the command line interface (CLI) script.
 * The configuration of the ``ocean2d`` collection (monthly ``zos``, as in ``aqua analysis``) is ``aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-aviso.yaml``.
 * Standalone configurations (daily AVISO ``zos``, ESA-CCI ``tos``) are in ``aqua/diagnostics/config/tools/variability_map/``.
-* A notebook is avaliable in the ``notebooks/diagnostics/variability_map/ssh_variability.ipynb`` directory with an example for using this diagnostic.
+* Example notebooks are available in the ``notebooks/diagnostics/variability_map`` directory: ``ssh_variability.ipynb`` (daily ``zos``) and ``tos_variability.ipynb`` (monthly ``tos``).
 * ``README.md`` : a readme file which contains technical information on how to install the diagnostic and its environment and, the version of the diagnostic.
 
 An example input variables and dataset
@@ -77,6 +80,7 @@ Example usage
         "regrid": "r025",
     }
 
+    # Daily data: 4 time steps, the STD needs at least 2
     startdate = "1994-01-01"
     enddate = "1994-01-04"
 
@@ -88,7 +92,7 @@ Example usage
         enddate=enddate,
     )
 
-    # Run the compute function and save as NetCDF
+    # Compute the STD along time at every grid point (stored in .data_std) and save it as NetCDF
     ssh_dataset.run()
 
     # Initialize the SSH compute class for reference data (AVISO)
@@ -99,7 +103,7 @@ Example usage
         enddate=enddate,
     )
 
-    # Run the compute function and save as NetCDF
+    # Compute the STD along time at every grid point (stored in .data_std) and save it as NetCDF
     ssh_dataset_ref.run()
 
     # Initialize the SSH plot class
@@ -173,7 +177,7 @@ The diagnostic can be run from the command line interface (CLI) by running the f
 
 .. code-block:: bash
 
-    python -m aqua.diagnostics.variability.cli_variability_map --config <path_to_config_file>
+    python -m aqua.diagnostics.variability_map.cli_variability_map --config <path_to_config_file>
 
 Additionally, the CLI can be run with the following optional arguments:
 
@@ -266,46 +270,13 @@ References
 * Copernicus Climate Change Service, Climate Data Store, (2018): Sea level gridded data from satellite observations for the global ocean from 1993 to present. Copernicus Climate Change Service (C3S) Climate Data Store (CDS). DOI: 10.24381/cds.4c328c78 (Accessed on 01-Mar-2023)
 
 
-Example Plot(s)
----------------
-
-.. figure:: figures/ssh_variability.ssh_variability.climatedt-phase1.IFS-NEMO.historical-1990.r1.png
-    :align: center
-    :width: 100%
-
-    SSH Variability for IFS-NEMO historical-1990.
-
-.. figure:: figures/ssh_variability.ssh_variability.obs.AVISO.ssh-L4.r1.png
-    :align: center
-    :width: 100%
-
-    SSH Variability for AVISO data.
-
-.. figure:: figures/ssh_variability.ssh_variability.climatedt-phase1.IFS-NEMO.historical-1990.r1.agulhas.png
-    :align: center
-    :width: 100%
-
-    SSH Variability for IFS-NEMO in Agulhas region.
-
-.. figure:: figures/ssh_variability.ssh_variability.obs.AVISO.ssh-L4.r1.agulhas.png
-    :align: center
-    :width: 100%
-
-    SSH Variability for AVISO in Agulhas region.
-
-.. figure:: figures/ssh_variability.ssh_variability_Difference.climatedt-phase1.IFS-NEMO.historical-1990.r1.obs.AVISO.ssh-L4.agulhas.png
-    :align: center
-    :width: 100%
-
-    SSH Variability difference between IFS-NEMO and AVISO in Agulhas region.
-
-
 Available demo notebooks
 ------------------------
 
 Notebooks are stored in the ``notebooks/diagnostics/variability_map`` directory and contain usage examples.
 
-* `ssh_variability.ipynb <https://github.com/DestinE-Climate-DT/AQUA/blob/main/notebooks/diagnostics/variability_map/ssh_variability.ipynb>`_
+* `ssh_variability.ipynb <https://github.com/DestinE-Climate-DT/AQUA-diagnostics/blob/main/notebooks/diagnostics/variability_map/ssh_variability.ipynb>`_
+* `tos_variability.ipynb <https://github.com/DestinE-Climate-DT/AQUA-diagnostics/blob/main/notebooks/diagnostics/variability_map/tos_variability.ipynb>`_
 
 Authors and contributors
 ------------------------

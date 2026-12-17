@@ -17,6 +17,5 @@ Currently implemented diagnostics are:
 .. toctree::
    :maxdepth: 1
 
-   ssh_variability
    tropical_cyclones
    tropical-rainfall

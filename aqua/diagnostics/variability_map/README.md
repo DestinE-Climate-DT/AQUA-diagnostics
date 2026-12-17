@@ -5,7 +5,9 @@ Author:
 
 ## Description
 
-This application calculates the standard deviation along time dimension for models namely, FESOM, ICON and NEMO. It compares them against a given reference model. The results are saved in NetCDF file format. It also provides visualization of the variability for the models.
+This application calculates the standard deviation along the time dimension at every grid point, for models such as FESOM, ICON and NEMO. It compares them against a given reference model. The results are saved in NetCDF file format. It also provides visualization of the variability for the models.
+
+The standard deviation is computed with `Reader.timstd` over the whole selected period, once, and stored in `VariabilityMap.data_std`. It needs at least 2 time steps, whatever the frequency of the data (e.g. 2 months of monthly data or 2 days of daily data); with fewer, a `NotEnoughDataError` is raised.
 
 ## Installation Instructions
 
@@ -19,7 +21,7 @@ The CLI application requires a YAML configuration file. The `ocean2d` collection
 
 ## Usage
 1. Choose one of the configuration files above, or write your own.
-2. Run the application via CLI or the notebook available in `notebooks/diagnostics`.
+2. Run the application via CLI or the notebooks available in `notebooks/diagnostics/variability_map` (`ssh_variability.ipynb`, `tos_variability.ipynb`).
 
 ## Note
 In order to comapre the plots between the model and the reference, both are regridded to a common grid. This setting can be changed via the configuration file from above. 

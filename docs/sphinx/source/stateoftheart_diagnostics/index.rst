@@ -31,6 +31,7 @@ Currently implemented diagnostics are:
    teleconnections
    lat_lon_profiles
    histogram
+   variability
 
 .. _diagnostics-configuration-files:
 
