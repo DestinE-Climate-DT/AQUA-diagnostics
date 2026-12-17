@@ -14,7 +14,14 @@ BASE_OT = {
         "var": ["thetao"],
         "dim_mean": ["lat", "lon"],
         "vert_coord": "lev",
-    }
+    },
+    "zonal": {
+        "run": True,
+        "regions": ["global_ocean", "atlantic_ocean"],
+        "diagnostic_name": "ocean_trends",
+        "var": ["thetao"],
+        "vert_coord": "lev",
+    },
 }
 
 pytestmark = [pytest.mark.aqua, pytest.mark.diagnostics]
@@ -42,10 +49,7 @@ class TestMainExecutionFlow:
         inst.trend_coef = mocker.MagicMock()
         region_data = mocker.MagicMock()
         region_data.mean.return_value = mocker.MagicMock()
-        inst.select_region.side_effect = [
-            (region_data, "global_ocean"),
-            (region_data, "atlantic_ocean"),
-        ]
+        inst.select_region.return_value = (region_data, "global_ocean")
         return mock_trends_cls, mock_plot_cls
 
     def test_trends_disabled_skips_processing(self, build_config, mock_cluster, mock_ot):
@@ -72,11 +76,24 @@ class TestMainExecutionFlow:
 
         inst = mock_trends_cls.return_value
         assert inst.run.call_count == 1
-        assert inst.select_region.call_count == 2
+        assert inst.select_region.call_count == 4
 
         # 2 regions * 2 PlotTrends instances each
         assert mock_plot_cls.call_count == 4
         assert mock_plot_cls.return_value.plot_multilevel.call_count == 2
+        assert mock_plot_cls.return_value.plot_zonal.call_count == 2
+
+    def test_zonal_only_pipeline(self, build_config, mock_cluster, mock_ot):
+        """Zonal runs on its own regions even when multilevel is absent."""
+        mock_trends_cls, mock_plot_cls = mock_ot
+        config_file = build_config({"ocean_trends": {"zonal": BASE_OT["zonal"]}})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        inst = mock_trends_cls.return_value
+        assert inst.run.call_count == 1
+        assert inst.select_region.call_count == 2
+        assert mock_plot_cls.return_value.plot_multilevel.call_count == 0
         assert mock_plot_cls.return_value.plot_zonal.call_count == 2
 
     @pytest.mark.parametrize(

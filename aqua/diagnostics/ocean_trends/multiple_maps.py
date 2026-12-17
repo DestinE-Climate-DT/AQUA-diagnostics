@@ -1,6 +1,9 @@
 """Module for plotting multiple 2D trend maps in a grid layout."""
 
+from typing import Union
+
 import cartopy.crs as ccrs
+import matplotlib.path as mpath
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
@@ -10,6 +13,27 @@ from aqua.core.graphics import ConfigStyle
 from aqua.core.graphics.single_map import plot_single_map
 from aqua.core.logger import log_configure
 from aqua.core.util import add_cyclic_lon, evaluate_colorbar_limits, generate_colorbar_ticks, grid_figure_size
+
+
+def _style_axes(ax, is_polar: bool, row: int, col: int, nrows: int, ncols: int):
+    """Apply projection-specific styling (aspect, boundary, gridlines) to a subplot axis."""
+    if is_polar:
+        theta = np.linspace(0, 2 * np.pi, 100)
+        verts = np.vstack([np.sin(theta), np.cos(theta)]).T
+        circle = mpath.Path(verts * 0.5 + 0.5)
+        ax.set_boundary(circle, transform=ax.transAxes)
+        ax.set_facecolor(color="grey")  # no data, e.g. below the sea floor: white is a zero trend
+        return
+
+    ax.set_aspect("auto")  # stretch plot to fill subplot
+    ax.set_facecolor(color="grey")  # adding land
+    gl = ax.gridlines(draw_labels=True, linewidth=0.5, color="gray", alpha=0.3)
+    gl.xlabel_style = {"color": "gray"}
+    gl.ylabel_style = {"color": "gray"}
+    gl.top_labels = False
+    gl.right_labels = False
+    gl.bottom_labels = row == nrows - 1
+    gl.left_labels = col != ncols - 1
 
 
 def plot_maps(
@@ -22,7 +46,7 @@ def plot_maps(
     col_vmin: list = None,
     col_vmax: list = None,
     sym: bool = True,
-    cmap: str = "RdBu_r",
+    cmap: Union[str, list] = "RdBu_r",
     cbar_labels: list = None,
     ytext: list = None,
     nrows: int = 6,
@@ -50,16 +74,16 @@ def plot_maps(
         Map projection for plotting (default: PlateCarree).
     extent : list[float], optional
         Geographic extent as [lon_min, lon_max, lat_min, lat_max].
-    cmap : str, optional
-        Colormap name to use (default: "RdBu_r").
+    cmap : str or list, optional
+        Colormap name, or one name per column (default: "RdBu_r").
     cbar_labels : list[str], optional
         List of colorbar labels for each subplot.
     sym : bool, optional
         If True, use symmetric colorbar limits around zero (default: False).
     col_vmin : list[float], optional
-        Per-column minimum colorbar values. Overrides automatic limits when provided.
+        Per-column minimum colorbar values. Overrides automatic limits when provided (None: automatic for that column).
     col_vmax : list[float], optional
-        Per-column maximum colorbar values. Overrides automatic limits when provided.
+        Per-column maximum colorbar values. Overrides automatic limits when provided (None: automatic for that column).
     ytext : list[str], optional
         Text annotations to place on the y-axis of each subplot.
     nrows : int, optional
@@ -99,15 +123,10 @@ def plot_maps(
     logger.debug("Loading maps")
     maps = [data_map.load(keep_attrs=True) for data_map in maps]
 
-    figsize = grid_figure_size(nrows, ncols, panel_ratio=0.55)
-    fig, axs = plt.subplots(
-        nrows=nrows,
-        ncols=ncols,
-        figsize=figsize,
-        subplot_kw={"projection": ccrs.PlateCarree()},
-    )
-    fig.subplots_adjust(left=0.15, right=0.97)  # use the figure width (left: room for the row labels)
-    axs = axs.flatten()
+    is_polar = isinstance(proj, ccrs.Orthographic)
+    figsize = grid_figure_size(nrows, ncols, panel_ratio=1.0 if is_polar else 0.55)
+    fig = plt.figure(figsize=figsize)
+    fig.subplots_adjust(left=0.15, right=0.97, hspace=0.15 if is_polar else 0.08, wspace=0.05)
 
     for i in range(len(maps)):
         try:
@@ -117,8 +136,9 @@ def plot_maps(
 
         row = i // ncols
         col = i % ncols
+        this_cmap = cmap[col] if isinstance(cmap, (list, tuple)) else cmap
 
-        if col_vmax and col_vmin:
+        if col_vmin and col_vmax and col_vmin[col] is not None and col_vmax[col] is not None:
             vmin, vmax = col_vmin[col], col_vmax[col]
             if sym:
                 vmin, vmax = -max(abs(vmin), abs(vmax)), max(abs(vmin), abs(vmax))
@@ -141,46 +161,37 @@ def plot_maps(
             vmax=vmax,
             nlevels=nlevels,
             title=titles[i] if titles is not None else None,
-            cmap=cmap,
+            cmap=this_cmap,
             cbar=False,
             transform_first=transform_first,
-            add_land=False,
+            add_land=is_polar,
             return_fig=True,
             cyclic_lon=cyclic_lon,
             fig=fig,
-            gridlines=False,
+            gridlines=is_polar,
             loglevel=loglevel,
             ax_pos=(nrows, ncols, i + 1),
             ticks_rounding=0,
-            coastlines=False,
+            coastlines=is_polar,
             **kwargs,
         )
-        ax.set_aspect("auto")  # NEW: stretch plot to fill subplot
-        ax.set_facecolor(color="grey")  # adding land
-
-        gl = ax.gridlines(draw_labels=True, linewidth=0.5, color="gray", alpha=0.3)
-
-        gl.xlabel_style = {"color": "gray"}
-        gl.ylabel_style = {"color": "gray"}
-
-        gl.top_labels = False
-        gl.right_labels = False
-
-        if row == nrows - 1:
-            gl.bottom_labels = True
-        else:
-            gl.bottom_labels = False
-
-        if col == ncols - 1:
-            gl.left_labels = False
-        else:
-            gl.left_labels = True
+        _style_axes(ax, is_polar=is_polar, row=row, col=col, nrows=nrows, ncols=ncols)
 
         if ytext:
-            ax.text(-0.3, 0.33, ytext[i], fontsize="large", color="dimgray", rotation=90, transform=ax.transAxes, ha="center")
+            ax.text(
+                -0.20,
+                0.5,
+                ytext[i],
+                fontsize="large",
+                color="dimgray",
+                rotation=90,
+                transform=ax.transAxes,
+                ha="center",
+                va="center",
+            )
         if row == nrows - 1:
             if ax.collections:
-                mappable = ax.collections[-1]
+                mappable = ax.collections[0]  # the trend is drawn first, then coastlines and land on polar maps
             elif ax.images:
                 mappable = ax.images[-1]
             else:
@@ -189,7 +200,7 @@ def plot_maps(
 
             # Update mappable normalization and cmap
             mappable.set_norm(plt.Normalize(vmin=vmin, vmax=vmax))
-            mappable.set_cmap(cmap)
+            mappable.set_cmap(this_cmap)
 
             pos = ax.get_position()
             cax = fig.add_axes([pos.x0, pos.y0 - 0.05, pos.width, 0.02])
