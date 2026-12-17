@@ -13,7 +13,7 @@ import sys
 
 import pandas as pd
 
-from aqua.core.exceptions import NotEnoughDataError
+from aqua.core.exceptions import NoDataError, NotEnoughDataError
 from aqua.diagnostics.base import DiagnosticCLI, load_var_config, round_enddate, round_startdate, template_parse_arguments
 from aqua.diagnostics.timeseries import Gregory, PlotGregory, PlotSeasonalCycles, PlotTimeseries, SeasonalCycles, Timeseries
 
@@ -127,7 +127,7 @@ def main(argv=None):
                                         # create_catalog_entry=False,
                                         reader_kwargs=reference.get("reader_kwargs") or {},
                                     )
-                                except (ValueError, NotEnoughDataError) as e:
+                                except (ValueError, NoDataError, NotEnoughDataError) as e:
                                     # Model and reference periods do not overlap at all (or another data
                                     # availability issue): skip this reference instead of crashing the CLI.
                                     cli.logger.warning(f"Skipping reference {reference} for variable {var}: {e}")
@@ -275,7 +275,7 @@ def main(argv=None):
                                         # create_catalog_entry=False,
                                         reader_kwargs=reference.get("reader_kwargs") or {},
                                     )
-                                except (ValueError, NotEnoughDataError) as e:
+                                except (ValueError, NoDataError, NotEnoughDataError) as e:
                                     # Model and reference periods do not overlap at all (or another data
                                     # availability issue): skip this reference instead of crashing the CLI.
                                     cli.logger.warning(f"Skipping reference {reference} for variable {var}: {e}")
@@ -428,7 +428,7 @@ def main(argv=None):
                                         # create_catalog_entry=False,
                                         reader_kwargs=reference.get("reader_kwargs") or {},
                                     )
-                                except (ValueError, NotEnoughDataError) as e:
+                                except (ValueError, NoDataError, NotEnoughDataError) as e:
                                     # Model and reference periods do not overlap at all (or another data
                                     # availability issue): skip this reference instead of crashing the CLI.
                                     cli.logger.warning(f"Skipping reference {reference} for variable {var}: {e}")

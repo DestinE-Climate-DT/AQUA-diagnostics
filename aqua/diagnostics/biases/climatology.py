@@ -126,8 +126,7 @@ class Climatology(Diagnostic):
             units (str): The units of the variable, if different from the original units.
             reader_kwargs (dict, optional): Additional keyword arguments for the Reader.
         Raises:
-            NoDataError: If variable not found in dataset.
-            KeyError: If the variable is missing from the data.
+            NoDataError: If no data is found or the variable is missing from the data.
         """
         if var is not None:
             self.var = var
@@ -170,7 +169,9 @@ class Climatology(Diagnostic):
         # Final validation and pressure level handling
         if self.var:
             if self.var not in self.data.data_vars:
-                raise KeyError(f"Variable '{self.var}' not found in dataset. Available variables: {list(self.data.data_vars)}")
+                raise NoDataError(
+                    f"Variable '{self.var}' not found in dataset. Available variables: {list(self.data.data_vars)}"
+                )
 
             if self.plev is not None:
                 self.logger.info("Selecting pressure level %s for variable '%s'.", self.plev, self.var)
