@@ -80,7 +80,8 @@ class PlotTrends:
         Args:
             levels (list, optional): List of depth levels to plot. Defaults to None.
             rebuild (bool, optional): If True, rebuild existing output files. Defaults to True.
-            cbar_limits (dict, optional): Per-variable colorbar limits as {var: {'vmin': v, 'vmax': v}}. Defaults to None.
+            cbar_limits (dict, optional): Per-variable colorbar limits as {var: {'vmin': v, 'vmax': v}}.
+                Variables without limits are scaled on their data. Defaults to None.
             sym (bool, optional): If True, use symmetric colorbar limits. Defaults to False.
             save_format (str or list, optional): Format(s) to save the figure in. Defaults to SAVE_FORMAT.
             dpi (int, optional): Resolution of the saved figure. Defaults to 300.
@@ -93,9 +94,8 @@ class PlotTrends:
             self.levels = [10, 100, 500, 1000, 3000, 5000]
         self.logger.debug(f"Levels set to: {self.levels}")
         self.cbar_limits = cbar_limits
-        self.vmin = None
-        self.vmax = None
         self.sym = sym
+        self.set_vmin_vmax()
         self.set_central_longitude()
         self.set_proj()
         self.set_data_list()
@@ -177,12 +177,11 @@ class PlotTrends:
         )
 
     def set_vmin_vmax(self):
-        """Set per-variable colorbar min/max from cbar_limits if provided."""
-        self.vmin = []
-        self.vmax = []
-        if self.cbar_limits:
-            self.vmin = [self.cbar_limits[var]["vmin"] for var in self.vars]
-            self.vmax = [self.cbar_limits[var]["vmax"] for var in self.vars]
+        """Set per-variable colorbar min/max from cbar_limits, None for the variables without limits."""
+        limits = self.cbar_limits or {}
+        self.vmin = [limits.get(var, {}).get("vmin") for var in self.vars]
+        self.vmax = [limits.get(var, {}).get("vmax") for var in self.vars]
+        self.logger.debug("Colorbar limits set to: vmin %s, vmax %s", self.vmin, self.vmax)
 
     def set_nrowcol(self):
         """Set the number of rows and columns for the subplot grid."""

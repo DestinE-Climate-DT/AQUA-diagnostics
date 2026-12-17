@@ -105,12 +105,12 @@ def main(argv=None):
                             levels=[10, 100, 500, 1000],
                             cbar_limits={
                                 "thetao": {
-                                    "vmin": -0.7,
-                                    "vmax": 0.7,
+                                    "vmin": -0.1,
+                                    "vmax": 0.1,
                                 },
                                 "so": {
-                                    "vmin": -0.12,
-                                    "vmax": 0.12,
+                                    "vmin": -0.05,
+                                    "vmax": 0.05,
                                 },
                             },
                             sym=True,

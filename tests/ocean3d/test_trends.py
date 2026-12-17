@@ -99,6 +99,22 @@ def test_plot_output(trends_plots, product, ext):
     assert_nonempty(path)
 
 
+def test_multilevel_cbar_limits(trends_result, mocker):
+    """The limits given for a variable set its colorbar, a variable without limits is scaled on its data."""
+    trend, _ = trends_result
+    save_plot = mocker.patch.object(PlotTrends, "save_plot")
+    PlotTrends(data=trend.trend_coef, loglevel=loglevel).plot_multilevel(
+        levels=[10, 100], cbar_limits={"thetao": {"vmin": -0.1, "vmax": 0.1}}, sym=True
+    )
+
+    # One colorbar per variable: the axes of the figure without a map projection
+    fig = save_plot.call_args.args[0]
+    cbar_thetao, cbar_so = (ax.get_xlim() for ax in fig.axes if not hasattr(ax, "projection"))
+    assert cbar_thetao == pytest.approx((-0.1, 0.1))
+    so_max = float(abs(trend.trend_coef["so"].interp({trend.vert_coord: [10, 100]})).max())
+    assert cbar_so == pytest.approx((-so_max, so_max), abs=1e-4)  # the colorbar ticks are rounded to 4 decimals
+
+
 def test_load_roundtrip(trends_result, trends_config):
     """A run that only plots finds on disk exactly the trend a previous run computed.
 

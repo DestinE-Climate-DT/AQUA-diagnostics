@@ -80,9 +80,9 @@ def plot_maps(
     sym : bool, optional
         If True, use symmetric colorbar limits around zero (default: False).
     col_vmin : list[float], optional
-        Per-column minimum colorbar values. Overrides automatic limits when provided.
+        Per-column minimum colorbar values. Overrides automatic limits when provided (None: automatic for that column).
     col_vmax : list[float], optional
-        Per-column maximum colorbar values. Overrides automatic limits when provided.
+        Per-column maximum colorbar values. Overrides automatic limits when provided (None: automatic for that column).
     ytext : list[str], optional
         Text annotations to place on the y-axis of each subplot.
     nrows : int, optional
@@ -137,7 +137,7 @@ def plot_maps(
         col = i % ncols
         this_cmap = cmap[col] if isinstance(cmap, (list, tuple)) else cmap
 
-        if col_vmax and col_vmin:
+        if col_vmin and col_vmax and col_vmin[col] is not None and col_vmax[col] is not None:
             vmin, vmax = col_vmin[col], col_vmax[col]
             if sym:
                 vmin, vmax = -max(abs(vmin), abs(vmax)), max(abs(vmin), abs(vmax))
