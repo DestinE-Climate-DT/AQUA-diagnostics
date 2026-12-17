@@ -178,7 +178,7 @@ def plot_maps(
 
         if ytext:
             ax.text(
-                -0.12,
+                -0.20,
                 0.5,
                 ytext[i],
                 fontsize="large",
