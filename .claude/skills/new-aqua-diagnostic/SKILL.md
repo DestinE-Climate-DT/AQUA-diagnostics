@@ -5,7 +5,7 @@ description: Create or review an AQUA diagnostic (tool) in aqua-diagnostics foll
 
 # Writing an AQUA diagnostic
 
-Conventions of `aqua-diagnostics` (aqua-core >= 1.2.1). The full text, with the rationale and the list of what is
+Conventions of `aqua-diagnostics` (aqua-core >= 1.3.0). The full text, with the rationale and the list of what is
 not homogeneous yet, is [DIAGNOSTIC_GUIDELINES.md](../../../DIAGNOSTIC_GUIDELINES.md) at the repository root:
 read the section named below when a rule here is not enough. API tables (`Diagnostic`, `OutputSaver`, aqua-core
 helpers, config folders) are in [reference.md](reference.md).
@@ -94,8 +94,8 @@ How the skeleton handles a reference, which holds in every case:
 - The CLI builds it with `cli.reference_args(reference)` (the reference keeps its own `regrid`, `startdate`,
   `enddate`: the CLI options do not override them) and its own `reader_kwargs`, and uses only the first entry of
   `references` (warn if there are more).
-- A reference without data (`NoDataError`, `NotEnoughDataError`) must **not** cost the figure of the dataset:
-  warn and plot without it, unless the reference is required.
+- A failing reference (no data, not enough data, or any other error) must **not** cost the figure of the dataset:
+  log it with `cli.log_failure` and plot without it, unless the reference is required.
 - The plot class takes `ref_data` and reads the reference from its `AQUA_*` attributes, like the data. It names the
   reference (and its period) in the caption; `OutputSaver` receives `catalog_ref/model_ref/exp_ref`, so the figure
   filename carries the reference. For a comparison figure (bias, difference) pass the reference to `TitleBuilder`
@@ -155,13 +155,15 @@ clashes, e.g. the ocean `Trends` are re-exported as `OceanTrends`).
   through separate arguments. xarray drops attributes: copy them explicitly where you build new objects.
 - Errors: `NoDataError`, `NotEnoughDataError` (`aqua.core.exceptions`) or `ValueError`/`KeyError` with a clear
   message. The CLI decides whether to skip.
-- **Plot-only support (§3.3)**: one private `_extra_keys(...)` helper used by both `save_netcdf()` and `load()`
-  (a mismatch only breaks plot-only runs, silently); `load()` takes the same identifying arguments as `run()`,
-  sets `self.realization`, resolves the region with `_set_region`, passes `startdate/enddate`; a missing file
-  leaves the attribute untouched.
-- `load_netcdf()` compares `startdate/enddate` with the `AQUA_startdate/enddate` of the file, and a standard deviation
-  with its `AQUA_std_*` when called with `std=True`. The skeleton saves `result.to_dataset()` with the attributes
-  copied to `ds.attrs`; keep that, and keep `test_load_checks_the_period`.
+- **Plot-only support (§3.3)**: `save_netcdf()` and `load()` use the same filename keys (a mismatch only breaks
+  plot-only runs, silently: the save/load round-trip test catches it); share them through a private `_extra_keys(...)`
+  helper only when building them takes some logic, as in the skeleton; `load()` takes the same identifying arguments
+  as `run()`, sets `self.realization`, resolves the region with `_set_region`, passes `startdate/enddate`; a missing
+  file leaves the attribute untouched.
+- **NetCDF files are always written from a `Dataset`**: `OutputSaver.save_netcdf` raises `TypeError` on anything else,
+  while `Diagnostic.save_netcdf` loads a named `DataArray` result and converts it, so pass it as it is.
+  `load_netcdf()` compares `startdate/enddate` with the `AQUA_startdate/enddate` of the file, and a standard deviation
+  with its `AQUA_std_*` when called with `std=True`. Keep `test_load_checks_the_period`.
 - Do not create a new instance or `AQUA_*` attribute unless strictly needed: reuse an existing one first
   (`grep -rhoE "AQUA_[a-zA-Z_]+" aqua/diagnostics | sort -u`).
 - Mutable defaults: use `reader_kwargs: dict = None`, never `{}`.
@@ -201,8 +203,11 @@ clashes, e.g. the ocean `Trends` are re-exported as `OceanTrends`).
 - Honour `diagnostics.<key>.run` (exit cleanly when false or missing) and `diagnostic_name`.
 - Per-variable settings with `load_var_config(config_dict, var, diagnostic=<key>)`
   (`params.default` < `params.<var>` < inline; regions default to `[None]`).
-- Failure policy: catch `NoDataError, NotEnoughDataError, KeyError, ValueError` **per variable/region**, warn and
-  continue, so one missing variable does not kill a collection run.
+- Failure policy: wrap **each unit that can fail on its own** (variable, region, dataset, reference, sub-diagnostic)
+  in `try/except Exception` and report it with `cli.log_failure(e, "variable %s in region %s", var, region)`, then
+  continue, so one missing variable does not kill a collection run. `log_failure` logs every failure as an error
+  (collected by the `aqua analysis` report), with its traceback unless it is a `NoDataError` or `NotEnoughDataError`.
+  A failing dataset is skipped and the other datasets are plotted.
 - Plot-only: `if not cli.plot_only: run`, `if cli.plot_only or cli.save_netcdf: load`, plot only if results exist.
 - No science in the CLI.
 - Contract with `aqua analysis`: the CLI is launched with the whole `template_parse_arguments` set, must work with
@@ -269,9 +274,9 @@ and reference slots) is in `docs/sphinx/source/analysis_collections.rst`; detail
 - [ ] Classes exported in `aqua/diagnostics/__init__.py`
 - [ ] `MINIMUM_MONTHS_REQUIRED` defined and passed to `retrieve()`
 - [ ] Results named, in memory, with `AQUA_*` provenance attributes
-- [ ] `save_netcdf()` and `load()` share one `_extra_keys` helper; `load()` passes `startdate`/`enddate`
+- [ ] `save_netcdf()` uses the same filename keys as `load()`; `load()` passes `startdate`/`enddate`
 - [ ] Plot class reads metadata from attributes, uses `TitleBuilder`, writes a description, saves with `OutputSaver`
-- [ ] CLI with `main(argv=None)`, `template_parse_arguments`, `DiagnosticCLI`, per-variable error handling, `plot_only`, cluster closed in `finally`
+- [ ] CLI with `main(argv=None)`, `template_parse_arguments`, `DiagnosticCLI`, `cli.log_failure` per variable/region/dataset, `plot_only`, cluster closed in `finally`
 - [ ] Template `templates/collections/config-<name>.yaml` (+ `.j2` collection config if it runs in `aqua analysis`)
 - [ ] Entry in `config.aqua-analysis.yaml`, in `config.grouping.yaml` and in `KNOWN_DIAGNOSTIC_KEYS`
 - [ ] Diagnostic tests (with save/load round trip) and CLI tests

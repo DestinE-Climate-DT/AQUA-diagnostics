@@ -11,7 +11,7 @@ Paths are relative to `aqua/diagnostics/` unless stated otherwise. Signatures ca
 | `__init__(model, exp, source, catalog=None, regrid=None, startdate=None, enddate=None, std_startdate=None, std_enddate=None, loglevel="WARNING")` | Common signature, keep these names. |
 | `retrieve(var=None, reader_kwargs={}, months_required=None)` | Builds the `Reader`, retrieves the widest window covering analysis and std period in one call, regrids if `regrid` is set, fills `self.data`, `self.std_data`, `self.reader`, `self.catalog`, `self.realization`. Dates outside the data are **clipped with a warning**. Raises `NotEnoughDataError` below `months_required`. Sets `AQUA_startdate/enddate` (and `AQUA_std_*`). `self.data` is a Dataset: index it with `[var]`. |
 | `_retrieve(model, exp, source, var, catalog, startdate, enddate, regrid, months_required, reader_kwargs, loglevel)` | Engine behind `retrieve()` for complex retrievals (several sources, an extra dataset). Same checks, **populates no attribute**, returns `(data, reader, catalog)`. |
-| `save_netcdf(data, diagnostic, diagnostic_product, outputdir, rebuild, extra_keys)` | Writes through `OutputSaver`; restores a missing `DataArray.name` from `short_name`/`standard_name` with a warning. |
+| `save_netcdf(data, diagnostic, diagnostic_product, outputdir, rebuild, extra_keys)` | Writes through `OutputSaver`, always as a `Dataset`: a `DataArray` is loaded in memory and converted; a missing name is restored from `short_name`/`standard_name` with a warning, `ValueError` if there is none. |
 | `load_netcdf(diagnostic, diagnostic_product, outputdir, extra_keys, as_dataarray, startdate, enddate, expect_netcdf, std)` | Rebuilds the same filename and opens it, or returns `None`. Works without `retrieve()`. A file whose `AQUA_startdate/enddate` (`AQUA_std_*` with `std=True`), at dataset level or on its single variable, do not match the requested ones is not loaded. |
 | `_set_region(region, regions_file_path=None, lon_limits=None, lat_limits=None)` | Resolves a region name against `config/definitions/regions.yaml`, returns `(longname, lon_limits, lat_limits)`. No data needed. |
 | `select_region(data, region, drop=True)` | Area selection; sets `AQUA_region`; returns a **dict** `data, region, lon_limits, lat_limits`. |
@@ -47,15 +47,16 @@ All tools of a collection share the output folder: that is why `diagnostic_name`
 | Folder in the repo | Installed as | Used for |
 |---|---|---|
 | `templates/collections/config-<name>.yaml` | `$AQUA_CONFIG/templates/collections/` | Standalone template, the starting point for a user. |
-| `config/collections/jinja/<collection>/*.j2` | `$AQUA_CONFIG/collections/jinja/` | Configs run by `aqua analysis`, rendered with the experiment kind (`{{ references.<collection>_<quantity>.model }}`, `{{ period.standard.startdate }}`, `{{ period.timeseries.std_startdate }}`) from `config/analysis/climatedt-experiment-kind.yaml`. One file can configure several tools of a collection. |
-| `config/collections/legacy/<collection>/*.yaml` | `$AQUA_CONFIG/collections/legacy/` | The `.j2` files rendered with the `default` kind (checked by a test). |
-| `config/tools/<name>/` | `$AQUA_CONFIG/tools/<name>/` | Lookup files of one tool. |
+| `config/collections/jinja/<collection>/*.j2` | `$AQUA_CONFIG/collections/diagnostics/jinja/` | Configs run by `aqua analysis`, rendered with the experiment kind (`{{ references.<collection>_<quantity>.model }}`, `{{ period.standard.startdate }}`, `{{ period.timeseries.std_startdate }}`) from `config/analysis/climatedt-experiment-kind.yaml`. One file can configure several tools of a collection. |
+| `config/collections/legacy/<collection>/*.yaml` | `$AQUA_CONFIG/collections/diagnostics/legacy/` | The `.j2` files rendered with the `default` kind (checked by a test). |
+| `config/tools/<name>/` | `$AQUA_CONFIG/tools/<name>/` | Lookup files of one tool, in the shared tools folder: the name must be unique. |
 | `config/definitions/regions.yaml` | `$AQUA_CONFIG/definitions/` | Shared region registry. |
-| `config/analysis/` | `$AQUA_CONFIG/analysis/` | `aqua analysis` orchestration. |
+| `config/analysis/` | `$AQUA_CONFIG/analysis/diagnostics/` | `aqua analysis` orchestration. |
 
 Helpers: `get_diagnostic_configpath(diagnostic, folder=...)`, `load_diagnostic_config(...)`. `.j2` files are only
 rendered by `aqua analysis`: a standalone run with a `.j2` keeps the literal `'{{ period.standard.startdate }}'`.
-Without `--config`, the default lookup of `DiagnosticCLI` does not resolve for most tools: pass `--config`.
+Without `--config`, the CLI reads its `default_config` from `$AQUA_CONFIG/templates/collections/` (no template yet for `ecmean` and
+`cli_ensemble`: pass `--config`).
 
 ## aqua-core functions worth knowing
 
@@ -109,8 +110,8 @@ cli:
 diagnostics:
   atmosphere2d:                       # an existing collection, listed in one of the `run:` groups
     <name>:
-      config: ["${AQUA_CONFIG}/collections/jinja/atmosphere2d/config-atmosphere2d-temperature.j2",
-               "${AQUA_CONFIG}/collections/jinja/atmosphere2d/config-atmosphere2d-surface.j2"]   # the CLI runs once per file
+      config: ["${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/atmosphere2d/config-atmosphere2d-temperature.j2",
+               "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/jinja/atmosphere2d/config-atmosphere2d-surface.j2"]   # the CLI runs once per file
       # optional: outname, nworkers, extra, nocluster
 ```
 

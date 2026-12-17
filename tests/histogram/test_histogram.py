@@ -1,5 +1,6 @@
 import pytest
 
+from aqua.core.exceptions import NoDataError
 from aqua.diagnostics.histogram import Histogram
 
 loglevel = "DEBUG"
@@ -59,9 +60,11 @@ class TestHistogram:
         )
         assert self.hist.data.attrs["units"] == "K"
         assert len(list(tmp_path.rglob("*.nc"))) > 0
+        # Saving keeps the result in memory, so that the plots do not compute it again
+        assert self.hist.histogram_data.chunks is None
 
     def test_invalid_variable_raises(self):
-        with pytest.raises(ValueError, match="nonexistent_var"):
+        with pytest.raises(NoDataError, match="nonexistent_var"):
             self.hist.retrieve(var="nonexistent_var")
 
     def test_save_without_data_is_noop(self, tmp_path):

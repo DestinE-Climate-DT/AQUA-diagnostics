@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from aqua.core.exceptions import NotEnoughDataError
+from aqua.core.exceptions import NoDataError, NotEnoughDataError
 from aqua.diagnostics.timeseries.cli_timeseries import main, parse_arguments
 from tests.cli.conftest import DEFAULT_REFERENCE
 
@@ -168,20 +168,22 @@ class TestMainExecutionFlow:
         mock_ts["PlotSeasonalCycles"].return_value.plot_seasonalcycles.assert_called_once()
 
     @pytest.mark.parametrize(
-        "diagnostic, plot, plot_method",
+        "diagnostic, plot, plot_method, error",
         [
-            ("Timeseries", "PlotTimeseries", "plot_timeseries"),
-            ("SeasonalCycles", "PlotSeasonalCycles", "plot_seasonalcycles"),
+            ("Timeseries", "PlotTimeseries", "plot_timeseries", NotEnoughDataError),
+            ("SeasonalCycles", "PlotSeasonalCycles", "plot_seasonalcycles", NoDataError),
         ],
     )
-    def test_reference_without_overlap_is_skipped(self, build_config, mock_cluster, mock_ts, diagnostic, plot, plot_method):
+    def test_reference_without_overlap_is_skipped(
+        self, build_config, mock_cluster, mock_ts, diagnostic, plot, plot_method, error
+    ):
         """
-        A reference with no data in the model window raises NotEnoughDataError:
+        A reference with no data in the model window raises NoDataError or NotEnoughDataError:
         the reference is skipped but the model is still plotted (as on main).
         """
         config_file = build_config({"timeseries": BASE_TIMESERIES, "seasonalcycles": BASE_SEASONALCYCLES})
         # first call is the dataset, second the reference
-        mock_ts[diagnostic].return_value.run.side_effect = [None, NotEnoughDataError("no overlap")]
+        mock_ts[diagnostic].return_value.run.side_effect = [None, error("no overlap")]
 
         main(["--config", config_file, "--loglevel", "WARNING"])
 
