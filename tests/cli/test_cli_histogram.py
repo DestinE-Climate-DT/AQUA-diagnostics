@@ -149,3 +149,14 @@ class TestMainExecutionFlow:
 
         assert mock_plot_cls.call_args.kwargs["ref_data"] is None
         mock_plot_cls.return_value.run.assert_called_once()
+
+    def test_all_datasets_failing_skip_the_plot(self, build_config, mock_cluster, mock_hist):
+        """When every dataset fails, the reference is not computed and nothing is plotted."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        mock_hist_cls.return_value.run.side_effect = RuntimeError("boom")
+        config_file = build_config({"histogram": BASE_HIST})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_hist_cls.return_value.run.assert_called_once()  # the dataset only, not the reference
+        mock_plot_cls.assert_not_called()
