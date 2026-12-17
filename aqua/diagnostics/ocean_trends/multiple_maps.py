@@ -190,7 +190,7 @@ def plot_maps(
             )
         if row == nrows - 1:
             if ax.collections:
-                mappable = ax.collections[-1]
+                mappable = ax.collections[0]  # the trend is drawn first, then coastlines and land on polar maps
             elif ax.images:
                 mappable = ax.images[-1]
             else:

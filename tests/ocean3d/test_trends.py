@@ -1,7 +1,9 @@
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pytest
 import xarray as xr
+from matplotlib.contour import ContourSet
 
 from aqua.diagnostics.ocean_trends import PlotTrends, Trends
 from tests.shared_constants import APPROX_REL, DPI, LOGLEVEL, assert_nonempty
@@ -113,6 +115,18 @@ def test_multilevel_cbar_limits(trends_result, mocker):
     assert cbar_thetao == pytest.approx((-0.1, 0.1))
     so_max = float(abs(trend.trend_coef["so"].interp({trend.vert_coord: [10, 100]})).max())
     assert cbar_so == pytest.approx((-so_max, so_max), abs=1e-4)  # the colorbar ticks are rounded to 4 decimals
+
+
+def test_multilevel_polar_colorbar(trends_result, mocker):
+    """The colorbars of a polar map describe the trend contours, not the land drawn over them."""
+    trend, _ = trends_result
+    mocker.patch.object(PlotTrends, "save_plot")
+    colorbar = mocker.spy(plt.Figure, "colorbar")
+    data, _ = trend.select_region(data=trend.trend_coef, region="arc_o")
+    PlotTrends(data=data, loglevel=loglevel).plot_multilevel(levels=[10, 100], sym=True)
+
+    assert colorbar.call_count == 2
+    assert all(isinstance(call.args[1], ContourSet) for call in colorbar.call_args_list)
 
 
 def test_load_roundtrip(trends_result, trends_config):
