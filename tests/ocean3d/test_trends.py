@@ -129,6 +129,26 @@ def test_multilevel_polar_colorbar(trends_result, mocker):
     assert all(isinstance(call.args[1], ContourSet) for call in colorbar.call_args_list)
 
 
+def test_zonal_cmaps(trends_result, mocker):
+    """The zonal means use the colormap of their variable, as the multi-level maps do."""
+    trend, _ = trends_result
+    save_plot = mocker.patch.object(PlotTrends, "save_plot")
+    PlotTrends(data=trend.trend_coef.mean("lon", keep_attrs=True), loglevel=loglevel).plot_zonal()
+
+    fig = save_plot.call_args.args[0]
+    cmaps = [c.get_cmap().name for ax in fig.axes for c in ax.collections if isinstance(c, ContourSet)]
+    assert cmaps == ["RdBu_r", "BrBG"]
+
+
+@pytest.mark.parametrize("attrs", [{}, {"units": "NEMO model layers"}, {"units": "m"}])
+def test_vert_coord_units(attrs):
+    """Depths without units, or with the 'NEMO model layers' placeholder, are taken as metres."""
+    trend = Trends(model="FESOM", exp="hpz3", source="monthly-3d", loglevel=loglevel)
+    trend.data = xr.Dataset(coords={trend.vert_coord: (trend.vert_coord, [5.0, 10.0], attrs)})
+    trend._fix_vert_coord_units()
+    assert trend.data[trend.vert_coord].attrs["units"] == "m"
+
+
 def test_load_roundtrip(trends_result, trends_config):
     """A run that only plots finds on disk exactly the trend a previous run computed.
 
