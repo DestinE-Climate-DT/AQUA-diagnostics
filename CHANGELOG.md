@@ -9,7 +9,7 @@ Unreleased in the current development version (target v0.29.0):
 Main changes:
 
 Complete list:
-- Teleconnections: simplification of the cli to avoid code redundancy (#181)
+- Teleconnections: simplification of the cli to avoid code redundancy; a failing teleconnection no longer stops the others (#181)
 - OutputSaver: NetCDF files are always written from a Dataset, `save_netcdf` refuses a DataArray, which `Diagnostic.save_netcdf` converts (#613)
 - Biases: CLI optimization for try/except (#563)
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)

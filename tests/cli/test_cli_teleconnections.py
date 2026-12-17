@@ -199,3 +199,13 @@ class TestMainExecutionFlow:
         assert (tprate_reg["vmin"], tprate_reg["vmax"]) == (-2, 2)
         mock_tc["NAO"].assert_not_called()
         mock_tc["ENSO"].assert_not_called()
+
+    def test_failing_teleconnection_does_not_stop_the_others(self, build_config, mock_cluster, mock_tc):
+        """When NAO fails, it is skipped and ENSO is still computed and plotted."""
+        mock_tc["NAO"].return_value.retrieve.side_effect = RuntimeError("boom")
+        config_file = build_config({"teleconnections": {"NAO": BASE_TC["NAO"], "ENSO": BASE_TC["ENSO"]}})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_tc["PlotNAO"].assert_not_called()
+        mock_tc["PlotENSO"].return_value.plot_index.assert_called_once()

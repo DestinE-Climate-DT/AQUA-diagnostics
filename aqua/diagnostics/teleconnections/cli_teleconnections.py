@@ -153,7 +153,11 @@ def main(argv=None):
     ):
         if tc_dict.get(tc_name, {}).get("run", False):
             cli.logger.info("Running %s teleconnections diagnostic", tc_name)
-            run_teleconnection(cli, tc_name, tc_class, plot_class, default_var)
+            # A failing teleconnection is skipped, without stopping the others
+            try:
+                run_teleconnection(cli, tc_name, tc_class, plot_class, default_var)
+            except Exception as e:
+                cli.log_failure(e, "teleconnection %s", tc_name)
 
     cli.close_dask_cluster()
     cli.logger.info("Teleconnections diagnostic completed.")
