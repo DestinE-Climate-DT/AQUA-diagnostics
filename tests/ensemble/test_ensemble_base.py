@@ -83,7 +83,7 @@ class TestBaseMixin:
             diagnostic_name="ensemble",
             diagnostic_product="test_prod",
             catalog_list=["cat1"],
-            model_list=["mod1"],
+            model_list=["mod1", "mod2"],
             exp_list=["exp1"],
             outputdir=str(tmp_path),
         )
@@ -107,6 +107,11 @@ class TestBaseMixin:
         assert len(nc_files) == 1
         assert "dummy_var" in nc_files[0].name
         assert "mean" in nc_files[0].name
+
+        # The metadata list the models, and the source is not given
+        attrs = xr.open_dataset(nc_files[0]).attrs
+        assert attrs["model"] == "mod1,mod2"
+        assert attrs["source"] == "ensemble_source"
 
     def test_save_figure(self, tmp_path):
         """

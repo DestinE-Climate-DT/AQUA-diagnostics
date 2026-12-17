@@ -217,6 +217,14 @@ class BaseMixin(Diagnostic):
         self.logger.info(f"Outputs will be saved with {self.catalog}, {self.model} and {self.exp}.")
         self.outputdir = outputdir
 
+    def _base_metadata(self, description):
+        """Metadata of the outputs: plain strings, with the names of the members in place of "multi_model"."""
+        metadata = {"Description": description, "source": self.source}
+        for key in ("model", "exp", "source"):
+            if getattr(self, key) == f"multi_{key}":
+                metadata[key] = ",".join(map(str, getattr(self, f"{key}_list")))
+        return metadata
+
     def save_netcdf(
         self,
         var: str = None,
@@ -299,10 +307,7 @@ class BaseMixin(Diagnostic):
                 )
             )
 
-        # The OutputSaver writes the model and experiment as plain strings, as for the members
-        metadata = {"Description": description}
-        if self.source_list:
-            metadata["source"] = ",".join(map(str, self.source_list))
+        metadata = self._base_metadata(description)
 
         if startdate is not None:
             startdate = pd.Timestamp(startdate)
@@ -395,10 +400,7 @@ class BaseMixin(Diagnostic):
                 )
             )
 
-        # The OutputSaver writes the model and experiment as plain strings, as for the members
-        metadata = {"Description": description}
-        if self.source_list:
-            metadata["source"] = ",".join(map(str, self.source_list))
+        metadata = self._base_metadata(description)
 
         if startdate is not None:
             startdate = pd.Timestamp(startdate)
