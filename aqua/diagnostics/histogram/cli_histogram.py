@@ -164,7 +164,7 @@ def main(argv=None):
                 region_name = region if region else "global"
                 cli.logger.info("Region: %s", region_name)
 
-                # Data, saved as netCDF by Histogram.run: a failing dataset is skipped and the others are plotted
+                # netCDF are saved inside Histogram.run; a failing dataset is skipped and the others are plotted
                 histograms = []
                 for dataset in datasets:
                     try:
@@ -182,7 +182,7 @@ def main(argv=None):
                             region_name,
                         )
                 if not histograms:
-                    continue  # every dataset failed and was logged: nothing to plot
+                    continue  # no histogram to plot
 
                 # A failing reference is left out of the plot
                 histogram_ref = None
