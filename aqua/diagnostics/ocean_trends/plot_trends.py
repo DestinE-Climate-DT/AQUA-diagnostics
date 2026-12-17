@@ -151,6 +151,7 @@ class PlotTrends:
         self.set_description(content="Trends of zonal mean of temperature (left) and salinity (right)")
         self.set_ytext()
         self.set_cbar_labels(units_only=True)
+        self.set_cmaps()
         self.set_nrowcol()
         fig = plot_multivars_vertical_profile(
             maps=self.data_list,
@@ -161,6 +162,7 @@ class PlotTrends:
             titles=self.title_list,
             cbar_labels=self.cbar_labels,
             ytext=self.ytext,
+            cmap=self.cmap,
             return_fig=True,
             sym=True,
             loglevel=self.loglevel,

@@ -236,8 +236,11 @@ class Trends(Diagnostic):
 
     def _fix_vert_coord_units(self):
         """Normalize vertical coordinate units and validate they are in metres."""
+        units = self.data[self.vert_coord].attrs.get("units")
+        if not units:
+            self.logger.warning("No units found for %s, assuming metres", self.vert_coord)
         # HACK: some LRA datasets have levels in 'NEMO model layers' (also non NEMO models due to multi-IO)
-        if self.data[self.vert_coord].attrs["units"] == "NEMO model layers":
+        if not units or units == "NEMO model layers":
             self.data[self.vert_coord].attrs["units"] = "m"
         super()._check_data(data=self.data[self.vert_coord], var=self.vert_coord, units="m")
         self.logger.debug("Data retrieved successfully")

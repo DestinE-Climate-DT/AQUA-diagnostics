@@ -22,6 +22,7 @@ def _style_axes(ax, is_polar: bool, row: int, col: int, nrows: int, ncols: int):
         verts = np.vstack([np.sin(theta), np.cos(theta)]).T
         circle = mpath.Path(verts * 0.5 + 0.5)
         ax.set_boundary(circle, transform=ax.transAxes)
+        ax.set_facecolor(color="grey")  # no data, e.g. below the sea floor: white is a zero trend
         return
 
     ax.set_aspect("auto")  # stretch plot to fill subplot

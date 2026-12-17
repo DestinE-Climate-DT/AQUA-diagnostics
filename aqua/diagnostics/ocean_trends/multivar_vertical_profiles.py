@@ -1,5 +1,7 @@
 """Module for plotting multiple vertical profiles in a grid layout."""
 
+from typing import Union
+
 import matplotlib.pyplot as plt
 import xarray as xr
 from mpl_toolkits.axes_grid1 import make_axes_locatable
@@ -24,7 +26,7 @@ def plot_multivars_vertical_profile(
     nlevels: int = 12,
     title: str = None,
     titles: list = None,
-    cmap: str = "RdBu_r",
+    cmap: Union[str, list] = "RdBu_r",
     cbar_labels: list = None,
     return_fig: bool = False,
     ytext: list = None,
@@ -49,7 +51,7 @@ def plot_multivars_vertical_profile(
         nlevels (int,opt):    number of levels for the colorbar, default is 12
         title (str,opt):      super title for the figure
         titles (list,opt):    list of titles for the subplots
-        cmap (str,opt):       colormap, default is 'RdBu_r'
+        cmap (str or list,opt): colormap, or one per column, default is 'RdBu_r'
         cbar_labels (list,opt): colorbar labels
         return_fig (bool,opt): return the figure, default is False
         ytext (list,opt):     list of y-axis text labels for each subplot, default is None
@@ -122,7 +124,7 @@ def plot_multivars_vertical_profile(
 
         # Update mappable normalization and cmap
         mappable.set_norm(plt.Normalize(vmin=vmin, vmax=vmax))
-        mappable.set_cmap(cmap)
+        mappable.set_cmap(cmap[i % ncols] if isinstance(cmap, (list, tuple)) else cmap)
 
         # Attach colorbar
         divider = make_axes_locatable(ax)
