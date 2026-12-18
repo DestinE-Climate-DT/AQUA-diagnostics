@@ -9,7 +9,6 @@ single or multiple experiments.
 import argparse
 import sys
 
-from aqua.core.exceptions import NotEnoughDataError
 from aqua.diagnostics.base import DiagnosticCLI, load_var_config, template_parse_arguments
 from aqua.diagnostics.lat_lon_profiles import LatLonProfiles, PlotLatLonProfiles
 
@@ -145,14 +144,14 @@ def process_variable(
 
     # Loop over regions
     for region in regions:
-        try:
-            cli.logger.info(f"Region: {region if region else 'global'}")
+        region_name = region if region else "global"
+        cli.logger.info("Region: %s", region_name)
 
-            # Process datasets
-            profiles = []
-            for dataset in datasets:
-                cli.logger.info(f"Processing dataset: {dataset['model']}/{dataset['exp']}")
-
+        # netCDF are saved inside LatLonProfiles.run; a failing dataset is skipped and the others are plotted
+        profiles = []
+        for dataset in datasets:
+            cli.logger.info("Processing dataset: %s/%s", dataset["model"], dataset["exp"])
+            try:
                 dataset_args = cli.dataset_args(dataset)
                 # Std dates: explicit dataset-specific override
                 std_startdate = dataset.get("std_startdate")
@@ -170,40 +169,22 @@ def process_variable(
                 )
 
                 if not cli.plot_only:
-                    try:
-                        profile.run(
-                            var=var_name,
-                            formula=formula,
-                            long_name=var_long_name,
-                            units=var_units,
-                            standard_name=var_standard_name,
-                            std=compute_std,
-                            freq=freq,
-                            exclude_incomplete=exclude_incomplete,
-                            center_time=center_time,
-                            box_brd=box_brd,
-                            outputdir=cli.outputdir,
-                            rebuild=cli.rebuild,
-                            save_netcdf=cli.save_netcdf,
-                            reader_kwargs=dataset.get("reader_kwargs") or {},
-                        )
-                    except NotEnoughDataError:
-                        cli.logger.warning(
-                            "Skipping %s (%s, %s): not enough data",
-                            dataset["model"],
-                            dataset["exp"],
-                            dataset["source"],
-                        )
-                        continue
-                    except Exception as e:
-                        cli.logger.error(
-                            "Unexpected error for %s (%s, %s): %s",
-                            dataset["model"],
-                            dataset["exp"],
-                            dataset["source"],
-                            e,
-                        )
-                        continue
+                    profile.run(
+                        var=var_name,
+                        formula=formula,
+                        long_name=var_long_name,
+                        units=var_units,
+                        standard_name=var_standard_name,
+                        std=compute_std,
+                        freq=freq,
+                        exclude_incomplete=exclude_incomplete,
+                        center_time=center_time,
+                        box_brd=box_brd,
+                        outputdir=cli.outputdir,
+                        rebuild=cli.rebuild,
+                        save_netcdf=cli.save_netcdf,
+                        reader_kwargs=dataset.get("reader_kwargs") or {},
+                    )
 
                 # Populate from the netcdf files, written just now or by a previous run. Results computed
                 # without saving them are already in memory, and older files must not replace them.
@@ -217,19 +198,30 @@ def process_variable(
                         reader_kwargs=dataset.get("reader_kwargs") or {},
                         expect_netcdf=True,
                     )
-
-                profiles.append(profile)
-
-            if not profiles:
-                cli.logger.warning("No datasets available for region %s, variable %s. Skipping.", region, var_name)
+            except Exception as e:
+                cli.log_failure(
+                    e,
+                    "dataset %s/%s/%s for %s in region %s",
+                    dataset["model"],
+                    dataset["exp"],
+                    dataset["source"],
+                    var_name,
+                    region_name,
+                )
                 continue
 
-            # Process reference dataset (if any)
-            profile_ref = None
-            if references:
-                ref = references[0]  # Take first reference
-                cli.logger.info(f"Processing reference: {ref['model']}/{ref['exp']}")
+            profiles.append(profile)
 
+        if not profiles:
+            cli.logger.warning("No datasets available for region %s, variable %s. Skipping.", region_name, var_name)
+            continue
+
+        # A failing reference is left out of the plot
+        profile_ref = None
+        if references:
+            ref = references[0]  # Take first reference
+            cli.logger.info("Processing reference: %s/%s", ref["model"], ref["exp"])
+            try:
                 ref_args = cli.reference_args(ref)
                 # Std dates for the reference: reference-specific override > variable/default config
                 ref_std_startdate = ref.get("std_startdate") or var_std_startdate
@@ -247,42 +239,24 @@ def process_variable(
                 )
 
                 if not cli.plot_only:
-                    try:
-                        profile_ref.run(
-                            var=var_name,
-                            formula=formula,
-                            long_name=var_long_name,
-                            units=var_units,
-                            standard_name=var_standard_name,
-                            std=True,  # Always compute std for reference
-                            freq=freq,
-                            exclude_incomplete=exclude_incomplete,
-                            center_time=center_time,
-                            box_brd=box_brd,
-                            outputdir=cli.outputdir,
-                            rebuild=cli.rebuild,
-                            save_netcdf=cli.save_netcdf,
-                            reader_kwargs=ref.get("reader_kwargs") or {},
-                        )
-                    except NotEnoughDataError:
-                        cli.logger.warning(
-                            "Skipping reference %s (%s, %s): not enough data",
-                            ref["model"],
-                            ref["exp"],
-                            ref["source"],
-                        )
-                        profile_ref = None
-                    except Exception as e:
-                        cli.logger.error(
-                            "Unexpected error for reference %s (%s, %s): %s",
-                            ref["model"],
-                            ref["exp"],
-                            ref["source"],
-                            e,
-                        )
-                        profile_ref = None
+                    profile_ref.run(
+                        var=var_name,
+                        formula=formula,
+                        long_name=var_long_name,
+                        units=var_units,
+                        standard_name=var_standard_name,
+                        std=True,  # Always compute std for reference
+                        freq=freq,
+                        exclude_incomplete=exclude_incomplete,
+                        center_time=center_time,
+                        box_brd=box_brd,
+                        outputdir=cli.outputdir,
+                        rebuild=cli.rebuild,
+                        save_netcdf=cli.save_netcdf,
+                        reader_kwargs=ref.get("reader_kwargs") or {},
+                    )
 
-                if profile_ref is not None and (cli.plot_only or cli.save_netcdf):
+                if cli.plot_only or cli.save_netcdf:
                     profile_ref.load(
                         var=var_name,
                         standard_name=var_standard_name,
@@ -292,17 +266,31 @@ def process_variable(
                         expect_netcdf=True,
                         reader_kwargs=ref.get("reader_kwargs") or {},
                     )
+            except Exception as e:
+                cli.log_failure(
+                    e,
+                    "reference %s/%s/%s for %s in region %s",
+                    ref["model"],
+                    ref["exp"],
+                    ref["source"],
+                    var_name,
+                    region_name,
+                )
+                profile_ref = None
 
-            # Create plots using helper function
-            if compute_longterm and "longterm" in freq:
+        # Plots: the netCDF are already saved, so a failure here only skips the figures.
+        # Longterm and seasonal plots are independent: one failing does not skip the other.
+        if compute_longterm and "longterm" in freq:
+            try:
                 _create_plot(cli, profiles, profile_ref, "longterm", diagnostic_name)
+            except Exception as e:
+                cli.log_failure(e, "longterm profile plot of %s in region %s", var_name, region_name)
 
-            if compute_seasonal and "seasonal" in freq:
+        if compute_seasonal and "seasonal" in freq:
+            try:
                 _create_plot(cli, profiles, profile_ref, "seasonal", diagnostic_name)
-
-        except Exception as e:
-            var_type = "formula" if formula else "variable"
-            cli.logger.error(f"Error processing {var_type} '{var_name}' in region '{region if region else 'global'}': {e}")
+            except Exception as e:
+                cli.log_failure(e, "seasonal profile plots of %s in region %s", var_name, region_name)
 
 
 def main(argv=None):
@@ -356,7 +344,12 @@ def main(argv=None):
         for var, is_formula in all_vars:
             cli.logger.info("Running LatLonProfiles diagnostic for %s: %s", "formula" if is_formula else "variable", var)
 
-            var_config, regions = load_var_config(cli.config_dict, var, diagnostic="lat_lon_profiles")
+            # A wrong configuration of one variable skips only that variable
+            try:
+                var_config, regions = load_var_config(cli.config_dict, var, diagnostic="lat_lon_profiles")
+            except Exception as e:
+                cli.log_failure(e, "%s %s", "formula" if is_formula else "variable", var)
+                continue
 
             process_variable(
                 cli=cli,
