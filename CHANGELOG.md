@@ -9,6 +9,7 @@ Unreleased in the current development version (target v0.29.0):
 Main changes:
 
 Complete list:
+- SeaIce: avoid repeated regional integration when computing seasonal cycles with standard deviations (#643)
 - The CLI skips only the part that fails, for Histogram (#637) and LatLonProfiles (#640)
 - Teleconnections: simplification of the cli to avoid code redundancy; a failing teleconnection no longer stops the others (#181)
 - Histogram: the CLI skips only the part that fails (#637)
