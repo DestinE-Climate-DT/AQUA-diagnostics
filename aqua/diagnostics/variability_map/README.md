@@ -1,8 +1,5 @@
 # Temporal Variability Map Diagnostics Application
 
-Author:
-- Maqsood Mubarak Rajput (AWI, maqsoodmubarak.rajput@awi.de) (Author and maintainer v0.19.1)
-
 ## Description
 
 This application calculates the standard deviation along the time dimension at every grid point, for models such as FESOM, ICON and NEMO. It compares them against a given reference model. The results are saved in NetCDF file format. It also provides visualization of the variability for the models.
@@ -25,3 +22,9 @@ The CLI application reads a YAML configuration file, by default the template `aq
 
 ## Note
 To compare the model with the reference, both must be on the same grid: set `regrid` in the `datasets` and `references` entries of the configuration file.
+
+## Authors and contributors
+
+This diagnostic is authored and maintained by Maqsood Mubarak Rajput ([@maqsoodrajput](https://github.com/maqsoodrajput), [maqsoodmubarak.rajput@awi.de](mailto:maqsoodmubarak.rajput@awi.de)).
+Contributions are welcome — please open an issue or a pull request.
+For questions or suggestions, contact the AQUA team or the maintainers.
