@@ -13,7 +13,6 @@ from aqua.diagnostics.variability_map import PlotVariabilityMap, VariabilityMap
 
 # Default config, in aqua/diagnostics/templates/collections/
 DEFAULT_CONFIG = "config-variability_map.yaml"
-DEFAULT_DIAGNOSTIC_NAME = "ocean2d"
 TOOLNAME = "variabilitymap"
 
 
@@ -40,7 +39,7 @@ def main(argv=None):
         argv (list[str], optional): command-line arguments. Defaults to sys.argv[1:].
     """
     args = parse_arguments(argv if argv is not None else sys.argv[1:])
-    cli = DiagnosticCLI(args, diagnostic_name=DEFAULT_DIAGNOSTIC_NAME, default_config=DEFAULT_CONFIG).prepare()
+    cli = DiagnosticCLI(args, diagnostic_name=TOOLNAME, default_config=DEFAULT_CONFIG, log_name="VariabilityMap CLI").prepare()
     cli.open_dask_cluster()
     try:
         tool_dict = cli.config_dict["diagnostics"].get(TOOLNAME) or {}
