@@ -44,7 +44,7 @@ File Structure
 * The configuration of the ``ocean2d`` collection (monthly ``zos``, not yet part of ``aqua analysis``) is ``aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-ssh.yaml``.
 * A template configuration file is available at ``aqua/diagnostics/templates/collections/config-variability_map.yaml``, used when the CLI runs without ``--config``.
 * Standalone configurations (daily AVISO ``zos``, ESA-CCI ``tos``) are in ``aqua/diagnostics/config/tools/variability_map/``.
-* Example notebooks are available in the ``notebooks/diagnostics/variability_map`` directory: ``ssh_variability.ipynb`` (daily ``zos``) and ``tos_variability.ipynb`` (monthly ``tos``).
+* Example notebooks are available in the ``notebooks/diagnostics/variability_map`` directory: ``ssh_variability.ipynb`` (daily ``zos``) and ``tos_variability.ipynb`` (monthly ``tos``, on the AQUA test data).
 * ``README.md`` : a readme file which contains technical information on how to install the diagnostic and its environment and, the version of the diagnostic.
 
 An example input variables and dataset
