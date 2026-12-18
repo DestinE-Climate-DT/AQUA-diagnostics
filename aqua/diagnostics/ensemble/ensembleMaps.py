@@ -27,6 +27,7 @@ class EnsembleMaps(BaseMixin):
         source_list=None,
         ensemble_dimension_name="ensemble",
         description=None,
+        diagnostic_name="ensemble",
         diagnostic_product="EnsembleMaps",
         region=None,
         outputdir="./",
@@ -46,6 +47,8 @@ class EnsembleMaps(BaseMixin):
             ensemble_dimension_name (str, optional): Name of the dimension along which individual
                 datasets are concatenated. Defaults to "ensemble".
             description (str, optional): Description to include in the output NetCDF metadata. Defaults to None.
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
             diagnostic_product (str, optional): Product name used in the output filenames. Use a different
                 value for each kind of map (e.g. annual and seasonal). Defaults to "EnsembleMaps".
             region (str, optional): Region name, added to the output filenames. Defaults to None.
@@ -63,6 +66,7 @@ class EnsembleMaps(BaseMixin):
         self.outputdir = outputdir
         self.description = description
         super().__init__(
+            diagnostic_name=diagnostic_name,
             diagnostic_product=diagnostic_product,
             catalog_list=catalog_list,
             model_list=model_list,
@@ -90,8 +94,8 @@ class EnsembleMaps(BaseMixin):
             self.dataset_mean, self.dataset_std = compute_statistics(
                 variable=self.var, ds=self.dataset, ens_dim=self.dim, loglevel=self.loglevel
             )
-            self.save_netcdf(var=self.var, data_name="mean", data=self.dataset_mean, description=self.description)
-            self.save_netcdf(var=self.var, data_name="std", data=self.dataset_std, description=self.description)
+            self.save_netcdf(var=self.var, data_name="ensemble_mean", data=self.dataset_mean, description=self.description)
+            self.save_netcdf(var=self.var, data_name="ensemble_std", data=self.dataset_std, description=self.description)
         else:
             self.logger.info("No ensemble data is provided to the compute method")
             raise NoDataError("No data is given to the compute method")

@@ -17,6 +17,7 @@ Complete list:
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#592)
 - Ocean3d, Ensemble: centralized legend in drift, stratification and ensemble timeseries; one set of coordinate labels on MLD maps (#620)
+- Ensemble: `aqua analysis ensemble` reads the configuration files of the diagnostics, with its plot settings in an `ensemble_plot` block, and writes its outputs with the folders and names of the realizations (#625)
 
 ## [v0.28.0]
 
