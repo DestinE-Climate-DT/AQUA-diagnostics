@@ -408,6 +408,8 @@ def run_seasonal_maps(ctx, diag_config, variable):
         **common,
     )
     if dataset_ref is not None:
+        # The bias takes the colormap of the diagnostic, not the one of ensemble_plot
+        bias_cmap = ensemble_plot_params({"plot_params": diag_config.get("plot_params")}, variable).get("cmap")
         ens_plot.plot_seasonal(
             dataset=ens_seasonal.dataset_mean,
             ref_dataset=dataset_ref,
@@ -425,7 +427,7 @@ def run_seasonal_maps(ctx, diag_config, variable):
                 ref_exp=ctx.ref_names()["ref_exp"],
                 timeseason="climatology",
             ).generate(max_chars=90, split_on=["for"]),
-            **common,
+            **{**common, "cmap": bias_cmap},
         )
 
     cli.logger.info("Seasonal ensemble maps finished for variable '%s'.", variable)
@@ -1301,19 +1303,20 @@ def main(argv=None):
                 plot_params = ensemble_plot_params(gb_diag_config, variable)
 
                 # Ensemble mean and STD: set in the ensemble_plot block
-                vmin_ensemble = plot_params.get("vmin_ensemble") or None
-                vmax_ensemble = plot_params.get("vmax_ensemble") or None
-                vmin_std_ensemble = plot_params.get("vmin_std_ensemble") or None
-                vmax_std_ensemble = plot_params.get("vmax_std_ensemble") or None
+                vmin_ensemble = plot_params.get("vmin_ensemble")
+                vmax_ensemble = plot_params.get("vmax_ensemble")
+                vmin_std_ensemble = plot_params.get("vmin_std_ensemble")
+                vmax_std_ensemble = plot_params.get("vmax_std_ensemble")
 
                 # Bias: the plot_params of the diagnostic
-                vmin_bias = plot_params.get("vmin") or None
-                vmax_bias = plot_params.get("vmax") or None
-                vmin_std_bias = plot_params.get("vmin_std") or None
-                vmax_std_bias = plot_params.get("vmax_std") or None
+                vmin_bias = plot_params.get("vmin")
+                vmax_bias = plot_params.get("vmax")
+                vmin_std_bias = plot_params.get("vmin_std")
+                vmax_std_bias = plot_params.get("vmax_std")
 
-                cmap = plot_params.get("cmap") or None
-                cbar_label = plot_params.get("cbar_label") or None
+                cmap = plot_params.get("cmap")
+                bias_cmap = ensemble_plot_params({"plot_params": gb_diag_config.get("plot_params")}, variable).get("cmap")
+                cbar_label = plot_params.get("cbar_label")
 
                 # Reference (optional)
                 dataset_ref = None
@@ -1456,7 +1459,7 @@ def main(argv=None):
                         coastlines=True,
                         cbar_label=cbar_label,
                         data_name="ensemble_bias_mean",
-                        cmap=cmap,
+                        cmap=bias_cmap,
                         title=title,
                         show_stats=show_stats,
                         area=area,
@@ -1491,7 +1494,7 @@ def main(argv=None):
                         coastlines=True,
                         cbar_label=cbar_label,
                         data_name="ensemble_bias_std",
-                        cmap=cmap,
+                        cmap=bias_cmap,
                         title=title,
                     )
 

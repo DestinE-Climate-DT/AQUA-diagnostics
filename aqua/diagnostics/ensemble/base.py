@@ -380,7 +380,8 @@ class BaseMixin(Diagnostic):
             - Filenames are automatically generated based on catalog, model, exp, variable,
             and whether it represents a mean or STD.
         """
-        if fig is not None:
+        # The bias plots keep the ticks set by the diagnostic
+        if fig is not None and data_name in ("ensemble_mean", "ensemble_std"):
             thin_colorbar_ticks(fig)
         if description is None:
             description = " ".join(

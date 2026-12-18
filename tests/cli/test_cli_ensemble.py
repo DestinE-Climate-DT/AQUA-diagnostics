@@ -413,6 +413,50 @@ class TestEnsemblePlot:
     def test_without_settings(self):
         assert cli_ensemble.ensemble_plot_params({}, "2t") == {}
 
+    @pytest.mark.parametrize("seasons", [False, True])
+    def test_map_settings(self, tmp_path, seasons):
+        """A limit of 0 is kept, and the cmap of ensemble_plot does not change the bias."""
+        config = {
+            "datasets": [{"catalog": "catalog", "model": "model", "exp": "exp", "source": "source"}],
+            "references": [{"catalog": "obs", "model": "ERA5", "exp": "era5", "source": "monthly"}],
+            "diagnostics": {
+                "biases": {
+                    "run": True,
+                    "variables": ["2t"],
+                    "params": {"default": {"seasons": seasons}},
+                    "plot_params": {"default": {"cmap": "RdBu_r"}, "2t": {"vmin": 0, "vmax": 7}},
+                    "ensemble_plot": {"2t": {"cmap": "viridis", "vmin_std_ensemble": 0, "vmax_std_ensemble": 2}},
+                },
+            },
+        }
+        cli = MagicMock(config_dict=config, outputdir=str(tmp_path), loglevel="WARNING")
+        members = ensemble("2t", ("lat", "lon"), (LAT.size, LON.size), lat=LAT, lon=LON)
+
+        with (
+            patch.object(cli_ensemble, "DiagnosticCLI", return_value=cli),
+            patch.object(cli_ensemble, "extract_realizations_list", return_value=[2, 3]),
+            patch.object(cli_ensemble, "generate_realizations_path_single_model", return_value=[]),
+            patch.object(cli_ensemble, "reader_retrieve_and_merge", return_value=members),
+            patch.object(cli_ensemble, "load_reference", return_value=members.isel(ensemble=0)),
+            patch.object(EnsembleContext, "load", return_value=members),
+            patch.object(EnsembleContext, "reference", return_value=members.isel(ensemble=0)),
+            patch.object(cli_ensemble, "EnsembleMaps") as ens,
+            patch.object(cli_ensemble, "PlotEnsembleMaps") as plot,
+        ):
+            ens.return_value.dataset_mean = members.mean("ensemble")
+            ens.return_value.dataset_std = members.std("ensemble")
+            cli_ensemble.main(["--config", "config.yaml"])
+
+        plot = plot.return_value
+        calls = [plot.plot.call_args_list + plot.plot_ensemble_diff_bias.call_args_list]
+        if seasons:
+            calls.append(plot.plot_seasonal.call_args_list)
+        for maps in calls:
+            mean, std, bias = (call.kwargs for call in maps)
+            assert (mean["cmap"], std["cmap"], bias["cmap"]) == ("viridis", "viridis", "RdBu_r")
+            assert (std["vmin"], std["vmax"]) == (0, 2)
+            assert (bias["vmin"], bias["vmax"]) == (0, 7)
+
     def test_vertical_biases_run_the_zonal_ensemble(self, tmp_path):
         config = {
             "datasets": [{"catalog": "catalog", "model": "model", "exp": "exp", "source": "source"}],

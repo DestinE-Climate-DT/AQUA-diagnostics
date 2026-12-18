@@ -227,6 +227,23 @@ class TestBaseMixin:
 
         plt.close("all")
 
+    @pytest.mark.parametrize(
+        "data_name, thinned",
+        [("ensemble_mean", True), ("ensemble_std", True), ("ensemble_bias_mean", False), (None, False)],
+    )
+    def test_save_figure_thins_only_the_mean_and_std_colorbars(self, tmp_path, data_name, thinned):
+        """The bias plots keep the ticks set by the diagnostic, even if their labels are close."""
+        base = BaseMixin(catalog_list=["cat1"], model_list=["mod1"], exp_list=["exp1"], outputdir=str(tmp_path))
+        ticks = np.linspace(0, 30, 61)
+        fig, ax = plt.subplots()
+        cbar = fig.colorbar(ax.imshow([[0, 30]]), ticks=ticks)
+
+        base.save_figure(var="thickness", fig=fig, data_name=data_name, format="png", dpi=50)
+
+        assert (len(cbar.get_ticks()) < len(ticks)) is thinned
+
+        plt.close("all")
+
     def test_save_figure_variable_key(self, tmp_path):
         """Sea ice writes its variable as "method", as the diagnostic does."""
         base = BaseMixin(
