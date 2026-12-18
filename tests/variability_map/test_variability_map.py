@@ -1,12 +1,18 @@
 import glob
 import os
 
+import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import pytest
 import xarray as xr
 
 from aqua.core.exceptions import NotEnoughDataError
+from aqua.core.util import time_to_string
 from aqua.diagnostics import PlotVariabilityMap, VariabilityMap
+from tests.shared_constants import DPI, LOGLEVEL
+
+PLOT_MODULE = "aqua.diagnostics.variability_map.plot_variability_map"
 
 pytestmark = [
     pytest.mark.diagnostics,
@@ -26,12 +32,6 @@ def variability_map_instance():
         var="2t",
     )
     return vm
-
-
-@pytest.fixture
-def plot_variability_map_instance(tmp_path):
-    """Create a PlotVariabilityMap instance."""
-    return PlotVariabilityMap(outputdir=str(tmp_path))
 
 
 @pytest.fixture
@@ -134,110 +134,105 @@ class TestVariabilityMap:
         assert isinstance(vm.data, xr.DataArray)
         assert vm.data.name == test_var
 
+    def test_dataset_info(self, variability_map_instance):
+        """The map carries what the plots read: period and realization."""
+        vm = variability_map_instance
+        vm.run(save_netcdf=False)
+
+        assert vm.data_std.attrs["AQUA_startdate"] == time_to_string(vm.startdate)
+        assert vm.data_std.attrs["AQUA_enddate"] == time_to_string(vm.enddate)
+        assert vm.data_std.attrs["AQUA_realization"] == vm.realization
+
+    def test_region(self, tmp_path):
+        """The data are selected on the region, which is also in the filename."""
+        vm = VariabilityMap(
+            catalog="ci", model="ERA5", exp="era5-hpz3", source="monthly", regrid="r100", var="2t", region="agulhas"
+        )
+        vm.run(outputdir=str(tmp_path))
+
+        assert vm.data_std.attrs["AQUA_region"] == "Agulhas"
+        assert float(vm.data_std.lat.min()) >= -50 and float(vm.data_std.lat.max()) <= -10
+        assert float(vm.data_std.lon.min()) >= 5 and float(vm.data_std.lon.max()) <= 50
+        assert len(glob.glob(os.path.join(str(tmp_path), "netcdf", "*.agulhas.nc"))) == 1
+
 
 class TestPlotVariabilityMap:
-    def test_plot(
-        self,
-        variability_map_instance,
-        plot_variability_map_instance,
-        test_var,
-        tmp_path,
-    ):
-        """Test the variability map plot."""
+    """Plots of synthetic maps: titles and filenames come from the attributes."""
+
+    @staticmethod
+    def std_map(value=1.0, model="IFS", nlat=18, **attrs):
+        lat, lon = np.linspace(-85, 85, nlat), np.arange(5.0, 360.0, 10.0)
+        data = value * (2 + np.cos(np.deg2rad(lat))[:, None] * np.ones(lon.size))
+        info = {"AQUA_catalog": "ci", "AQUA_model": model, "AQUA_exp": "exp", "AQUA_realization": "r3"}
+        info.update({"AQUA_startdate": "1990-01-01", "AQUA_enddate": "1990-12-31", "long_name": "SSH", "units": "m", **attrs})
+        return xr.DataArray(data, dims=("lat", "lon"), coords={"lat": lat, "lon": lon}, name="zos", attrs=info)
+
+    @pytest.fixture
+    def plotvm(self, tmp_path):
+        return PlotVariabilityMap(outputdir=str(tmp_path), save_format="png", dpi=DPI, loglevel=LOGLEVEL)
+
+    @staticmethod
+    def png_names(tmp_path):
+        return [os.path.basename(path) for path in glob.glob(os.path.join(str(tmp_path), "png", "*.png"))]
+
+    @pytest.mark.parametrize("limits", [{}, {"vmin": 0.0, "vmax": 10.0}])
+    @pytest.mark.parametrize("attrs, region", [({}, "global"), ({"AQUA_region": "Agulhas"}, "agulhas")])
+    def test_plot(self, plotvm, tmp_path, limits, attrs, region):
+        plotvm.plot(self.std_map(**attrs), **limits)
+        assert self.png_names(tmp_path) == [f"variability_map.variability_map.ci.IFS.exp.r3.zos.{region}.png"]
+
+    @pytest.mark.parametrize(
+        "limits, sym", [({}, True), ({"vmin_diff": -1}, True), ({"vmin_diff": -1, "vmax_diff": 2}, False)]
+    )
+    def test_plot_diff(self, plotvm, tmp_path, mocker, limits, sym):
+        """The limits are used when both are given, otherwise the colorbar is symmetric."""
+        plot = mocker.patch(f"{PLOT_MODULE}.plot_single_map_diff", return_value=plt.subplots())
+        plotvm.plot_diff(self.std_map(2.0), self.std_map(model="AVISO"), **limits)
+
+        assert plot.call_args.kwargs["sym"] is sym
+        # None: the common size of the maps
+        assert plot.call_args.kwargs["figsize"] is None
+        assert self.png_names(tmp_path) == [
+            "variability_map.variability_map_difference.ci.IFS.exp.r3.ci.AVISO.exp.zos.global.png"
+        ]
+
+    def test_plot_diff_where_the_reference_has_data(self, plotvm, mocker):
+        plot = mocker.patch(f"{PLOT_MODULE}.plot_single_map_diff", return_value=plt.subplots())
+        ref = self.std_map(model="AVISO")
+        plotvm.plot_diff(self.std_map(2.0), ref.where(ref.lat < 60))
+
+        data = plot.call_args.kwargs["data"]
+        assert data.sel(lat=slice(60, None)).isnull().all()
+        assert data.sel(lat=slice(None, 60)).notnull().all()
+
+    @pytest.mark.parametrize(
+        "region, lon, cyclic", [(None, slice(None), True), ("Agulhas", slice(5, 50), False), ("Tropics", slice(None), True)]
+    )
+    def test_cyclic_point_only_around_the_globe(self, plotvm, mocker, region, lon, cyclic):
+        """A cyclic point on a regional map would draw a wrong column at its eastern edge."""
+        plot = mocker.patch(f"{PLOT_MODULE}.plot_single_map", return_value=plt.subplots())
+        plot_diff = mocker.patch(f"{PLOT_MODULE}.plot_single_map_diff", return_value=plt.subplots())
+        data = self.std_map(**({"AQUA_region": region} if region else {})).sel(lon=lon)
+        plotvm.plot(data)
+        plotvm.plot_diff(data, data)
+
+        assert plot.call_args.kwargs["cyclic_lon"] is cyclic
+        assert plot_diff.call_args.kwargs["cyclic_lon"] is cyclic
+
+    def test_plot_diff_on_different_grids(self, plotvm):
+        with pytest.raises(ValueError):
+            plotvm.plot_diff(self.std_map(), self.std_map(model="AVISO", nlat=20))
+
+    def test_plot_computed_maps(self, variability_map_instance, plotvm, tmp_path):
+        """From the computation to the figures, on a region selected from the global map."""
         vm = variability_map_instance
-        plotvm = plot_variability_map_instance
-        outdir = str(tmp_path)
+        vm.run(save_netcdf=False)
+        region = vm.select_region(vm.data_std, region="agulhas")["data"]
+        plotvm.plot(region, proj="plate_carree")
+        plotvm.plot_diff(region * 1.1, region, proj="plate_carree")
 
-        vm.run(outputdir=str(tmp_path))
-
-        plotvm.plot(
-            dataset_std=vm.data_std,
-            var=test_var,
-            catalog="ci",
-            model="ERA5",
-            exp="era5-hpz3",
-            startdate=vm.startdate,
-            enddate=vm.enddate,
-            tgt_grid_name=None,
-            proj="plate_carree",
-        )
-
-        pdf_files = glob.glob(os.path.join(outdir, "pdf", "*.pdf"))
-        png_files = glob.glob(os.path.join(outdir, "png", "*.png"))
-
-        assert len(pdf_files) > 0, "PDF plot was not saved."
-        assert len(png_files) > 0, "PNG plot was not saved."
-
-    def test_plot_with_limits(
-        self,
-        variability_map_instance,
-        plot_variability_map_instance,
-        test_var,
-        tmp_path,
-    ):
-        """Test the variability map plot with fixed limits."""
-        vm = variability_map_instance
-        plotvm = plot_variability_map_instance
-        outdir = str(tmp_path)
-
-        vm.run(outputdir=str(tmp_path))
-
-        plotvm.plot(
-            dataset_std=vm.data_std,
-            var=test_var,
-            catalog="ci",
-            model="ERA5",
-            exp="era5-hpz3",
-            startdate=vm.startdate,
-            enddate=vm.enddate,
-            vmin=0.0,
-            vmax=10.0,
-            tgt_grid_name=None,
-            proj="plate_carree",
-        )
-
-        pdf_files = glob.glob(os.path.join(outdir, "pdf", "*.pdf"))
-        png_files = glob.glob(os.path.join(outdir, "png", "*.png"))
-
-        assert len(pdf_files) > 0, "PDF plot was not saved."
-        assert len(png_files) > 0, "PNG plot was not saved."
-
-    def test_plot_diff(
-        self,
-        variability_map_instance,
-        plot_variability_map_instance,
-        test_var,
-        tmp_path,
-    ):
-        """Test the variability map difference plot."""
-        vm = variability_map_instance
-        plotvm = plot_variability_map_instance
-        outdir = str(tmp_path)
-
-        vm.run(outputdir=str(tmp_path))
-
-        plotvm.plot_diff(
-            dataset_std=vm.data_std,
-            dataset_std_ref=vm.data_std,
-            var=test_var,
-            catalog="ci",
-            model="ERA5",
-            exp="era5-hpz3",
-            catalog_ref="ci",
-            model_ref="ERA5",
-            exp_ref="era5-hpz3",
-            startdate=vm.startdate,
-            enddate=vm.enddate,
-            startdate_ref=vm.startdate,
-            enddate_ref=vm.enddate,
-            realization="r3",
-            tgt_grid_name=None,
-            proj="plate_carree",
-        )
-
-        pdf_files = glob.glob(os.path.join(outdir, "pdf", "*.pdf"))
-        png_files = glob.glob(os.path.join(outdir, "png", "*.png"))
-
-        assert all(".r3." in os.path.basename(path) for path in pdf_files + png_files)
-        assert len(pdf_files) > 0, "PDF diff plot was not saved."
-        assert len(png_files) > 0, "PNG diff plot was not saved."
+        prefix, suffix = "variability_map.variability_map", "2t.agulhas.png"
+        assert sorted(self.png_names(tmp_path)) == [
+            f"{prefix}.ci.ERA5.era5-hpz3.r1.{suffix}",
+            f"{prefix}_difference.ci.ERA5.era5-hpz3.r1.ci.ERA5.era5-hpz3.{suffix}",
+        ]

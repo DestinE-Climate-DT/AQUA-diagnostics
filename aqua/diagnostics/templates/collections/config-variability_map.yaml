@@ -11,7 +11,7 @@ datasets:
     startdate: '1990-01-01'
     enddate: '2014-12-31'
 
-# Optional, only the first one is used. It must have the same frequency as the dataset.
+# Optional, only the first one is used. It must have the same frequency and, after 'regrid', the same grid as the dataset.
 references:
   - catalog: 'obs'
     model: 'ESA-CCI-L4'
@@ -45,13 +45,9 @@ diagnostics:
         vmin: null             # null for auto
         vmax: null
         cmap: 'RdBu_r'
-        tgt_grid_name: null    # common grid of the plots (e.g. 'r1440x721'), null if the data share the same grid
-        regrid_method: null    # e.g. 'ycon'
-      # Optional regional maps
+      # Optional regional maps, with the name of a region in config/definitions/regions.yaml
       # sub_region:
       #   name: agulhas
-      #   lon_limits: [5, 50]
-      #   lat_limits: [-50, -10]
       #   projection: 'plate_carree'
       #   projection_params: {}
       #   contour: false

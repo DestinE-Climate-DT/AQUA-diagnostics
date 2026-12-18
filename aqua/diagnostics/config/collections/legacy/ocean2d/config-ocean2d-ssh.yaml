@@ -44,14 +44,9 @@ diagnostics:
         vmin:
         vmax:
         cmap: 'RdBu_r'
-        # Dataset and reference are both on r100 already, no regridding for the plots
-        tgt_grid_name: null
-        regrid_method: null
       # sub region selection
       sub_region:
-        name: agulhas
-        lon_limits: [5, 50]
-        lat_limits: [-50, -10]
+        name: agulhas  # in config/definitions/regions.yaml
         projection: 'plate_carree'
         contour: false
         projection_params: {}

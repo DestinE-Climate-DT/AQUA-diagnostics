@@ -8,7 +8,6 @@ defined in a yaml configuration file for single model and reference dataset.
 import argparse
 import sys
 
-from aqua.core.util import time_to_string
 from aqua.diagnostics.base import DiagnosticCLI, template_parse_arguments
 from aqua.diagnostics.variability_map import PlotVariabilityMap, VariabilityMap
 
@@ -57,33 +56,32 @@ def main(argv=None):
         plot_params = tool_dict.get("plot_params", {})
         default_plot = plot_params.get("default", {})
         sub_region = plot_params.get("sub_region") or {}
-        common_args = {
-            "tgt_grid_name": default_plot.get("tgt_grid_name"),
-            "regrid_method": default_plot.get("regrid_method"),
-            "save_format": cli.save_format,
-            "dpi": cli.dpi,
-            "rebuild": cli.rebuild,
-        }
         map_args = {
-            **common_args,
             "proj": default_plot.get("projection", "robinson"),
             "proj_params": default_plot.get("projection_params", {}),
             "contour": default_plot.get("contour", False),
             "vmin": default_plot.get("vmin"),
             "vmax": default_plot.get("vmax"),
-            "plot_options": {"cmap": default_plot["cmap"]} if default_plot.get("cmap") else {},
+            "cmap": default_plot.get("cmap") or "RdBu_r",
         }
-        region_args = {
-            **map_args,
-            "proj": sub_region.get("projection", "plate_carree"),
-            "proj_params": sub_region.get("projection_params", {}),
-            "contour": sub_region.get("contour", False),
-            "region": sub_region.get("name"),
-            "lon_limits": sub_region.get("lon_limits"),
-            "lat_limits": sub_region.get("lat_limits"),
-        }
+        # Plot settings of each region, None is the global map
+        region_args = {None: map_args}
+        if sub_region.get("name"):
+            region_args[sub_region["name"]] = {
+                **map_args,
+                "proj": sub_region.get("projection", "plate_carree"),
+                "proj_params": sub_region.get("projection_params", {}),
+                "contour": sub_region.get("contour", False),
+            }
 
-        plot_class = PlotVariabilityMap(diagnostic_name=diagnostic_name, outputdir=cli.outputdir, loglevel=cli.loglevel)
+        plot_class = PlotVariabilityMap(
+            diagnostic_name=diagnostic_name,
+            outputdir=cli.outputdir,
+            rebuild=cli.rebuild,
+            save_format=cli.save_format,
+            dpi=cli.dpi,
+            loglevel=cli.loglevel,
+        )
 
         for var in tool_dict.get("variables") or []:
             cli.logger.info("VariabilityMap diagnostic for %s", var)
@@ -100,33 +98,24 @@ def main(argv=None):
                 except Exception as e:
                     cli.log_failure(e, "reference of variable %s", var)
 
-            for std_map in filter(None, (model_map, ref_map)):
-                info = _plot_info(std_map, var)
-                try:
-                    plot_class.plot(dataset_std=std_map.data_std, **info, **map_args)
-                except Exception as e:
-                    cli.log_failure(e, "map of %s for %s", var, std_map.model)
-                if region_args["region"] is not None:
+            for region, plot_args in region_args.items():
+                for std_map in filter(None, (model_map, ref_map)):
                     try:
-                        plot_class.plot(dataset_std=std_map.data_std, **info, **region_args)
+                        plot_class.plot(_select(std_map, region), **plot_args)
                     except Exception as e:
-                        cli.log_failure(e, "%s map of %s for %s", region_args["region"], var, std_map.model)
+                        cli.log_failure(e, "%s map of %s for %s", region or "global", var, std_map.model)
 
-            if ref_map is not None:
-                ref_info = _plot_info(ref_map, var)
-                try:
-                    plot_class.plot_diff(
-                        dataset_std=model_map.data_std,
-                        dataset_std_ref=ref_map.data_std,
-                        **_plot_info(model_map, var),
-                        **{f"{key}_ref": ref_info[key] for key in ("catalog", "model", "exp", "startdate", "enddate")},
-                        **common_args,
-                        proj=map_args["proj"],
-                        proj_params=map_args["proj_params"],
-                        contour=True,
-                    )
-                except Exception as e:
-                    cli.log_failure(e, "difference map of %s", var)
+                if ref_map is not None:
+                    try:
+                        plot_class.plot_diff(
+                            _select(model_map, region),
+                            _select(ref_map, region),
+                            proj=plot_args["proj"],
+                            proj_params=plot_args["proj_params"],
+                            contour=True,
+                        )
+                    except Exception as e:
+                        cli.log_failure(e, "%s difference map of %s", region or "global", var)
             cli.logger.info("VariabilityMap diagnostic for %s completed.", var)
     finally:
         cli.close_dask_cluster()
@@ -145,17 +134,11 @@ def _compute(cli, dataset_args, entry, var, diagnostic_name):
     return std_map
 
 
-def _plot_info(std_map, var):
-    """Dataset identifiers and the period actually retrieved, for titles and filenames."""
-    return {
-        "var": var,
-        "catalog": std_map.catalog,
-        "model": std_map.model,
-        "exp": std_map.exp,
-        "realization": std_map.realization,
-        "startdate": time_to_string(std_map.startdate),
-        "enddate": time_to_string(std_map.enddate),
-    }
+def _select(std_map, region):
+    """STD map of a region, from the global one already computed. The global map itself if region is None."""
+    if region is None:
+        return std_map.data_std
+    return std_map.select_region(std_map.data_std, region=region)["data"]
 
 
 if __name__ == "__main__":

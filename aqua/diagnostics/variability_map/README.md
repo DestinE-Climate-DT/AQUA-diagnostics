@@ -24,4 +24,4 @@ The CLI application reads a YAML configuration file, by default the template `aq
 2. Run the application via CLI or the notebooks available in `notebooks/diagnostics/variability_map` (`ssh_variability.ipynb`, `tos_variability.ipynb`).
 
 ## Note
-In order to compare the plots between the model and the reference, both are regridded to a common grid. This setting can be changed via the configuration file from above. 
+To compare the model with the reference, both must be on the same grid: set `regrid` in the `datasets` and `references` entries of the configuration file.

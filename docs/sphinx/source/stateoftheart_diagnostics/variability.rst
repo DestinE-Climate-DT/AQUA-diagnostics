@@ -26,12 +26,13 @@ There are two main classes in this diagnotic namely, **VariabilityMap** and **Pl
   At least 2 time steps are required, whatever the frequency of the data
   (e.g. 2 months of monthly data, or 2 days of daily data): with fewer, a ``NotEnoughDataError`` is raised.
 
-* **PlotVariabilityMap**: class to plot the variability map.
-  Once the standard deviation is performed, it can be passed to this class for plotting.
-  This class plots the standard deviation for the given model and the reference data.
-  It can also plot the difference between reference and the model standard deviation.
-  This class also provides a functionality to plot selected region and the difference plots of the region.
-  The user may as well choose the resoution on which they would like to plot the data.
+* **PlotVariabilityMap**: class to plot the variability map, based on ``PlotBase``.
+  ``plot()`` draws the standard deviation of a dataset and ``plot_diff()`` the model minus the reference, where the reference has data.
+  The dataset, region and period of the titles and filenames are read from the attributes of the maps.
+  For the difference, the dataset and the reference must be on the same grid: set ``regrid`` in both of them.
+
+Both classes work on a region when the maps are computed with ``region``, the name of a region in the centralized regions file
+(see :ref:`diagnostics-regions`), or selected from the global map with ``select_region()``.
 
 File Structure
 --------------
@@ -110,61 +111,15 @@ Example usage
     # Initialize the SSH plot class
     plot_class = PlotVariabilityMap()
 
-    # Plot SSH for model dataset
-    plot_dataset = {"catalog": "climatedt-phase1", "model": "IFS-NEMO", "exp": "historical-1990"}
-    plot_class.plot(
-        dataset_std=ssh_dataset.data_std,
-        **plot_dataset,
-        startdate=startdate,
-        enddate=enddate,
-    )
+    # Plot SSH for the model and the reference, and their difference
+    plot_class.plot(ssh_dataset.data_std)
+    plot_class.plot(ssh_dataset_ref.data_std)
+    plot_class.plot_diff(ssh_dataset.data_std, ssh_dataset_ref.data_std)
 
-    # Plot SSH for reference dataset
-    plot_dataset_ref = {"catalog": "obs", "model": "AVISO", "exp": "ssh-L4"}
-    plot_class.plot(
-        dataset_std=ssh_dataset_ref.data_std,
-        **plot_dataset_ref,
-        startdate=startdate,
-        enddate=enddate,
-    )
-
-    # Plot the diference of sub region for model dataset and reference dataset AVISO
-    time_intervals = {
-        "startdate": "1994-01-01",
-        "enddate": "1994-01-04",
-        "startdate_ref": "1994-01-01",
-        "enddate_ref": "1994-01-04",
-    }
-
-    region_selection = {
-        "region": "Agulhas",
-        "lon_limits": [5, 50],
-        "lat_limits": [-10, -50],
-        "proj": "plate_carree",
-        "proj_params": {},
-        "tgt_grid_name": "r3600x1800"
-    }
-
-    _dataset_ref = {
-        "catalog_ref": "obs",
-        "model_ref": "AVISO",
-        "exp_ref":"ssh-L4",
-    }
-
-    _dataset = {
-        "catalog": "climatedt-phase1",
-        "model": "IFS-NEMO",
-        "exp":"historical-1990",
-    }
-
-    plot_class.plot_diff(
-        dataset_std=ssh_dataset.data_std,
-        dataset_std_ref=ssh_dataset_ref.data_std,
-        **_dataset,
-        **_dataset_ref,
-        **region_selection,
-        **time_intervals
-    )
+    # Same plots on a region, selected from the global maps already computed
+    agulhas = ssh_dataset.select_region(ssh_dataset.data_std, region="agulhas")["data"]
+    agulhas_ref = ssh_dataset_ref.select_region(ssh_dataset_ref.data_std, region="agulhas")["data"]
+    plot_class.plot_diff(agulhas, agulhas_ref, proj="plate_carree")
 
 .. note::
 
@@ -218,8 +173,8 @@ Here we describe only the specific settings for the **VariabilityMap** diagnosti
 * ``plot_params``: defines colorbar palette and limits and projection parameters.
   The default parameters are used if not specified.
   Refer to ``aqua/core/util/projections.py`` in AQUA-core for available projections.
-  Note that the plots can be stored on the original resolution or the data can be regridded to another resolution for a quick plot.
-  The maps are regridded for the plots only if ``tgt_grid_name`` is set (e.g. ``'r360x180'`` with ``regrid_method: 'ycon'``), needed for the difference when the data and the reference are on different grids. More options for regridding are documented on the topic of `Regridding in AQUA <https://aqua.readthedocs.io/en/latest/regrid.html>_`
+  The ``sub_region`` block adds the plots of a region, given by its ``name`` in the centralized regions file (see :ref:`diagnostics-regions`).
+  The maps are plotted on the grid of the data, set with ``regrid`` in the ``datasets`` and ``references`` entries.
 
 .. code-block:: yaml
 
@@ -230,31 +185,21 @@ Here we describe only the specific settings for the **VariabilityMap** diagnosti
            vmin:
            vmax:
            cmap: 'RdBu_r'
-           tgt_grid_name: 'r360x180'
-           regrid_method: 'ycon'
        # sub region selection
-       sub_region :
-           name: Agulhas
-           lon_limits: [5, 50]
-           lat_limits: [-50, -10]
+       sub_region:
+           name: agulhas
            projection: 'plate_carree'
            projection_params: {}
-
-.. note::
-
-    In the regional maps of ICON, the latitudes north of 70°N and south of 62°S are masked, since AVISO has no data under the sea ice.
-    From Python this is set with the ``mask_*`` and ``*_boundary_latitude`` arguments of ``PlotVariabilityMap``, it is not a setting of the configuration file.
 
 Output
 ------
 
-The CLI produces three types of plots, the last two only if they are configured:
+The CLI produces the following plots, the differences only with a reference and the regional ones only with a ``sub_region``:
 
 * Global variability map plots for the given model and the reference.
-* Regional variability map plots for the given model and the reference (``sub_region`` block).
-* Global difference plot (model minus reference), with a reference.
-
-A regional difference plot is available from Python, giving a region to ``PlotVariabilityMap.plot_diff``.
+* Global difference plot (model minus reference)
+* Regional variability map plots for the given model and the reference.
+* Regional difference plot (model minus reference)
 
 If the reference fails, the maps of the model are still produced.
 Plots are saved in PNG, PDF and SVG format by default.

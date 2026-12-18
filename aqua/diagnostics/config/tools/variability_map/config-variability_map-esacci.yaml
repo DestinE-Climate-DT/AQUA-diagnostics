@@ -4,7 +4,7 @@ datasets:
     model: 'IFS-FESOM'
     exp: 'historical-1990'
     source: 'lra-r100-monthly'
-    regrid: null
+    regrid: null  # already on r100, as the reference
     startdate: '1994-01-01'
     enddate: '1994-12-31'
     reader_kwargs: null # it can be a dictionary with reader kwargs (e.g. fix, realization)
@@ -43,13 +43,9 @@ diagnostics:
         vmin:
         vmax:
         cmap: 'RdBu_r'
-        tgt_grid_name: "r1440x721"
-        regrid_method: 'ycon'
       # sub region selection
       sub_region:
-        name: agulhas
-        lon_limits: [5, 50]
-        lat_limits: [-50, -10]
+        name: agulhas  # in config/definitions/regions.yaml
         projection: 'plate_carree'
         contour: false
         projection_params: {}

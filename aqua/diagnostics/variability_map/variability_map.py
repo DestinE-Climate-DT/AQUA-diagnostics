@@ -43,7 +43,7 @@ class VariabilityMap(Diagnostic):
             source (str): the source.
             startdate (str): Start date. If None, all available data is used.
             enddate  (str): End date. If None, all available data is used.
-            region (str): Region name from the regions file, used as metadata and in the filename. Default is 'None'.
+            region (str): Region to select, by its name in the regions file. Default is None, for the global map.
             regrid (str): Regrid option for the data. NOTE: the regridding will be applied before computing the STD.
             var (str): Variable name from data. Default is 'None'.
             long_name (str): If not given extracted from the data.
@@ -66,7 +66,8 @@ class VariabilityMap(Diagnostic):
         )
         self.logger = log_configure(log_level=loglevel, log_name="VariabilityMap")
         self.diagnostic_name = diagnostic_name
-        self.region, self.lon_limits, self.lat_limits = self._set_region(region=region)
+        self.region = region
+        self.region_longname = None
 
         self.var = var
         self.long_name = long_name
@@ -79,13 +80,16 @@ class VariabilityMap(Diagnostic):
 
     def retrieve(self):
         """
-        Retrieve the data for the given variable as a DataArray, with units and names set.
+        Retrieve the data for the given variable as a DataArray, with units and names set, on the region if given.
 
         Raises:
             NotEnoughDataError: If fewer than MINIMUM_TIMESTEPS_REQUIRED time steps are available.
         """
         super().retrieve(var=self.var, reader_kwargs=self.reader_kwargs)
         self.data = self.data[self.var]
+        # The dates are on the Dataset only, and the realization is not set by the Reader
+        self._set_date_attrs()
+        self.data.attrs["AQUA_realization"] = self.realization
         if self.data.sizes["time"] < self.MINIMUM_TIMESTEPS_REQUIRED:
             raise NotEnoughDataError(
                 f"Not enough data for {self.model} {self.exp} {self.source}: at least "
@@ -102,7 +106,8 @@ class VariabilityMap(Diagnostic):
         self.data.attrs["short_name"] = self.short_name or self.var
         self.data.name = self.data.attrs["short_name"]
         if self.region is not None:
-            self.data.attrs["AQUA_region"] = self.region
+            selection = self.select_region(self.data, region=self.region)
+            self.data, self.region_longname = selection["data"], selection["region"]
 
     def run(self, outputdir: str = "./", rebuild: bool = True, save_netcdf: bool = True):
         """
@@ -134,7 +139,7 @@ class VariabilityMap(Diagnostic):
         extra_keys = {
             "var": self.data_std.name,
             # A region key even in the global case, to have a stable filename
-            "region": self.region.replace(" ", "").lower() if self.region is not None else "global",
+            "region": self.region_longname.replace(" ", "").lower() if self.region_longname is not None else "global",
         }
         self.logger.info("Saving the variability map to netcdf in %s", outputdir)
         super().save_netcdf(

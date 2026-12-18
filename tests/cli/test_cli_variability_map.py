@@ -24,9 +24,6 @@ class TestMain:
     @pytest.fixture
     def mocks(self, mocker):
         mock_diag_cls = mocker.patch(f"{CLI_MODULE}.VariabilityMap")
-        mock_diag_cls.return_value.startdate = "1990-01-01"
-        mock_diag_cls.return_value.enddate = "1990-12-31"
-        mock_diag_cls.return_value.realization = "r3"
         return mock_diag_cls, mocker.patch(f"{CLI_MODULE}.PlotVariabilityMap")
 
     def test_disabled_skips_processing(self, build_config, mock_cluster, mocks):
@@ -45,9 +42,17 @@ class TestMain:
         assert mock_diag_cls.call_args.kwargs["diagnostic_name"] == "ocean2d"
         assert mock_plot_cls.return_value.plot.call_count == 2
         mock_plot_cls.return_value.plot_diff.assert_called_once()
-        # The figures are named after the realization, as the netcdf
-        assert mock_plot_cls.return_value.plot.call_args.kwargs["realization"] == "r3"
-        assert mock_plot_cls.return_value.plot_diff.call_args.kwargs["realization"] == "r3"
+
+    def test_sub_region_is_selected_by_name(self, build_config, mock_cluster, mocks):
+        """The maps and the difference are plotted on the globe, then on the region of the regions file."""
+        mock_diag_cls, mock_plot_cls = mocks
+        config = {**BASE_VM, "plot_params": {"sub_region": {"name": "agulhas"}}}
+        main(["--config", build_config({"variabilitymap": config})])
+        # The region is taken from the maps already computed
+        assert mock_diag_cls.call_count == 2
+        assert {call.kwargs["region"] for call in mock_diag_cls.return_value.select_region.call_args_list} == {"agulhas"}
+        assert mock_plot_cls.return_value.plot.call_count == 4
+        assert mock_plot_cls.return_value.plot_diff.call_count == 2
 
     def test_failure_skips_the_variable(self, build_config, mock_cluster, mocks):
         mock_diag_cls, mock_plot_cls = mocks
