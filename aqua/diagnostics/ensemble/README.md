@@ -1,8 +1,5 @@
 # Ensemble statistics
 
-Author:
-- Maqsood Mubarak Rajput (AWI,maqsoodmubarak.rajput@awi.de)
-
 ## Description
 
 The ensemble module computes mean and standard deviation of climate model data.
