@@ -17,7 +17,7 @@ The ensemble module computes mean and standard deviation of climate model data.
   - [Seasonal climatologies](#seasonal-climatologies)
   - [Products of the ensemble analysis](#products-of-the-ensemble-analysis)
   - [Examples](#examples)
-  - [Contributing](#contributing)
+  - [Authors and contributors](#authors-and-contributors)
 
 ## Installation Instructions
 
@@ -68,7 +68,8 @@ Please note that notebooks may load data from the DKRZ cluster, so they may not 
 - [Example of how to use the ensemble of sea ice maps](https://github.com/DestinE-Climate-DT/AQUA-diagnostics/blob/main/notebooks/diagnostics/ensemble/ensemble_seaice.ipynb)
 
 
-## Contributing
+## Authors and contributors
 
-Contributions are welcome, please open an issue or a pull request.
-If you have any doubt or suggestion, please contact the AQUA team or Maqsood Mubarak Rajput (maqsoodmubarak.rajput@awi.de)
+This diagnostic is authored and maintained by Maqsood Mubarak Rajput ([@maqsoodrajput](https://github.com/maqsoodrajput), [maqsoodmubarak.rajput@awi.de](mailto:maqsoodmubarak.rajput@awi.de)).
+Contributions are welcome — please open an issue or a pull request.
+For questions or suggestions, contact the AQUA team or the maintainers.

@@ -23,6 +23,13 @@ This section documents the Ensemble diagnostics available in AQUA-diagnostics.
    ensemble_zonal
    ensemble_seaice
 
+Authors and contributors
+------------------------
+
+This diagnostic is authored and maintained by Maqsood Mubarak Rajput (`@maqsoodrajput <https://github.com/maqsoodrajput>`_, `maqsoodmubarak.rajput@awi.de <mailto:maqsoodmubarak.rajput@awi.de>`_).
+Contributions are welcome — please open an issue or a pull request.
+For questions or suggestions, contact the AQUA team or the maintainers.
+
 Detailed API
 ------------
 
