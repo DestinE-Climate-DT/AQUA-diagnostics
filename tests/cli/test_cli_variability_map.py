@@ -54,6 +54,20 @@ class TestMain:
         assert mock_plot_cls.return_value.plot.call_count == 4
         assert mock_plot_cls.return_value.plot_diff.call_count == 2
 
+    def test_plot_settings_of_each_variable(self, build_config, mock_cluster, mocks):
+        """plot_params.<var> updates the default settings, and the difference follows the contour setting."""
+        _, mock_plot_cls = mocks
+        plot_params = {"default": {"vmax": 1, "cmap": "viridis", "contour": True}, "tos": {"vmax": 5, "contour": False}}
+        config = {**BASE_VM, "variables": ["zos", "tos"], "plot_params": plot_params}
+        main(["--config", build_config({"variabilitymap": config})])
+
+        # Model and reference of zos, then of tos
+        maps = [call.kwargs for call in mock_plot_cls.return_value.plot.call_args_list]
+        assert [(m["vmax"], m["contour"]) for m in maps] == [(1, True)] * 2 + [(5, False)] * 2
+        assert {m["cmap"] for m in maps} == {"viridis"}
+        differences = mock_plot_cls.return_value.plot_diff.call_args_list
+        assert [call.kwargs["contour"] for call in differences] == [True, False]
+
     def test_failure_skips_the_variable(self, build_config, mock_cluster, mocks):
         mock_diag_cls, mock_plot_cls = mocks
         mock_diag_cls.return_value.run.side_effect = NoDataError("missing")

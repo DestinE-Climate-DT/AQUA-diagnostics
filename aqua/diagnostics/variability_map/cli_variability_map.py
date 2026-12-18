@@ -52,26 +52,7 @@ def main(argv=None):
         references = cli.config_dict.get("references") or []
         reference = references[0] if references else None
 
-        plot_params = tool_dict.get("plot_params", {})
-        default_plot = plot_params.get("default", {})
-        sub_region = plot_params.get("sub_region") or {}
-        map_args = {
-            "proj": default_plot.get("projection", "robinson"),
-            "proj_params": default_plot.get("projection_params", {}),
-            "contour": default_plot.get("contour", False),
-            "vmin": default_plot.get("vmin"),
-            "vmax": default_plot.get("vmax"),
-            "cmap": default_plot.get("cmap") or "RdBu_r",
-        }
-        # Plot settings of each region, None is the global map
-        region_args = {None: map_args}
-        if sub_region.get("name"):
-            region_args[sub_region["name"]] = {
-                **map_args,
-                "proj": sub_region.get("projection", "plate_carree"),
-                "proj_params": sub_region.get("projection_params", {}),
-                "contour": sub_region.get("contour", False),
-            }
+        plot_params = tool_dict.get("plot_params") or {}
 
         plot_class = PlotVariabilityMap(
             diagnostic_name=diagnostic_name,
@@ -97,7 +78,7 @@ def main(argv=None):
                 except Exception as e:
                     cli.log_failure(e, "reference of variable %s", var)
 
-            for region, plot_args in region_args.items():
+            for region, plot_args in _region_plot_args(plot_params, var).items():
                 for std_map in filter(None, (model_map, ref_map)):
                     try:
                         plot_class.plot(_select(std_map, region), **plot_args)
@@ -111,13 +92,36 @@ def main(argv=None):
                             _select(ref_map, region),
                             proj=plot_args["proj"],
                             proj_params=plot_args["proj_params"],
-                            contour=True,
+                            contour=plot_args["contour"],
                         )
                     except Exception as e:
                         cli.log_failure(e, "%s difference map of %s", region or "global", var)
             cli.logger.info("VariabilityMap diagnostic for %s completed.", var)
     finally:
         cli.close_dask_cluster()
+
+
+def _region_plot_args(plot_params, var):
+    """Plot settings of a variable for each region, None being the global map: the default ones updated by its own."""
+    var_params = {**(plot_params.get("default") or {}), **(plot_params.get(var) or {})}
+    map_args = {
+        "proj": var_params.get("projection", "robinson"),
+        "proj_params": var_params.get("projection_params", {}),
+        "contour": var_params.get("contour", False),
+        "vmin": var_params.get("vmin"),
+        "vmax": var_params.get("vmax"),
+        "cmap": var_params.get("cmap") or "RdBu_r",
+    }
+    region_args = {None: map_args}
+    sub_region = plot_params.get("sub_region") or {}
+    if sub_region.get("name"):
+        region_args[sub_region["name"]] = {
+            **map_args,
+            "proj": sub_region.get("projection", "plate_carree"),
+            "proj_params": sub_region.get("projection_params", {}),
+            "contour": sub_region.get("contour", False),
+        }
+    return region_args
 
 
 def _compute(cli, dataset_args, entry, var, diagnostic_name):

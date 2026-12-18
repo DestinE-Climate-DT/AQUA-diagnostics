@@ -20,134 +20,67 @@ pytestmark = [
 ]
 
 
-@pytest.fixture
-def variability_map_instance():
-    """Create a fresh VariabilityMap instance for each test."""
-    vm = VariabilityMap(
-        catalog="ci",
-        model="ERA5",
-        exp="era5-hpz3",
-        source="monthly",
-        regrid="r100",
-        var="2t",
-    )
+DATASET = {"catalog": "ci", "model": "ERA5", "exp": "era5-hpz3", "source": "monthly", "var": "2t"}
+
+
+@pytest.fixture(scope="module")
+def netcdf_dir(tmp_path_factory):
+    return tmp_path_factory.mktemp("variability_map")
+
+
+@pytest.fixture(scope="module")
+def computed_map(netcdf_dir):
+    """A VariabilityMap computed and saved once for the whole module: the tests must not modify it."""
+    vm = VariabilityMap(**DATASET, regrid="r100")
+    vm.run(outputdir=str(netcdf_dir))
     return vm
 
 
-@pytest.fixture
-def test_var():
-    return "2t"
-
-
 class TestVariabilityMap:
-    def test_variability_map(self, variability_map_instance, tmp_path):
-        """Test the variability map calculation."""
-        vm = variability_map_instance
-        outdir = str(tmp_path)
+    def test_variability_map(self, computed_map, netcdf_dir):
+        """Test the variability map and its NetCDF."""
+        data_std = computed_map.data_std
+        assert isinstance(data_std, xr.DataArray)
+        assert data_std.name == "2t"
+        assert set(data_std.dims) == {"lat", "lon"}
+        assert float(data_std.min()) >= 0.0
+        assert len(glob.glob(os.path.join(str(netcdf_dir), "netcdf", "*.global.nc"))) == 1
 
-        vm.run(outputdir=str(tmp_path))
-
-        assert isinstance(vm.data_std, xr.DataArray)
-        assert vm.data_std.name == "2t"
-
-        assert "time" not in vm.data_std.dims
-        assert "lat" in vm.data_std.dims
-        assert "lon" in vm.data_std.dims
-
-        # Standard deviation must be non-negative.
-        # NaN values are allowed.
-        valid = vm.data_std.dropna(dim="lat", how="all")
-        valid = valid.dropna(dim="lon", how="all")
-
-        assert float(valid.min()) >= 0.0
-
-        # Check that the NetCDF was generated
-        nc_files = glob.glob(os.path.join(outdir, "netcdf", "*.nc"))
-        assert len(nc_files) > 0, "NetCDF file was not saved."
-
-    def test_variability_map_values(self, variability_map_instance, tmp_path):
+    def test_variability_map_values(self, computed_map):
         """Test that the calculated standard deviation is correct."""
-        vm = variability_map_instance
+        vm = VariabilityMap(**DATASET, regrid="r100")
+        vm.retrieve()
+        assert isinstance(vm.data, xr.DataArray)
+        assert vm.data.name == "2t"
+        xr.testing.assert_allclose(computed_map.data_std, vm.data.std(dim="time", skipna=True).compute())
 
-        expected_vm = VariabilityMap(
-            catalog="ci",
-            model="ERA5",
-            exp="era5-hpz3",
-            source="monthly",
-            regrid="r100",
-            var="2t",
-        )
+    def test_variability_map_metadata(self, computed_map):
+        """The map carries what the plots read: names, units, period and realization."""
+        attrs = computed_map.data_std.attrs
+        assert attrs["short_name"] == "2t"
+        assert "long_name" in attrs
+        assert "units" in attrs
+        assert attrs["AQUA_startdate"] == time_to_string(computed_map.startdate)
+        assert attrs["AQUA_enddate"] == time_to_string(computed_map.enddate)
+        assert attrs["AQUA_realization"] == computed_map.realization
 
-        expected_vm.retrieve()
-
-        expected = expected_vm.data.std(
-            dim="time",
-            skipna=True,
-        ).compute()
-
-        vm.run(outputdir=str(tmp_path))
-
-        xr.testing.assert_allclose(
-            vm.data_std,
-            expected,
-        )
-
-    def test_variability_map_metadata(self, variability_map_instance, tmp_path):
-        """Test metadata of the variability map."""
-        vm = variability_map_instance
-
-        vm.run(outputdir=str(tmp_path))
-
-        assert vm.data_std.attrs.get("short_name") == "2t"
-        assert "long_name" in vm.data_std.attrs
-        assert "units" in vm.data_std.attrs
-
-    def test_not_enough_timesteps(self, variability_map_instance):
+    def test_not_enough_timesteps(self, computed_map):
         """A single time step is not enough to compute a STD."""
-        variability_map_instance.retrieve()
-        first_day = pd.Timestamp(variability_map_instance.data.time.values[0]).strftime("%Y-%m-%d")
-        vm = VariabilityMap(
-            catalog="ci", model="ERA5", exp="era5-hpz3", source="monthly", var="2t", startdate=first_day, enddate=first_day
-        )
+        first_day = pd.Timestamp(computed_map.startdate).strftime("%Y-%m-%d")
+        vm = VariabilityMap(**DATASET, startdate=first_day, enddate=first_day)
         with pytest.raises(NotEnoughDataError):
             vm.run(save_netcdf=False)
 
     def test_units_conversion(self):
         """Units given to the class are applied at retrieve."""
-        vm = VariabilityMap(catalog="ci", model="ERA5", exp="era5-hpz3", source="monthly", var="2t", units="degC")
+        vm = VariabilityMap(**DATASET, units="degC")
         vm.retrieve()
         assert vm.data.attrs["units"] == "degC"
         assert float(vm.data.max()) < 100
 
-    def test_variables(self, test_var):
-        """Test variable selection during retrieval."""
-        vm = VariabilityMap(
-            catalog="ci",
-            model="ERA5",
-            exp="era5-hpz3",
-            source="monthly",
-            var=test_var,
-        )
-
-        vm.retrieve()
-
-        assert isinstance(vm.data, xr.DataArray)
-        assert vm.data.name == test_var
-
-    def test_dataset_info(self, variability_map_instance):
-        """The map carries what the plots read: period and realization."""
-        vm = variability_map_instance
-        vm.run(save_netcdf=False)
-
-        assert vm.data_std.attrs["AQUA_startdate"] == time_to_string(vm.startdate)
-        assert vm.data_std.attrs["AQUA_enddate"] == time_to_string(vm.enddate)
-        assert vm.data_std.attrs["AQUA_realization"] == vm.realization
-
     def test_region(self, tmp_path):
         """The data are selected on the region, which is also in the filename."""
-        vm = VariabilityMap(
-            catalog="ci", model="ERA5", exp="era5-hpz3", source="monthly", regrid="r100", var="2t", region="agulhas"
-        )
+        vm = VariabilityMap(**DATASET, regrid="r100", region="agulhas")
         vm.run(outputdir=str(tmp_path))
 
         assert vm.data_std.attrs["AQUA_region"] == "Agulhas"
@@ -223,11 +156,9 @@ class TestPlotVariabilityMap:
         with pytest.raises(ValueError):
             plotvm.plot_diff(self.std_map(), self.std_map(model="AVISO", nlat=20))
 
-    def test_plot_computed_maps(self, variability_map_instance, plotvm, tmp_path):
+    def test_plot_computed_maps(self, computed_map, plotvm, tmp_path):
         """From the computation to the figures, on a region selected from the global map."""
-        vm = variability_map_instance
-        vm.run(save_netcdf=False)
-        region = vm.select_region(vm.data_std, region="agulhas")["data"]
+        region = computed_map.select_region(computed_map.data_std, region="agulhas")["data"]
         plotvm.plot(region, proj="plate_carree")
         plotvm.plot_diff(region * 1.1, region, proj="plate_carree")
 

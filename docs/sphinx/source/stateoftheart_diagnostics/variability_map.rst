@@ -174,6 +174,7 @@ Here we describe only the specific settings for the **VariabilityMap** diagnosti
        variables: ['zos']
 
 * ``plot_params``: defines colorbar palette and limits and projection parameters.
+  The settings of a variable can be changed with a block named after it (e.g. ``tos``), the others are taken from ``default``.
   The default parameters are used if not specified.
   Refer to ``aqua/core/util/projections.py`` in AQUA-core for available projections.
   The ``sub_region`` block adds the plots of a region, given by its ``name`` in the centralized regions file (see :ref:`diagnostics-regions`).
