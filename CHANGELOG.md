@@ -9,6 +9,7 @@ Unreleased in the current development version (target v0.29.0):
 Main changes:
 
 Complete list:
+- Packaging: `aqua/__init__.py` is no longer shipped, it belongs to aqua-core alone and is shared with the other AQUA packages (#639); editable installs use `--config-settings editable_mode=compat` so that aqua-core is not hidden
 - Histogram: the CLI skips only the part that fails (#637)
 - OutputSaver: NetCDF files are always written from a Dataset, `save_netcdf` refuses a DataArray, which `Diagnostic.save_netcdf` converts (#613)
 - Biases: CLI optimization for try/except (#563)

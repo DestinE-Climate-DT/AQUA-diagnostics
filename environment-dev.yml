@@ -25,5 +25,6 @@ dependencies:
   - pip
   - pip:
     # replaces the aqua-core release from conda-forge with the local checkout
-    - -e ../AQUA[fdb]
-    - -e .[style,notebooks,tests,docs]
+    # editable_mode=compat: aqua-diagnostics has no aqua/__init__.py, the default editable install would hide aqua-core
+    - -e ../AQUA[fdb] --config-settings editable_mode=compat
+    - -e .[style,notebooks,tests,docs] --config-settings editable_mode=compat
