@@ -9,6 +9,7 @@ Unreleased in the current development version (target v0.29.0):
 Main changes:
 
 Complete list:
+- Histogram: `load` method and `plot_only` to plot from saved netCDF; `save_netcdf: false` now respected (#642)
 - The CLI skips only the part that fails, for Histogram (#637) and LatLonProfiles (#640)
 - Teleconnections: simplification of the cli to avoid code redundancy; a failing teleconnection no longer stops the others (#181)
 - Histogram: the CLI skips only the part that fails (#637)
