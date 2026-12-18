@@ -31,6 +31,7 @@ Currently implemented diagnostics are:
    teleconnections
    lat_lon_profiles
    histogram
+   variability_map
 
 .. _diagnostics-configuration-files:
 
@@ -314,6 +315,8 @@ Here you can find the minimum requirements for each diagnostic.
      - 12 months (1 year)
    * - Histogram
      - 12 months (1 year)
+   * - VariabilityMap
+     - 2 time steps, at any frequency
    * - Ocean Stratification
      - 12 months (1 year)
    * - Trends
