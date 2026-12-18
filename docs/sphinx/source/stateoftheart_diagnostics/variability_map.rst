@@ -1,5 +1,8 @@
+.. _variability_map:
+
 Variability Map
 ===============
+
 Description
 -----------
 
