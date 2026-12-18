@@ -118,3 +118,10 @@ Check the logs of each collection: a warning does not make the analysis fail, an
 
 Reference data is read from the output of the realizations too, from the first folder that contains it.
 If it is not available, only the ensemble products are plotted.
+
+Authors and contributors
+------------------------
+
+This diagnostic is authored and maintained by Maqsood Mubarak Rajput (`@maqsoodrajput <https://github.com/maqsoodrajput>`_, `maqsoodmubarak.rajput@awi.de <mailto:maqsoodmubarak.rajput@awi.de>`_).
+Contributions are welcome — please open an issue or a pull request.
+For questions or suggestions, contact the AQUA team or the maintainers.
