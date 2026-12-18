@@ -149,31 +149,65 @@ def main(argv=None):
         all_vars = [(v, False) for v in variables] + [(f, True) for f in formulae]
 
         for var, is_formula in all_vars:
-            var_config, regions = load_var_config(cli.config_dict, var, diagnostic="histogram")
+            # A wrong configuration of one variable skips only that variable
+            try:
+                var_config, regions = load_var_config(cli.config_dict, var, diagnostic="histogram")
+            except Exception as e:
+                cli.log_failure(e, "%s %s", "formula" if is_formula else "variable", var)
+                continue
             var_name = var_config.get("name")
             var_config["is_formula"] = is_formula
 
             cli.logger.info("Running Histogram diagnostic for %s: %s", "formula" if is_formula else "variable", var_name)
 
             for region in regions:
-                cli.logger.info("Region: %s", region if region else "global")
+                region_name = region if region else "global"
+                cli.logger.info("Region: %s", region_name)
 
-                try:
-                    histograms = []
-                    for dataset in datasets:
-                        hist = process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_reference=False)
-                        histograms.append(hist)
+                # netCDF are saved inside Histogram.run; a failing dataset is skipped and the others are plotted
+                histograms = []
+                for dataset in datasets:
+                    try:
+                        histograms.append(
+                            process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_reference=False)
+                        )
+                    except Exception as e:
+                        cli.log_failure(
+                            e,
+                            "dataset %s/%s/%s for %s in region %s",
+                            dataset["model"],
+                            dataset["exp"],
+                            dataset["source"],
+                            var_name,
+                            region_name,
+                        )
+                if not histograms:
+                    continue  # no histogram to plot
 
-                    histogram_ref = None
-                    if references:
+                # A failing reference is left out of the plot
+                histogram_ref = None
+                if references:
+                    reference = references[0]
+                    try:
                         histogram_ref = process_dataset(
-                            cli, references[0], var_name, var_config, diag_config, region, is_reference=True
+                            cli, reference, var_name, var_config, diag_config, region, is_reference=True
+                        )
+                    except Exception as e:
+                        cli.log_failure(
+                            e,
+                            "reference %s/%s/%s for %s in region %s",
+                            reference["model"],
+                            reference["exp"],
+                            reference["source"],
+                            var_name,
+                            region_name,
                         )
 
+                # Plots: the netCDF are already saved, so a failure here only skips the figures
+                try:
                     create_and_save_plots(cli, histograms, histogram_ref, diag_config)
-
                 except Exception as e:
-                    cli.logger.error("Error for variable %s in region %s: %s", var_name, region if region else "global", e)
+                    cli.log_failure(e, "histogram plots of %s in region %s", var_name, region_name)
 
     cli.close_dask_cluster()
 

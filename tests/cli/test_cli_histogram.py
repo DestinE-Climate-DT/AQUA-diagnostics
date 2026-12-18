@@ -119,3 +119,44 @@ class TestMainExecutionFlow:
         assert first_run.kwargs["var"] == "2t"
         assert first_run.kwargs["units"] == "K"
         assert first_run.kwargs["long_name"] == "Temperature"
+
+    def test_failing_dataset_is_skipped(self, build_config, mock_cluster, mock_hist):
+        """A failing dataset is skipped: the other dataset and the reference are still plotted."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        # first dataset, second dataset, reference
+        mock_hist_cls.return_value.run.side_effect = [RuntimeError("boom"), None, None]
+        config_file = build_config(
+            {"histogram": BASE_HIST},
+            datasets=[
+                {"catalog": "c1", "model": "M1", "exp": "e1", "source": "s1"},
+                {"catalog": "c2", "model": "M2", "exp": "e2", "source": "s2"},
+            ],
+        )
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        assert len(mock_plot_cls.call_args.kwargs["data"]) == 1
+        assert mock_plot_cls.call_args.kwargs["ref_data"] is not None
+
+    def test_failing_reference_is_left_out(self, build_config, mock_cluster, mock_hist):
+        """A failing reference is left out: the dataset is plotted without it."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        # dataset, reference
+        mock_hist_cls.return_value.run.side_effect = [None, RuntimeError("boom")]
+        config_file = build_config({"histogram": BASE_HIST})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        assert mock_plot_cls.call_args.kwargs["ref_data"] is None
+        mock_plot_cls.return_value.run.assert_called_once()
+
+    def test_all_datasets_failing_skip_the_plot(self, build_config, mock_cluster, mock_hist):
+        """When every dataset fails, the reference is not computed and nothing is plotted."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        mock_hist_cls.return_value.run.side_effect = RuntimeError("boom")
+        config_file = build_config({"histogram": BASE_HIST})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_hist_cls.return_value.run.assert_called_once()  # the dataset only, not the reference
+        mock_plot_cls.assert_not_called()

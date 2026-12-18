@@ -3,20 +3,21 @@
 Command-line interface for ensemble diagnostics.
 
 Runs the ensemble diagnostics for a single model, from the output of each realization.
-Each block of the ``diagnostics`` section enables one product:
+It reads the same collection configuration files as the diagnostics that produced that output,
+and each block of their ``diagnostics`` section enables one product:
 
 - ``timeseries``: EnsembleTimeseries
 - ``biases``: EnsembleMaps of the annual climatology and, with ``seasons: true``
-  in the params, of the seasonal climatology
+  in the params, of the seasonal climatology. With ``vertical: true`` (3D variables),
+  EnsembleZonal of the zonal mean of the annual climatology instead
 - ``seasonalcycles``: EnsembleProfiles of the seasonal cycles
 - ``lat_lon_profiles``: EnsembleProfiles of the longterm and seasonal latitude profiles
 - ``zonal``: EnsembleZonal of the zonal mean of the 3D annual climatologies
 - ``seaice_2d_bias``: EnsembleMaps of the monthly sea ice climatologies of each hemisphere
-Each diagnostic reads its own original YAML configuration file:
 
-Which diagnostics run is controlled by the ``run`` flag inside each config's
-``diagnostics.ensemble`` block, exactly as before.  Both configs are loaded
-every time; set ``run: false`` in either one to skip it.
+The graphical settings of the ensemble products (e.g. ``vmin_ensemble``, ``cmap_std_ensemble``,
+``plot_ensemble_members``) go in an ``ensemble_plot`` block of each diagnostic block, with the same
+``default`` and per-key layout as ``plot_params``. They override ``plot_params``, which still sets the bias plots.
 
 If no reference is configured, or the reference files cannot be found or
 loaded, the reference is skipped and only the ensemble products are plotted.
@@ -32,12 +33,11 @@ import os
 import sys
 from dataclasses import dataclass
 
-import numpy as np
 import xarray as xr
 
 from aqua.core.configurer import ConfigLocator
 from aqua.core.exceptions import NoDataError
-from aqua.core.util import get_arg, load_yaml
+from aqua.core.util import get_arg, load_yaml, to_list
 from aqua.diagnostics import (
     EnsembleMaps,
     EnsembleProfiles,
@@ -57,14 +57,25 @@ from aqua.diagnostics.base import (
 )
 from aqua.diagnostics.ensemble import extract_realizations_list, generate_realizations_path_single_model
 from aqua.diagnostics.ensemble.plot_ensemble_maps import SEASONS
+from aqua.diagnostics.ensemble.plot_ensemble_seaice import PlotEnsembleSeaIce
+from aqua.diagnostics.seaice.util import filter_region_list
 
-# Default config filenames (resolved by load_diagnostic_config from the
-# package's config/collections/legacy/atmosphere2d/ directory)
-DEFAULT_CONFIG = "config-atmosphere2d-berkeley-ensemble.yaml"
+# Default config filename: the configuration of the diagnostics whose outputs are read
+DEFAULT_CONFIG = "config-atmosphere2d-temperature.yaml"
 DEFAULT_DIAGNOSTIC_NAME = "atmosphere2d"
-SEASONAL_PRODUCT = "EnsembleSeasonalMaps"
-SEASONAL_CYCLE_PRODUCT = "EnsembleSeasonalCycles"
-SEAICE_PRODUCT = "EnsembleSeaIceMaps"
+# Product names of the outputs: the same as the diagnostics use for the same product
+TIMESERIES_PRODUCT = "timeseries"
+MAPS_PRODUCT = "bias"
+SEASONAL_PRODUCT = "seasonal_bias"
+SEASONAL_CYCLE_PRODUCT = "seasonalcycles"
+ZONAL_PRODUCT = "vertical_bias"
+SEAICE_PRODUCT = "bias"
+# The maps of the ensemble mean and standard deviation are climatologies: they are named as the climatologies of
+# the members, while the bias of the ensemble mean keeps the product of the bias of a member
+MAPS_CLIMATOLOGY = "annual_climatology"
+SEASONAL_CLIMATOLOGY = "seasonal_climatology"
+ZONAL_CLIMATOLOGY = "vertical_climatology"
+SEAICE_CLIMATOLOGY = "climatology"
 MIN_MEMBERS = 2  # A smaller ensemble has no spread
 
 # Filename keys of the periods of the latitude profiles
@@ -90,6 +101,58 @@ def parse_arguments(args):
     parser = template_parse_arguments(parser)
 
     return parser.parse_args(args)
+
+
+def ensemble_plot_params(diag_config, key):
+    """
+    Plot settings of one variable, method or region of a diagnostic block.
+
+    The ``ensemble_plot`` block, specific to the ensemble, overrides the ``plot_params`` of the diagnostic.
+    In both, the ``default`` settings are overridden by the ones of the key.
+
+    Args:
+        diag_config (dict): A block of the ``diagnostics`` section of the configuration.
+        key (str): Variable, method or region.
+
+    Returns:
+        dict: The merged settings.
+    """
+    params = {}
+    for block in ("plot_params", "ensemble_plot"):
+        settings = diag_config.get(block) or {}
+        params.update(settings.get("default") or {})
+        params.update(settings.get(key) or {})
+    return params
+
+
+def cell_area(filenames):
+    """
+    Grid cell areas saved with a climatology, to weight the bias statistics as the biases diagnostic does.
+    The Reader keeps only the variable, so the areas are read from the file itself.
+
+    Args:
+        filenames (list[str]): Climatology files (the first existing one is used).
+
+    Returns:
+        xarray.DataArray | None: The ``cell_area`` of the file, or None if there is none.
+    """
+    for filename in filenames or []:
+        if os.path.exists(filename):
+            with xr.open_dataset(filename) as data:
+                return data["cell_area"].load() if "cell_area" in data else None
+    return None
+
+
+def long_name(data, variable):
+    """Long name of a variable of a Dataset or of a DataArray, for the titles. Defaults to the variable name."""
+    if isinstance(data, xr.Dataset):
+        data = data[variable]
+    return data.attrs.get("long_name", variable)
+
+
+def with_global(regions):
+    """The regions of a block, after ``global``: the diagnostics always write the global output too."""
+    return list(dict.fromkeys(["global", *(regions or [])]))
 
 
 def _squeeze(data):
@@ -247,14 +310,20 @@ class EnsembleContext:
         """
         if region in (None, "global"):
             return region
-        regions = load_yaml(os.path.join(ConfigLocator().configdir, "definitions", "regions.yaml"))["regions"]
-        return regions[region].get("longname", region)
+        return self.regions[region].get("longname", region)
 
-    def ref_names(self, ref_args=None):
-        """Reference names for the plot classes."""
+    @property
+    def regions(self):
+        """Definitions of the regions file."""
+        if not hasattr(self, "_regions"):
+            self._regions = load_yaml(os.path.join(ConfigLocator().configdir, "definitions", "regions.yaml"))["regions"]
+        return self._regions
+
+    def ref_names(self, ref_args=None, with_catalog=True):
+        """Reference names for the plot classes. The bias maps of the diagnostics name it without its catalog."""
         ref_args = ref_args or self.ref_args or {}
         return {
-            "ref_catalog": ref_args.get("catalog_ref"),
+            "ref_catalog": ref_args.get("catalog_ref") if with_catalog else None,
             "ref_model": ref_args.get("model_ref"),
             "ref_exp": ref_args.get("exp_ref"),
         }
@@ -281,7 +350,8 @@ def run_seasonal_maps(ctx, diag_config, variable):
     ens_seasonal = EnsembleMaps(
         var=variable,
         dataset=dataset,
-        diagnostic_product=SEASONAL_PRODUCT,
+        diagnostic_name=diagnostic_name,
+        diagnostic_product=SEASONAL_CLIMATOLOGY,
         outputdir=cli.outputdir,
         loglevel=cli.loglevel,
         **ctx.names,
@@ -291,51 +361,73 @@ def run_seasonal_maps(ctx, diag_config, variable):
     dataset_ref = ctx.reference(*path_args, label="seasonal map")
 
     ens_plot = PlotEnsembleMaps(
+        diagnostic_name=diagnostic_name,
         diagnostic_product=SEASONAL_PRODUCT,
+        climatology_product=SEASONAL_CLIMATOLOGY,
         outputdir=cli.outputdir,
         loglevel=cli.loglevel,
         **ctx.names,
-        **(ctx.ref_names() if dataset_ref is not None else {}),
+        **(ctx.ref_names(with_catalog=False) if dataset_ref is not None else {}),
     )
 
-    all_plot_params = diag_config.get("plot_params", {})
-    param_dict = all_plot_params.get(variable) or {}
-    plot_params = {**all_plot_params.get("default", {}), **param_dict}
+    plot_params = ensemble_plot_params(diag_config, variable)
     common = {
         "var": variable,
         "save_format": ctx.save_format,
         "dpi": ctx.dpi,
         "proj": plot_params.get("projection", "robinson"),
         "proj_params": plot_params.get("projection_params", {}),
-        "cbar_label": param_dict.get("cbar_label"),
-        "cmap": param_dict.get("cmap"),
+        "cbar_label": plot_params.get("cbar_label"),
+        "cmap": plot_params.get("cmap"),
     }
 
     ens_plot.plot_seasonal(
         dataset=ens_seasonal.dataset_mean,
-        vmin=param_dict.get("vmin_ensemble"),
-        vmax=param_dict.get("vmax_ensemble"),
+        vmin=plot_params.get("vmin_ensemble"),
+        vmax=plot_params.get("vmax_ensemble"),
         data_name="ensemble_mean",
-        title=TitleBuilder(diagnostic="Seasonal ensemble mean", variable=variable, model=ctx.model).generate(),
+        title=TitleBuilder(
+            diagnostic="Seasonal ensemble mean",
+            variable=long_name(ens_seasonal.dataset_mean, variable),
+            model=ctx.model,
+            exp=ctx.exp,
+        ).generate(),
         **common,
     )
     ens_plot.plot_seasonal(
         dataset=ens_seasonal.dataset_std,
-        vmin=param_dict.get("vmin_std_ensemble"),
-        vmax=param_dict.get("vmax_std_ensemble"),
+        vmin=plot_params.get("vmin_std_ensemble"),
+        vmax=plot_params.get("vmax_std_ensemble"),
         data_name="ensemble_std",
-        title=TitleBuilder(diagnostic="Seasonal ensemble STD", variable=variable, model=ctx.model).generate(),
+        title=TitleBuilder(
+            diagnostic="Seasonal ensemble STD",
+            variable=long_name(ens_seasonal.dataset_mean, variable),
+            model=ctx.model,
+            exp=ctx.exp,
+        ).generate(),
         **common,
     )
     if dataset_ref is not None:
+        # The bias takes the colormap of the diagnostic, not the one of ensemble_plot
+        bias_cmap = ensemble_plot_params({"plot_params": diag_config.get("plot_params")}, variable).get("cmap")
         ens_plot.plot_seasonal(
             dataset=ens_seasonal.dataset_mean,
             ref_dataset=dataset_ref,
-            vmin=param_dict.get("vmin"),
-            vmax=param_dict.get("vmax"),
+            vmin=plot_params.get("vmin"),
+            vmax=plot_params.get("vmax"),
             data_name="ensemble_bias_mean",
-            title=TitleBuilder(diagnostic="Seasonal mean ensemble bias", variable=variable, model=ctx.model).generate(),
-            **common,
+            # Title of the seasonal bias of a member, for the ensemble mean
+            title=TitleBuilder(
+                diagnostic="Seasonal difference",
+                variable=long_name(ens_seasonal.dataset_mean, variable),
+                model=ctx.model,
+                exp=ctx.exp,
+                realizations="ensemble mean",
+                ref_model=ctx.ref_names()["ref_model"],
+                ref_exp=ctx.ref_names()["ref_exp"],
+                timeseason="climatology",
+            ).generate(max_chars=90, split_on=["for"]),
+            **{**common, "cmap": bias_cmap},
         )
 
     cli.logger.info("Seasonal ensemble maps finished for variable '%s'.", variable)
@@ -353,7 +445,7 @@ def run_seasonal_cycles(ctx, diag_config):
     diagnostic_name = diag_config.get("diagnostic_name", "seasonalcycles")
 
     for variable in diag_config.get("variables") or []:
-        regions = diag_config.get("params", {}).get(variable, {}).get("regions") or ["global"]
+        regions = with_global(diag_config.get("params", {}).get(variable, {}).get("regions"))
         for region in map(ctx.region_name, regions):
             cli.logger.info("Ensemble seasonal cycle for variable: %s, region: %s", variable, region)
             path_args = (
@@ -370,6 +462,7 @@ def run_seasonal_cycles(ctx, diag_config):
             ens = EnsembleProfiles(
                 var=variable,
                 dataset=dataset,
+                diagnostic_name=diagnostic_name,
                 diagnostic_product=SEASONAL_CYCLE_PRODUCT,
                 region=region,
                 outputdir=cli.outputdir,
@@ -380,8 +473,10 @@ def run_seasonal_cycles(ctx, diag_config):
 
             ref = ctx.reference(*path_args, label="seasonal cycle")
             plot = PlotEnsembleProfiles(
+                diagnostic_name=diagnostic_name,
                 diagnostic_product=SEASONAL_CYCLE_PRODUCT,
-                region=region,
+                # The diagnostic names the global seasonal cycle without region
+                region=None if region == "global" else region,
                 outputdir=cli.outputdir,
                 loglevel=cli.loglevel,
                 **ctx.names,
@@ -394,9 +489,13 @@ def run_seasonal_cycles(ctx, diag_config):
                 members=dataset[variable],
                 ref=ref,
                 coord="month",
-                data_name="seasonal_cycle",
                 title=TitleBuilder(
-                    diagnostic="Ensemble seasonal cycle", variable=variable, regions=region, model=ctx.model
+                    diagnostic="Seasonal cycle",
+                    variable=long_name(dataset, variable),
+                    regions=region,
+                    model=ctx.model,
+                    exp=ctx.exp,
+                    realizations="ensemble",
                 ).generate(),
                 save_format=ctx.save_format,
                 dpi=ctx.dpi,
@@ -446,6 +545,8 @@ def run_lat_lon_profiles(ctx, diag_config):
             ens = EnsembleProfiles(
                 var=variable,
                 dataset=dataset,
+                diagnostic_name=diagnostic_name,
+                diagnostic_product=product,
                 region=region,
                 outputdir=cli.outputdir,
                 loglevel=cli.loglevel,
@@ -454,13 +555,20 @@ def run_lat_lon_profiles(ctx, diag_config):
             ens.run()
 
             has_ref = any(ref is not None for ref in refs.values())
-            plot = PlotEnsembleProfiles(
-                region=region,
-                outputdir=cli.outputdir,
-                loglevel=cli.loglevel,
-                **ctx.names,
-                **(ctx.ref_names() if has_ref else {}),
-            )
+
+            def profile_plot(diagnostic_product, region=region, has_ref=has_ref):
+                """Plot class of the latitude profiles, for one product."""
+                return PlotEnsembleProfiles(
+                    diagnostic_name=diagnostic_name,
+                    diagnostic_product=diagnostic_product,
+                    region=region,
+                    # The diagnostic names the profiles without reference: it is only in the legend
+                    ref_label=ctx.ref_names()["ref_model"] if has_ref else None,
+                    outputdir=cli.outputdir,
+                    loglevel=cli.loglevel,
+                    **ctx.names,
+                )
+
             common = {
                 "var": variable,
                 "mean": ens.dataset_mean,
@@ -470,22 +578,30 @@ def run_lat_lon_profiles(ctx, diag_config):
                 "dpi": ctx.dpi,
             }
             longterm = {key: common[key].sel(period="longterm") for key in ("mean", "std", "members")}
-            plot.plot(
+            profile_plot(product).plot(
                 **{**common, **longterm},
                 ref=refs["longterm"],
-                data_name="longterm",
                 title=TitleBuilder(
-                    diagnostic="Ensemble zonal profile", variable=variable, regions=region, model=ctx.model
+                    diagnostic="Zonal profile",
+                    variable=long_name(dataset, variable),
+                    regions=region,
+                    model=ctx.model,
+                    exp=ctx.exp,
+                    realizations="ensemble",
                 ).generate(),
             )
-            plot.plot(
+            profile_plot(f"seasonal_{product}").plot(
                 **common,
                 ref=refs,
                 panels={season: {"period": season} for season in SEASONS},
-                data_name="seasonal",
                 figure_size=(12, 8),
                 title=TitleBuilder(
-                    diagnostic="Seasonal ensemble zonal profile", variable=variable, regions=region, model=ctx.model
+                    diagnostic="Seasonal zonal profile",
+                    variable=long_name(dataset, variable),
+                    regions=region,
+                    model=ctx.model,
+                    exp=ctx.exp,
+                    realizations="ensemble",
                 ).generate(),
             )
 
@@ -498,14 +614,14 @@ def run_zonal(ctx, diag_config):
 
     Args:
         ctx (EnsembleContext): The ensemble to process.
-        diag_config (dict): The ``zonal`` block of the configuration.
+        diag_config (dict): The ``zonal`` block of the configuration, or the ``biases`` one of 3D variables.
     """
     cli = ctx.cli
     diagnostic_name = diag_config.get("diagnostic_name", "zonal")
-    plot_params = diag_config.get("plot_params", {}).get("default", {})
 
     for variable in diag_config.get("variables") or []:
         cli.logger.info("Ensemble zonal mean for variable: %s", variable)
+        plot_params = ensemble_plot_params(diag_config, variable)
         path_args = (diagnostic_name, "annual_climatology", variable, {"variable": variable})
 
         dataset = ctx.load(ctx.paths(*path_args), variable)
@@ -515,24 +631,40 @@ def run_zonal(ctx, diag_config):
         ens = EnsembleZonal(
             var=variable,
             dataset=dataset[[variable]].mean("lon"),
+            diagnostic_name=diagnostic_name,
+            diagnostic_product=ZONAL_CLIMATOLOGY,
             outputdir=cli.outputdir,
             loglevel=cli.loglevel,
             **ctx.names,
         )
         ens.run()
 
-        plot = PlotEnsembleZonal(outputdir=cli.outputdir, loglevel=cli.loglevel, **ctx.names)
+        ref = ctx.reference(*path_args, label="zonal mean")
+        plot = PlotEnsembleZonal(
+            diagnostic_name=diagnostic_name,
+            diagnostic_product=ZONAL_PRODUCT,
+            climatology_product=ZONAL_CLIMATOLOGY,
+            outputdir=cli.outputdir,
+            loglevel=cli.loglevel,
+            **ctx.names,
+            **(ctx.ref_names(with_catalog=False) if ref is not None else {}),
+        )
         common = {
             "var": variable,
             "save_format": ctx.save_format,
             "dpi": ctx.dpi,
             "ylim": tuple(plot_params.get("ylim", (100000, 100))),
-            "ylabel": plot_params.get("ylabel", "Pressure (Pa)"),
+            "ylabel": plot_params.get("ylabel", "Pressure Level (Pa)"),
         }
         plot.plot(
             dataset=ens.dataset_mean.compute(),
             data_name="ensemble_mean",
-            title=TitleBuilder(diagnostic="Ensemble zonal mean", variable=variable, model=ctx.model).generate(),
+            title=TitleBuilder(
+                diagnostic="Ensemble mean zonal mean",
+                variable=long_name(ens.dataset_mean, variable),
+                model=ctx.model,
+                exp=ctx.exp,
+            ).generate(),
             description=f"Ensemble zonal mean of {variable}",
             cmap=plot_params.get("cmap", "RdBu_r"),
             **common,
@@ -540,33 +672,124 @@ def run_zonal(ctx, diag_config):
         plot.plot(
             dataset=ens.dataset_std.compute(),
             data_name="ensemble_std",
-            title=TitleBuilder(diagnostic="Ensemble zonal STD", variable=variable, model=ctx.model).generate(),
+            title=TitleBuilder(
+                diagnostic="Ensemble STD zonal mean",
+                variable=long_name(ens.dataset_mean, variable),
+                model=ctx.model,
+                exp=ctx.exp,
+            ).generate(),
             description=f"Ensemble zonal STD of {variable}",
             cmap=plot_params.get("cmap_std", "viridis"),
             **common,
         )
 
-        ref = ctx.reference(*path_args, label="zonal mean")
         if ref is not None:
-            bias = (ens.dataset_mean - ref.mean("lon")).compute()
-            limit = float(abs(bias).max())
-            plot.plot(
-                dataset=bias,
-                data_name="ensemble_bias_mean",
+            # As the vertical bias of a member: log pressure axis, ensemble mean contours, and the plot_params
+            # of the diagnostic only (the ensemble_plot block sets the plots of the ensemble mean and STD)
+            bias_params = {**(diag_config.get("plot_params") or {}).get("default", {})}
+            bias_params.update((diag_config.get("plot_params") or {}).get(variable) or {})
+            plot.plot_bias(
+                var=variable,
+                dataset=ens.dataset_mean.compute(),
+                ref_dataset=ref.mean("lon").compute(),
                 title=TitleBuilder(
-                    diagnostic="Ensemble zonal mean bias",
-                    variable=variable,
+                    diagnostic="Vertical difference",
+                    variable=long_name(ens.dataset_mean, variable),
                     model=ctx.model,
-                    comparison="relative to",
+                    exp=ctx.exp,
+                    realizations="ensemble mean",
+                    comparison="\nrelative to",
                     ref_model=ctx.ref_args["model_ref"],
+                    ref_exp=ctx.ref_args["exp_ref"],
+                    timeseason="climatology",
                 ).generate(),
-                description=f"Ensemble zonal mean bias of {variable}",
-                countour_levels=np.linspace(-limit, limit, 21),
-                cmap="RdBu_r",
-                **common,
+                description=f"Vertical difference of the ensemble mean of {variable} against the reference",
+                vmin=bias_params.get("vmin_v"),
+                vmax=bias_params.get("vmax_v"),
+                cmap=bias_params.get("cmap", "RdBu_r"),
+                save_format=ctx.save_format,
+                dpi=ctx.dpi,
             )
 
     cli.logger.info("Ensemble zonal means completed!")
+
+
+def seaice_reference(ctx, diag_config, method, region):
+    """
+    Reference of one method and region among the ``references`` of a ``seaice_2d_bias`` block.
+
+    As in the sea ice diagnostic, a reference is used for its ``use_for_method`` (all methods if not set)
+    and for the regions of its ``domain`` (``nh`` or ``sh``).
+
+    Args:
+        ctx (EnsembleContext): The ensemble to process.
+        diag_config (dict): The ``seaice_2d_bias`` block of the configuration.
+        method (str): Sea ice method (e.g. ``fraction``).
+        region (str): Region (e.g. ``arctic``).
+
+    Returns:
+        dict | None: The reference, None if there is none for the method and region.
+    """
+    for reference in diag_config.get("references") or []:
+        if reference.get("use_for_method") not in (None, method):
+            continue
+        regions = filter_region_list({"regions": ctx.regions}, [region], reference.get("domain"), ctx.cli.logger)
+        if region in to_list(regions):
+            return reference
+    ctx.cli.logger.warning("No reference for sea ice method '%s' in region '%s'.", method, region)
+    return None
+
+
+def plot_seaice_bias(ctx, diag_config, saver, method, region, members, mean, ref, ref_config):
+    """
+    Plot the bias of the sea ice ensemble mean with the figure of the sea ice diagnostic: reference, ensemble mean
+    and their difference for each month, in its projection and colour scales.
+
+    Args:
+        ctx (EnsembleContext): The ensemble to process.
+        diag_config (dict): The ``seaice_2d_bias`` block of the configuration.
+        saver (PlotEnsembleMaps): Plot class that names and saves the figure as the ensemble does.
+        method (str): Sea ice method (``fraction`` or ``thickness``).
+        region (str): Key of the region (``arctic`` or ``antarctic``).
+        members (xarray.DataArray): Data of the members, for the long name and units.
+        mean (xarray.DataArray | xarray.Dataset): Ensemble mean.
+        ref (xarray.DataArray): Reference.
+        ref_config (dict): Reference entry of the configuration.
+    """
+    if isinstance(mean, xr.Dataset):
+        mean = mean[method]
+    longname = ctx.region_name(region)
+    # The figure takes its titles from the AQUA attributes, as for a member. The panel of a member is titled
+    # "<model> <exp>": "<model> ensemble mean" keeps the same length, so the titles of the panels do not overlap
+    mean = mean.assign_attrs(
+        {
+            **members.attrs,
+            "AQUA_catalog": ctx.catalog,
+            "AQUA_model": ctx.model,
+            "AQUA_exp": "ensemble mean",
+            "AQUA_region": longname,
+        }
+    )
+    ref = ref.assign_attrs({"AQUA_model": ref_config["model"], "AQUA_exp": ref_config["exp"], "AQUA_region": longname})
+    projections = diag_config.get("projections") or {}
+    projkw = projections.get("orthographic") or {"projname": "orthographic", "projpars": {}}
+
+    PlotEnsembleSeaIce(
+        saver=saver,
+        ref=ref,
+        models=mean,
+        regions_to_plot=[longname],
+        outputdir=ctx.cli.outputdir,
+        dpi=ctx.dpi,
+        loglevel=ctx.cli.loglevel,
+    ).plot_2d_seaice(
+        plot_type="bias",
+        months=diag_config.get("months") or [3, 9],
+        method=method,
+        projkw=projkw,
+        plot_ref_contour=method == "fraction",
+        save_format=ctx.save_format,
+    )
 
 
 def run_seaice_maps(ctx, diag_config):
@@ -584,7 +807,7 @@ def run_seaice_maps(ctx, diag_config):
     month_names = [calendar.month_name[month] for month in months]
 
     for method in diag_config.get("methods") or []:
-        method_params = diag_config.get("plot_params", {}).get(method, {})
+        method_params = ensemble_plot_params(diag_config, method)
         # The members were produced from their own source: match it instead of assuming the CLI one
         filenames = ctx.paths(diagnostic_name, "bias", method, {"method": method, "source": "*", "regions": "_".join(regions)})
 
@@ -595,11 +818,14 @@ def run_seaice_maps(ctx, diag_config):
             dataset = ctx.load(filenames, variable)
             if dataset is None:
                 continue
+            # The diagnostic names its outputs after the method and the region (e.g. fraction.arctic)
+            dataset = dataset.rename({variable: method})
 
             ens = EnsembleMaps(
-                var=variable,
+                var=method,
                 dataset=dataset,
-                diagnostic_product=SEAICE_PRODUCT,
+                diagnostic_name=diagnostic_name,
+                diagnostic_product=SEAICE_CLIMATOLOGY,
                 region=region,
                 outputdir=cli.outputdir,
                 loglevel=cli.loglevel,
@@ -607,7 +833,7 @@ def run_seaice_maps(ctx, diag_config):
             )
             ens.run()
 
-            ref_config = diag_config.get("references", {}).get(method, {}).get(region)
+            ref_config = seaice_reference(ctx, diag_config, method, region)
             ref = None
             ref_args = None
             if ref_config:
@@ -627,16 +853,20 @@ def run_seaice_maps(ctx, diag_config):
                 )
 
             plot = PlotEnsembleMaps(
+                diagnostic_name=diagnostic_name,
                 diagnostic_product=SEAICE_PRODUCT,
-                region=region,
+                climatology_product=SEAICE_CLIMATOLOGY,
+                # Same metadata as the diagnostic: method=fraction, region=Arctic
+                region=ctx.region_name(region),
+                var_key="method",
                 outputdir=cli.outputdir,
                 loglevel=cli.loglevel,
                 **ctx.names,
-                **(ctx.ref_names(ref_args) if ref is not None else {}),
+                **(ctx.ref_names(ref_args, with_catalog=False) if ref is not None else {}),
             )
-            region_params = diag_config.get("plot_params", {}).get(region, {})
+            region_params = ensemble_plot_params(diag_config, region)
             common = {
-                "var": variable,
+                "var": method,
                 "save_format": ctx.save_format,
                 "dpi": ctx.dpi,
                 "proj": region_params.get("projection", "orthographic"),
@@ -656,7 +886,13 @@ def run_seaice_maps(ctx, diag_config):
                 vmax=method_params.get("vmax_ensemble"),
                 cmap=method_params.get("cmap_ensemble"),
                 data_name="ensemble_mean",
-                title=TitleBuilder(diagnostic="Ensemble mean", variable=variable, model=ctx.model).generate(),
+                title=TitleBuilder(
+                    diagnostic="Ensemble mean",
+                    variable=f"sea ice {method}",
+                    regions=ctx.region_name(region),
+                    model=ctx.model,
+                    exp=ctx.exp,
+                ).generate(),
                 **common,
             )
             plot.plot_seasonal(
@@ -665,19 +901,17 @@ def run_seaice_maps(ctx, diag_config):
                 vmax=method_params.get("vmax_std_ensemble"),
                 cmap=method_params.get("cmap_std_ensemble"),
                 data_name="ensemble_std",
-                title=TitleBuilder(diagnostic="Ensemble STD", variable=variable, model=ctx.model).generate(),
+                title=TitleBuilder(
+                    diagnostic="Ensemble STD",
+                    variable=f"sea ice {method}",
+                    regions=ctx.region_name(region),
+                    model=ctx.model,
+                    exp=ctx.exp,
+                ).generate(),
                 **common,
             )
             if ref is not None:
-                plot.plot_seasonal(
-                    dataset=ens.dataset_mean,
-                    ref_dataset=ref,
-                    vmin=method_params.get("vmin"),
-                    vmax=method_params.get("vmax"),
-                    data_name="ensemble_bias_mean",
-                    title=TitleBuilder(diagnostic="Ensemble mean bias", variable=variable, model=ctx.model).generate(),
-                    **common,
-                )
+                plot_seaice_bias(ctx, diag_config, plot, method, region, dataset[method], ens.dataset_mean, ref, ref_config)
 
     cli.logger.info("Ensemble sea ice maps completed!")
 
@@ -761,7 +995,8 @@ def main(argv=None):
             params = ts_diag_config.get("params", {}).get("default", {})
             monthly = params.get("monthly")
             annual = params.get("annual")
-            plot_ensemble_members = params.get("plot_ensemble_members", True)
+            ensemble_plot = ensemble_plot_params(ts_diag_config, "default")
+            plot_ensemble_members = ensemble_plot.get("plot_ensemble_members", True)
 
             # TODO: discuss the length of the time interval for timeseries plots
             # startdate = params.get("startdate")
@@ -777,7 +1012,7 @@ def main(argv=None):
             # Variables in Timeseries config
             for variable in variables:
                 var_params = ts_diag_config.get("params", {}).get(variable, {})
-                regions = var_params.get("regions") or []
+                regions = with_global(var_params.get("regions"))
                 for region in map(ctx.region_name, regions):
                     cli.logger.info("Ensemble Timeseries for variable: %s, region: %s", variable, region)
 
@@ -872,6 +1107,10 @@ def main(argv=None):
                     ts = EnsembleTimeseries(
                         **timeseries_dict,
                         var=variable,
+                        diagnostic_name=ts_diag_config.get("diagnostic_name", "timeseries"),
+                        diagnostic_product=TIMESERIES_PRODUCT,
+                        # The diagnostic names the global time series without region
+                        region=None if region == "global" else region,
                         catalog_list=catalog,
                         model_list=model,
                         exp_list=exp,
@@ -959,6 +1198,8 @@ def main(argv=None):
 
                     # Instantiating ensemble timeseries plotting class
                     ts_plot = PlotEnsembleTimeseries(
+                        diagnostic_name=ts_diag_config.get("diagnostic_name", "timeseries"),
+                        diagnostic_product=TIMESERIES_PRODUCT,
                         catalog_list=catalog,
                         model_list=model,
                         exp_list=exp,
@@ -966,6 +1207,7 @@ def main(argv=None):
                         ref_catalog=catalog_ref if dataset_mon_ref is not None or dataset_ann_ref is not None else None,
                         ref_model=model_ref if dataset_mon_ref is not None or dataset_ann_ref is not None else None,
                         ref_exp=exp_ref if dataset_mon_ref is not None or dataset_ann_ref is not None else None,
+                        region=None if region == "global" else region,
                         outputdir=cli.outputdir,
                         loglevel=cli.loglevel,
                     )
@@ -993,15 +1235,15 @@ def main(argv=None):
 
     # Bias Ensemble Maps
     gb_diag_config = cli.config_dict["diagnostics"].get("biases", {})
+    # The biases of 3D variables are handled by the zonal ensemble below
+    vertical = gb_diag_config.get("params", {}).get("default", {}).get("vertical", False)
 
-    if "biases" in cli.config_dict["diagnostics"]:
+    if "biases" in cli.config_dict["diagnostics"] and not vertical:
         if cli.config_dict["diagnostics"]["biases"]["run"]:
             cli.logger.info("Running CLI for EnsembleMap diagnostic for a single model")
 
             params = gb_diag_config.get("params", {}).get("default", {})
             variables = gb_diag_config.get("variables") or []
-            all_plot_params = gb_diag_config.get("plot_params", {})
-            default_plot = all_plot_params.get("default", {})
 
             for variable in variables:
                 cli.logger.info("2D Maps (lat-lon) — variable: %s", variable)
@@ -1046,6 +1288,8 @@ def main(argv=None):
                 ens_latlon = EnsembleMaps(
                     var=variable,
                     dataset=dataset,
+                    diagnostic_name=gb_diag_config.get("diagnostic_name", "biases"),
+                    diagnostic_product=MAPS_CLIMATOLOGY,
                     catalog_list=catalog,
                     model_list=model,
                     exp_list=exp,
@@ -1056,24 +1300,23 @@ def main(argv=None):
                 ens_latlon.run()
 
                 # Plot parameters (needed with or without a reference)
-                var_plot = all_plot_params.get(variable, {})
-                plot_params = {**default_plot, **var_plot}
-                param_dict = gb_diag_config.get("plot_params", {}).get(variable, {}) or {}
+                plot_params = ensemble_plot_params(gb_diag_config, variable)
 
-                # Need to define them in the config files
-                vmin_ensemble = param_dict.get("vmin_ensemble") or None
-                vmax_ensemble = param_dict.get("vmax_ensemble") or None
-                vmin_std_ensemble = param_dict.get("vmin_std_ensemble") or None
-                vmax_std_ensemble = param_dict.get("vmax_std_ensemble") or None
+                # Ensemble mean and STD: set in the ensemble_plot block
+                vmin_ensemble = plot_params.get("vmin_ensemble")
+                vmax_ensemble = plot_params.get("vmax_ensemble")
+                vmin_std_ensemble = plot_params.get("vmin_std_ensemble")
+                vmax_std_ensemble = plot_params.get("vmax_std_ensemble")
 
-                # will be taken from the original analysis config file
-                vmin_bias = param_dict.get("vmin") or None
-                vmax_bias = param_dict.get("vmax") or None
-                vmin_std_bias = param_dict.get("vmin_std") or None
-                vmax_std_bias = param_dict.get("vmax_std") or None
+                # Bias: the plot_params of the diagnostic
+                vmin_bias = plot_params.get("vmin")
+                vmax_bias = plot_params.get("vmax")
+                vmin_std_bias = plot_params.get("vmin_std")
+                vmax_std_bias = plot_params.get("vmax_std")
 
-                cmap = param_dict.get("cmap") or None
-                cbar_label = param_dict.get("cbar_label") or None
+                cmap = plot_params.get("cmap")
+                bias_cmap = ensemble_plot_params({"plot_params": gb_diag_config.get("plot_params")}, variable).get("cmap")
+                cbar_label = plot_params.get("cbar_label")
 
                 # Reference (optional)
                 dataset_ref = None
@@ -1106,11 +1349,14 @@ def main(argv=None):
                     cli.logger.debug(f"Reference dataset: {dataset_ref}")
 
                 ens_latlon_plot = PlotEnsembleMaps(
+                    diagnostic_name=gb_diag_config.get("diagnostic_name", "biases"),
+                    diagnostic_product=MAPS_PRODUCT,
+                    climatology_product=MAPS_CLIMATOLOGY,
                     catalog_list=catalog,
                     model_list=model,
                     exp_list=exp,
                     source_list=source,
-                    ref_catalog=catalog_ref if dataset_ref is not None else None,
+                    # The bias maps of the diagnostic name the reference without its catalog
                     ref_model=model_ref if dataset_ref is not None else None,
                     ref_exp=exp_ref if dataset_ref is not None else None,
                     region=region,
@@ -1120,7 +1366,12 @@ def main(argv=None):
 
                 # Ensemble mean plot
                 if ens_latlon.dataset_mean is not None:
-                    title = TitleBuilder(diagnostic="Ensemble mean diagnostic", variable=variable, model=model).generate()
+                    title = TitleBuilder(
+                        diagnostic="Ensemble mean",
+                        variable=long_name(ens_latlon.dataset_mean, variable),
+                        model=model,
+                        exp=exp,
+                    ).generate()
                     ens_latlon_plot.plot(
                         var=variable,
                         dataset=ens_latlon.dataset_mean.squeeze(),
@@ -1130,8 +1381,8 @@ def main(argv=None):
                         proj_params=plot_params.get("projection_params", {}),
                         vmin=vmin_ensemble,
                         vmax=vmax_ensemble,
-                        units=param_dict.get("units"),
-                        long_name=param_dict.get("long_name"),
+                        units=plot_params.get("units"),
+                        long_name=plot_params.get("long_name"),
                         transform_first=False,
                         cyclic_lon=True,
                         contour=True,
@@ -1144,7 +1395,12 @@ def main(argv=None):
 
                 # Ensemble STD plot
                 if ens_latlon.dataset_std is not None:
-                    title = TitleBuilder(diagnostic="Ensemble STD diagnostic", variable=variable, model=model).generate()
+                    title = TitleBuilder(
+                        diagnostic="Ensemble STD",
+                        variable=long_name(ens_latlon.dataset_mean, variable),
+                        model=model,
+                        exp=exp,
+                    ).generate()
 
                     ens_latlon_plot.plot(
                         var=variable,
@@ -1155,8 +1411,8 @@ def main(argv=None):
                         proj_params=plot_params.get("projection_params", {}),
                         vmin=vmin_std_ensemble,
                         vmax=vmax_std_ensemble,
-                        units=param_dict.get("units"),
-                        long_name=param_dict.get("long_name"),
+                        units=plot_params.get("units"),
+                        long_name=plot_params.get("long_name"),
                         transform_first=False,
                         cyclic_lon=True,
                         contour=True,
@@ -1169,7 +1425,21 @@ def main(argv=None):
 
                 # Ensemble mean bias plot (only with a reference)
                 if (ens_latlon.dataset_mean is not None) and (dataset_ref is not None):
-                    title = TitleBuilder(diagnostic="Mean ensemble bias diagnostic", variable=variable, model=model).generate()
+                    # Title of the bias of a member, for the ensemble mean
+                    title = TitleBuilder(
+                        diagnostic="Difference",
+                        variable=long_name(ens_latlon.dataset_mean, variable),
+                        model=model,
+                        exp=exp,
+                        realizations="ensemble mean",
+                        comparison="\nrelative to",
+                        ref_model=model_ref,
+                        ref_exp=exp_ref,
+                        timeseason="climatology",
+                    ).generate()
+                    # Mean bias and RMSE, weighted by the cell areas of the climatologies, as for a member
+                    show_stats = plot_params.get("show_stats", False)
+                    area = cell_area(ref_filenames) if show_stats else None
 
                     ens_latlon_plot.plot_ensemble_diff_bias(
                         var=variable,
@@ -1181,23 +1451,30 @@ def main(argv=None):
                         proj_params=plot_params.get("projection_params", {}),
                         vmin=vmin_bias,
                         vmax=vmax_bias,
-                        units=param_dict.get("units"),
-                        long_name=param_dict.get("long_name"),
+                        units=plot_params.get("units"),
+                        long_name=plot_params.get("long_name"),
                         transform_first=False,
                         cyclic_lon=True,
                         contour=True,
                         coastlines=True,
                         cbar_label=cbar_label,
                         data_name="ensemble_bias_mean",
-                        cmap=cmap,
+                        cmap=bias_cmap,
                         title=title,
+                        show_stats=show_stats,
+                        area=area,
                     )
                 elif dataset_ref is None:
                     cli.logger.info("No reference for variable '%s': skipping ensemble bias plots.", variable)
 
                 # Ensemble STD bias plot
                 if (ens_latlon.dataset_std is not None) and (dataset_std_ref is not None):
-                    title = TitleBuilder(diagnostic="STD ensemble bias diagnostic", variable=variable, model=model).generate()
+                    title = TitleBuilder(
+                        diagnostic="Ensemble STD bias",
+                        variable=long_name(ens_latlon.dataset_mean, variable),
+                        model=model,
+                        exp=exp,
+                    ).generate()
 
                     ens_latlon_plot.plot_ensemble_diff_bias(
                         var=variable,
@@ -1209,15 +1486,15 @@ def main(argv=None):
                         proj_params=plot_params.get("projection_params", {}),
                         vmin=vmin_std_bias,
                         vmax=vmax_std_bias,
-                        units=param_dict.get("units"),
-                        long_name=param_dict.get("long_name"),
+                        units=plot_params.get("units"),
+                        long_name=plot_params.get("long_name"),
                         transform_first=False,
                         cyclic_lon=True,
                         contour=True,
                         coastlines=True,
                         cbar_label=cbar_label,
                         data_name="ensemble_bias_std",
-                        cmap=cmap,
+                        cmap=bias_cmap,
                         title=title,
                     )
 
@@ -1231,6 +1508,8 @@ def main(argv=None):
         "zonal": run_zonal,
         "seaice_2d_bias": run_seaice_maps,
     }
+    if vertical:
+        runners["biases"] = run_zonal
     for key, runner in runners.items():
         diag_config = cli.config_dict["diagnostics"].get(key, {})
         if diag_config.get("run", False):

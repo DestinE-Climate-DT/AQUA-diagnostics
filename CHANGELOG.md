@@ -9,6 +9,9 @@ Unreleased in the current development version (target v0.29.0):
 Main changes:
 
 Complete list:
+- The CLI skips only the part that fails, for Histogram (#637) and LatLonProfiles (#640)
+- Teleconnections: simplification of the cli to avoid code redundancy; a failing teleconnection no longer stops the others (#181)
+- Histogram: the CLI skips only the part that fails (#637)
 - OutputSaver: NetCDF files are always written from a Dataset, `save_netcdf` refuses a DataArray, which `Diagnostic.save_netcdf` converts (#613)
 - Biases: CLI optimization for try/except (#563)
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
@@ -17,6 +20,7 @@ Complete list:
 - VariabilityMap: replaces `SshVariabilityCompute` and `SshVariabilityPlot`, for any 2D variable, with configuration files in ocean2d (#207)
 - VariabilityMap: STD along time computed with `Reader.timstd`, requiring at least 2 time steps instead of 2 months, so daily data within one month can be used (#207)
 - VariabilityMap: documentation moved to the state-of-the-art diagnostics, with updated notebooks (#207)
+- Ensemble: `aqua analysis ensemble` reads the configuration files of the diagnostics, with its plot settings in an `ensemble_plot` block, and writes its outputs with the folders and names of the realizations (#625)
 
 ## [v0.28.0]
 
