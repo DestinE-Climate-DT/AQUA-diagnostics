@@ -37,7 +37,7 @@ File Structure
 --------------
 
 * The diagnostic is located in the ``aqua/diagnostics/variability_map`` directory, which contains both the source code and the command line interface (CLI) script.
-* The configuration of the ``ocean2d`` collection (monthly ``zos``, not yet part of ``aqua analysis``) is ``aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-aviso.yaml``.
+* The configuration of the ``ocean2d`` collection (monthly ``zos``, not yet part of ``aqua analysis``) is ``aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-ssh.yaml``.
 * A template configuration file is available at ``aqua/diagnostics/templates/collections/config-variability_map.yaml``, used when the CLI runs without ``--config``.
 * Standalone configurations (daily AVISO ``zos``, ESA-CCI ``tos``) are in ``aqua/diagnostics/config/tools/variability_map/``.
 * Example notebooks are available in the ``notebooks/diagnostics/variability_map`` directory: ``ssh_variability.ipynb`` (daily ``zos``) and ``tos_variability.ipynb`` (monthly ``tos``).

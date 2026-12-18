@@ -17,7 +17,7 @@ No more environments than the regular AQUA-diagnostics ones (located in `./envir
 Refer to the AQUA-diagnostics documentation for more information.
 
 ## Configuration
-The CLI application reads a YAML configuration file, by default the template `aqua/diagnostics/templates/collections/config-variability_map.yaml`. The `ocean2d` collection one (monthly `zos`) is `aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-aviso.yaml`, standalone examples (daily data, `tos`) are in `aqua/diagnostics/config/tools/variability_map/`.
+The CLI application reads a YAML configuration file, by default the template `aqua/diagnostics/templates/collections/config-variability_map.yaml`. The `ocean2d` collection one (monthly `zos`) is `aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-ssh.yaml`, standalone examples (daily data, `tos`) are in `aqua/diagnostics/config/tools/variability_map/`.
 
 ## Usage
 1. Choose one of the configuration files above, or write your own.
