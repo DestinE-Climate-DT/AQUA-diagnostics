@@ -9,7 +9,7 @@ Unreleased in the current development version (target v0.29.0):
 Main changes:
 
 Complete list:
-- Histogram: the CLI skips only the part that fails (#637)
+- The CLI skips only the part that fails, for Histogram (#637) and LatLonProfiles (#640)
 - OutputSaver: NetCDF files are always written from a Dataset, `save_netcdf` refuses a DataArray, which `Diagnostic.save_netcdf` converts (#613)
 - Biases: CLI optimization for try/except (#563)
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
