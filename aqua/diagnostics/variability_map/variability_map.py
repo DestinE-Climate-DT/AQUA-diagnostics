@@ -1,10 +1,6 @@
-import xarray as xr
-
 from aqua.core.exceptions import NotEnoughDataError
 from aqua.core.logger import log_configure
 from aqua.diagnostics.base import Diagnostic
-
-xr.set_options(keep_attrs=True)
 
 
 class VariabilityMap(Diagnostic):

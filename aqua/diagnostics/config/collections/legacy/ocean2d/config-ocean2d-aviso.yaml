@@ -1,4 +1,4 @@
-# Sea surface height (SSH) variability of the ocean2d collection, on monthly data as in aqua analysis.
+# Sea surface height (SSH) variability of the ocean2d collection, on monthly data (not yet part of aqua analysis).
 # Standalone configurations (e.g. on daily data) are in config/tools/variability_map/
 datasets:
   - catalog: null
@@ -10,15 +10,16 @@ datasets:
     startdate: null
     enddate: null
 
-references:
-  # TODO: a monthly AVISO source does not exist yet in the obs catalog (only 'daily-zarr')
-  - catalog: 'obs'
-    model: 'AVISO'
-    exp: 'vDT2024'
-    source: 'monthly'
-    regrid: 'r100'
-    startdate: '1993-01-01'
-    enddate: '2024-12-31'
+# TODO: add the AVISO reference when the obs catalog has a monthly source. It only has 'daily-zarr',
+# whose STD includes the variability within each month and cannot be compared with the one of monthly data.
+references: []
+#  - catalog: 'obs'
+#    model: 'AVISO'
+#    exp: 'vDT2024'
+#    source: 'monthly'
+#    regrid: 'r100'
+#    startdate: '1993-01-01'
+#    enddate: '2024-12-31'
 
 setup:
   loglevel: 'WARNING'

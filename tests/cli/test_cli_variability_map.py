@@ -26,6 +26,7 @@ class TestMain:
         mock_diag_cls = mocker.patch(f"{CLI_MODULE}.VariabilityMap")
         mock_diag_cls.return_value.startdate = "1990-01-01"
         mock_diag_cls.return_value.enddate = "1990-12-31"
+        mock_diag_cls.return_value.realization = "r3"
         return mock_diag_cls, mocker.patch(f"{CLI_MODULE}.PlotVariabilityMap")
 
     def test_disabled_skips_processing(self, build_config, mock_cluster, mocks):
@@ -44,9 +45,31 @@ class TestMain:
         assert mock_diag_cls.call_args.kwargs["diagnostic_name"] == "ocean2d"
         assert mock_plot_cls.return_value.plot.call_count == 2
         mock_plot_cls.return_value.plot_diff.assert_called_once()
+        # The figures are named after the realization, as the netcdf
+        assert mock_plot_cls.return_value.plot.call_args.kwargs["realization"] == "r3"
+        assert mock_plot_cls.return_value.plot_diff.call_args.kwargs["realization"] == "r3"
 
     def test_failure_skips_the_variable(self, build_config, mock_cluster, mocks):
         mock_diag_cls, mock_plot_cls = mocks
         mock_diag_cls.return_value.run.side_effect = NoDataError("missing")
         main(["--config", build_config({"variabilitymap": BASE_VM})])
         mock_plot_cls.return_value.plot.assert_not_called()
+
+    def test_reference_failure_keeps_the_model_map(self, build_config, mock_cluster, mocks, mocker):
+        mock_diag_cls, mock_plot_cls = mocks
+        log_failure = mocker.patch(f"{CLI_MODULE}.DiagnosticCLI.log_failure")
+        mock_diag_cls.return_value.run.side_effect = [None, NoDataError("missing reference")]
+        main(["--config", build_config({"variabilitymap": BASE_VM})])
+        mock_plot_cls.return_value.plot.assert_called_once()
+        mock_plot_cls.return_value.plot_diff.assert_not_called()
+        log_failure.assert_called_once()
+
+    def test_plot_failure_does_not_stop_the_others(self, build_config, mock_cluster, mocks, mocker):
+        mock_diag_cls, mock_plot_cls = mocks
+        log_failure = mocker.patch(f"{CLI_MODULE}.DiagnosticCLI.log_failure")
+        mock_plot_cls.return_value.plot.side_effect = RuntimeError("boom")
+        main(["--config", build_config({"variabilitymap": {**BASE_VM, "variables": ["zos", "tos"]}})])
+        # Dataset and reference of both variables, and their differences
+        assert mock_plot_cls.return_value.plot.call_count == 4
+        assert mock_plot_cls.return_value.plot_diff.call_count == 2
+        assert log_failure.call_count == 4

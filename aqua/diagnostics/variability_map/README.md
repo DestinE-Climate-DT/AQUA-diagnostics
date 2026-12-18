@@ -17,11 +17,11 @@ No more environments than the regular AQUA-diagnostics ones (located in `./envir
 Refer to the AQUA-diagnostics documentation for more information.
 
 ## Configuration
-The CLI application requires a YAML configuration file. The `ocean2d` collection one (monthly `zos`) is `aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-aviso.yaml`, standalone examples (daily data, `tos`) are in `aqua/diagnostics/config/tools/variability_map/`.
+The CLI application reads a YAML configuration file, by default the template `aqua/diagnostics/templates/collections/config-variability_map.yaml`. The `ocean2d` collection one (monthly `zos`) is `aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-aviso.yaml`, standalone examples (daily data, `tos`) are in `aqua/diagnostics/config/tools/variability_map/`.
 
 ## Usage
 1. Choose one of the configuration files above, or write your own.
 2. Run the application via CLI or the notebooks available in `notebooks/diagnostics/variability_map` (`ssh_variability.ipynb`, `tos_variability.ipynb`).
 
 ## Note
-In order to comapre the plots between the model and the reference, both are regridded to a common grid. This setting can be changed via the configuration file from above. 
+In order to compare the plots between the model and the reference, both are regridded to a common grid. This setting can be changed via the configuration file from above. 

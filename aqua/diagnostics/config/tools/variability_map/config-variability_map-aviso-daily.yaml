@@ -1,5 +1,5 @@
 # Standalone VariabilityMap configuration: sea surface height (SSH) variability from daily data.
-# Not usable in aqua analysis, which runs on monthly data: see collections/legacy/ocean2d/config-ocean2d-aviso.yaml
+# For monthly data see collections/legacy/ocean2d/config-ocean2d-aviso.yaml
 datasets:
   - catalog: 'climatedt-gen2'
     model: 'IFS-NEMO-5km'

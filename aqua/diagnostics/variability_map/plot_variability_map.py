@@ -8,8 +8,6 @@ from aqua.core.logger import log_configure
 from aqua.core.util import get_projection
 from aqua.diagnostics.base import SAVE_FORMAT, OutputSaver, TitleBuilder
 
-xr.set_options(keep_attrs=True)
-
 
 class PlotVariabilityMap:
     """
@@ -46,6 +44,7 @@ class PlotVariabilityMap:
         catalog=None,
         model=None,
         exp=None,
+        realization=None,
         startdate=None,
         enddate=None,
         plot_options={},
@@ -87,6 +86,7 @@ class PlotVariabilityMap:
             catalog (str, optional): Catalog name. Used in plot titles. (Mandatory for labeling)
             model (str, optional): Model or dataset name. Used in plot titles. (Mandatory for labeling)
             exp (str, optional): Experiment identifier. Used in plot titles. (Mandatory for labeling)
+            realization (str, optional): Realization, used in the filename. Default is None, for the default realization.
             startdate (str, optional): Start date label to include in the plot title.
             enddate (str, optional): End date label to include in the plot title.
             plot_options (dict, optional): Additional keyword arguments for customizing the plot (e.g., colormap, linewidth).
@@ -204,6 +204,7 @@ class PlotVariabilityMap:
             catalog=catalog,
             model=model,
             exp=exp,
+            realization=realization,
             save_format=save_format,
             dpi=dpi,
             rebuild=rebuild,
@@ -218,6 +219,7 @@ class PlotVariabilityMap:
         catalog=None,
         model=None,
         exp=None,
+        realization=None,
         startdate=None,
         enddate=None,
         dataset_std_ref=None,
@@ -263,6 +265,7 @@ class PlotVariabilityMap:
             catalog (str, optional): Catalog name for the model dataset (used in plot title).
             model (str, optional): Model name of the dataset (used in plot title).
             exp (str, optional): Experiment name of the dataset (used in plot title).
+            realization (str, optional): Realization, used in the filename. Default is None, for the default realization.
             startdate (str, optional): Start date of the dataset for the plot title.
             enddate (str, optional): End date of the dataset for the plot title.
             dataset_std_ref (xarray.Dataset, optional): Reference dataset for comparison.
@@ -411,6 +414,7 @@ class PlotVariabilityMap:
             catalog=catalog,
             model=model,
             exp=exp,
+            realization=realization,
             catalog_ref=catalog_ref,
             model_ref=model_ref,
             exp_ref=exp_ref,
@@ -430,6 +434,7 @@ class PlotVariabilityMap:
         catalog: str = None,
         model: str = None,
         exp: str = None,
+        realization: str = None,
         catalog_ref: str = None,
         model_ref: str = None,
         exp_ref: str = None,
@@ -446,7 +451,7 @@ class PlotVariabilityMap:
             description (str): Caption stored in the figure metadata.
             var (str): Variable name in the filename.
             region (str, optional): Region name in the filename. 'global' if None.
-            catalog, model, exp (str, optional): Dataset identifiers.
+            catalog, model, exp, realization (str, optional): Dataset identifiers.
             catalog_ref, model_ref, exp_ref (str, optional): Reference identifiers, for difference plots.
             save_format (str or list, optional): Format(s) to save the figure. Default is SAVE_FORMAT.
             dpi (int, optional): Resolution of the saved figure. Default is 600.
@@ -457,6 +462,7 @@ class PlotVariabilityMap:
             catalog=catalog,
             model=model,
             exp=exp,
+            realization=realization,
             catalog_ref=catalog_ref,
             model_ref=model_ref,
             exp_ref=exp_ref,

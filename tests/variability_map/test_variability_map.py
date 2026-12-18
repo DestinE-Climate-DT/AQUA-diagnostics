@@ -230,6 +230,7 @@ class TestPlotVariabilityMap:
             enddate=vm.enddate,
             startdate_ref=vm.startdate,
             enddate_ref=vm.enddate,
+            realization="r3",
             tgt_grid_name=None,
             proj="plate_carree",
         )
@@ -237,5 +238,6 @@ class TestPlotVariabilityMap:
         pdf_files = glob.glob(os.path.join(outdir, "pdf", "*.pdf"))
         png_files = glob.glob(os.path.join(outdir, "png", "*.png"))
 
+        assert all(".r3." in os.path.basename(path) for path in pdf_files + png_files)
         assert len(pdf_files) > 0, "PDF diff plot was not saved."
         assert len(png_files) > 0, "PNG diff plot was not saved."

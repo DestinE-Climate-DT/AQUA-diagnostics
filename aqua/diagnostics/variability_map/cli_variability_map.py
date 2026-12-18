@@ -8,13 +8,12 @@ defined in a yaml configuration file for single model and reference dataset.
 import argparse
 import sys
 
-from aqua.core.exceptions import NoDataError, NotEnoughDataError
 from aqua.core.util import time_to_string
 from aqua.diagnostics.base import DiagnosticCLI, template_parse_arguments
 from aqua.diagnostics.variability_map import PlotVariabilityMap, VariabilityMap
 
-# Default config, in aqua/diagnostics/config/collections/legacy/ocean2d/
-DEFAULT_CONFIG = "config-ocean2d-aviso.yaml"
+# Default config, in aqua/diagnostics/templates/collections/
+DEFAULT_CONFIG = "config-variability_map.yaml"
 DEFAULT_DIAGNOSTIC_NAME = "ocean2d"
 TOOLNAME = "variabilitymap"
 
@@ -52,10 +51,8 @@ def main(argv=None):
         diagnostic_name = tool_dict.get("diagnostic_name", "variability_map")
         dataset = cli.config_dict["datasets"][0]
         # Only the first dataset and the first reference are used
-        entries = [(cli.dataset_args(dataset), dataset)]
         references = cli.config_dict.get("references") or []
-        if references:
-            entries.append((cli.reference_args(references[0]), references[0]))
+        reference = references[0] if references else None
 
         plot_params = tool_dict.get("plot_params", {})
         default_plot = plot_params.get("default", {})
@@ -91,30 +88,45 @@ def main(argv=None):
         for var in tool_dict.get("variables") or []:
             cli.logger.info("VariabilityMap diagnostic for %s", var)
             try:
-                std_maps = [_compute(cli, dataset_args, entry, var, diagnostic_name) for dataset_args, entry in entries]
-            except (NoDataError, NotEnoughDataError, KeyError, ValueError) as e:
-                cli.logger.warning("Skipping %s: %s", var, e)
+                model_map = _compute(cli, cli.dataset_args(dataset), dataset, var, diagnostic_name)
+            except Exception as e:
+                cli.log_failure(e, "variable %s", var)
                 continue
 
-            for std_map in std_maps:
-                info = _plot_info(std_map, var)
-                plot_class.plot(dataset_std=std_map.data_std, **info, **map_args)
-                if region_args["region"] is not None:
-                    plot_class.plot(dataset_std=std_map.data_std, **info, **region_args)
+            ref_map = None
+            if reference is not None:
+                try:
+                    ref_map = _compute(cli, cli.reference_args(reference), reference, var, diagnostic_name)
+                except Exception as e:
+                    cli.log_failure(e, "reference of variable %s", var)
 
-            if len(std_maps) == 2:
-                model_map, ref_map = std_maps
-                ref_info = {f"{key}_ref": value for key, value in _plot_info(ref_map, var).items() if key != "var"}
-                plot_class.plot_diff(
-                    dataset_std=model_map.data_std,
-                    dataset_std_ref=ref_map.data_std,
-                    **_plot_info(model_map, var),
-                    **ref_info,
-                    **common_args,
-                    proj=map_args["proj"],
-                    proj_params=map_args["proj_params"],
-                    contour=True,
-                )
+            for std_map in filter(None, (model_map, ref_map)):
+                info = _plot_info(std_map, var)
+                try:
+                    plot_class.plot(dataset_std=std_map.data_std, **info, **map_args)
+                except Exception as e:
+                    cli.log_failure(e, "map of %s for %s", var, std_map.model)
+                if region_args["region"] is not None:
+                    try:
+                        plot_class.plot(dataset_std=std_map.data_std, **info, **region_args)
+                    except Exception as e:
+                        cli.log_failure(e, "%s map of %s for %s", region_args["region"], var, std_map.model)
+
+            if ref_map is not None:
+                ref_info = _plot_info(ref_map, var)
+                try:
+                    plot_class.plot_diff(
+                        dataset_std=model_map.data_std,
+                        dataset_std_ref=ref_map.data_std,
+                        **_plot_info(model_map, var),
+                        **{f"{key}_ref": ref_info[key] for key in ("catalog", "model", "exp", "startdate", "enddate")},
+                        **common_args,
+                        proj=map_args["proj"],
+                        proj_params=map_args["proj_params"],
+                        contour=True,
+                    )
+                except Exception as e:
+                    cli.log_failure(e, "difference map of %s", var)
             cli.logger.info("VariabilityMap diagnostic for %s completed.", var)
     finally:
         cli.close_dask_cluster()
@@ -140,6 +152,7 @@ def _plot_info(std_map, var):
         "catalog": std_map.catalog,
         "model": std_map.model,
         "exp": std_map.exp,
+        "realization": std_map.realization,
         "startdate": time_to_string(std_map.startdate),
         "enddate": time_to_string(std_map.enddate),
     }
