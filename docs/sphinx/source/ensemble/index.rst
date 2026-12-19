@@ -1,7 +1,7 @@
 .. _ensemble:
 
 Ensemble diagnostics
---------------------
+====================
 
 In many areas of climate research, ensemble analysis is a standard approach to assess the robustness of model results and to quantify the uncertainty linked to numerical simulations.
 By combining multiple simulations, whether from different models, parameter choices, or perturbed initial conditions, ensemble methods provide more reliable estimates of the behaviour of the system being studied.
