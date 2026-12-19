@@ -47,7 +47,8 @@ In `aqua analysis ensemble`, set `seasons: true` in the `params.default` section
 | `zonal` | Zonal mean of 3D variables | `EnsembleZonal`, `PlotEnsembleZonal` |
 | `seaice_2d_bias` | Sea ice fraction and thickness maps of each hemisphere | `EnsembleMaps`, `PlotEnsembleMaps` |
 
-If a realization is missing, a warning names it and the statistics use the remaining ones. A product is skipped with less than two realizations.
+If a realization is missing, a warning names it and the statistics use the remaining ones. Seasonal maps, seasonal cycles, latitude profiles, zonal means and sea ice maps are skipped with less than two realizations.
+Time series and annual maps do not have this check yet: with a single realization the annual maps are produced anyway, and the time series stop the collection with an error.
 
 ## Examples
 
