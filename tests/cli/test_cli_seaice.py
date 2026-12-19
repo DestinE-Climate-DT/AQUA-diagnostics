@@ -93,6 +93,53 @@ class TestMainExecutionFlow:
         mock_plot_cls.assert_not_called()
         mock_plot_2d_cls.assert_not_called()
 
+    @pytest.mark.parametrize("save_netcdf", [True, False])
+    def test_output_options_for_all_products(self, build_config, mock_cluster, mock_si, mocker, save_netcdf):
+        """NetCDF output is optional for models, references and spreads. All plots use the configured DPI."""
+        seaice_cls, plot_cls, map_cls = mock_si
+        seaice = seaice_cls.return_value
+        mocker.patch(f"{CLI_MODULE}.filter_region_list", return_value=["arctic"])
+        seaice.compute_seaice.side_effect = ["ts", ("ref", "std"), "cycle", ("cycle_ref", "cycle_std"), "map", "map_ref"]
+        series = {
+            **BASE_SET,
+            "methods": ["extent"],
+            "varname": {"extent": "siconc"},
+            "references": [{**REFERENCES_TWO[0], "use_for_method": "extent"}],
+            "calc_ref_std": True,
+            "ref_std_freq": "monthly",
+        }
+        config_file = build_config(
+            {
+                "seaice_timeseries": series,
+                "seaice_seasonal_cycle": {**series, "ref_std_freq": "annual"},
+                "seaice_2d_bias": {**BASE_2D_SET, "references": REFERENCES_TWO},
+            },
+            output_overrides={"save_netcdf": save_netcdf, "dpi": 123},
+        )
+
+        main(["--config", config_file])
+
+        calls = seaice.compute_seaice.call_args_list
+        assert [c.kwargs.get("get_seasonal_cycle", False) for c in calls[:4]] == [False, False, True, True]
+        assert [calls[i].kwargs["calc_std_freq"] for i in (1, 3)] == ["monthly", "annual"]
+        assert [c.kwargs["dpi"] for c in plot_cls.call_args_list] == [123, 123]
+        assert [c.kwargs["monthly_std_ref"] for c in plot_cls.call_args_list] == [["std"], ["cycle_std"]]
+        assert map_cls.call_args.kwargs["dpi"] == 123
+        assert plot_cls.return_value.plot_seaice.call_count == 2
+        map_cls.return_value.plot_2d_seaice.assert_called_once()
+        saved = [(c.args[0], c.kwargs["diagnostic_product"]) for c in seaice.save_netcdf.call_args_list]
+        expected = [
+            ("ts", "timeseries"),
+            ("std", "timeseries_std"),
+            ("ref", "timeseries"),
+            ("cycle", "seasonalcycle"),
+            ("cycle_std", "seasonalcycle_std"),
+            ("cycle_ref", "seasonalcycle"),
+            ("map", "bias"),
+            ("map_ref", "bias"),
+        ]
+        assert saved == (expected if save_netcdf else [])
+
     def test_timeseries_full_pipeline(self, build_config, mock_cluster, mock_si):
         """
         With seaice_timeseries enabled, verify the full execution flow:
