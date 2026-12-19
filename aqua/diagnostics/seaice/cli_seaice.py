@@ -37,6 +37,80 @@ def parse_arguments(args):
     return parser.parse_args(args)
 
 
+def _run_timeseries(cli, config, regions_dict, product):
+    """Compute and plot time series or seasonal cycles for one configuration block."""
+    seasonal = product == "seasonalcycle"
+    datasets = cli.config_dict["datasets"]
+    regions = config["regions"]
+    references = config.get("references", [])
+    calc_ref_std = bool(references) and config["calc_ref_std"]
+
+    for method in config["methods"]:
+        cli.logger.info("Computing sea ice %s for %s", product, method)
+        varname = config["varname"][method]
+        monthly_models = []
+        for dataset in datasets:
+            seaice = SeaIce(**cli.dataset_args(dataset), regions=regions, outputdir=cli.outputdir, loglevel=cli.loglevel)
+            result = seaice.compute_seaice(
+                method=method,
+                var=varname,
+                get_seasonal_cycle=seasonal,
+                reader_kwargs=dataset.get("reader_kwargs") or {},
+            )
+            monthly_models.append(result)
+            if cli.save_netcdf:
+                seaice.save_netcdf(
+                    result,
+                    "seaice",
+                    diagnostic_product=product,
+                    extra_keys={"method": method, "source": dataset["source"], "regions_domain": "_".join(regions)},
+                )
+
+        monthly_ref = [None] * len(references)
+        monthly_std_ref = [None] * len(references) if calc_ref_std else None
+        for i, reference in enumerate(references):
+            if reference.get("use_for_method") not in (None, method):
+                cli.logger.info("Skipping reference %s for method %s", reference["model"], method)
+                continue
+
+            ref_regions = filter_region_list(regions_dict, regions, reference.get("domain"), cli.logger)
+            seaice_ref = SeaIce(
+                **cli.reference_args(reference), regions=ref_regions, outputdir=cli.outputdir, loglevel=cli.loglevel
+            )
+            result = seaice_ref.compute_seaice(
+                method=method,
+                var=varname,
+                get_seasonal_cycle=seasonal,
+                calc_std_freq=config.get("ref_std_freq") if calc_ref_std else None,
+                reader_kwargs=reference.get("reader_kwargs") or {},
+            )
+            if calc_ref_std:
+                monthly_ref[i], monthly_std_ref[i] = result
+            else:
+                monthly_ref[i] = result
+
+            if cli.save_netcdf:
+                keys = {"method": method, "source": reference["source"], "regions_domain": "_".join(ref_regions)}
+                if calc_ref_std:
+                    seaice_ref.save_netcdf(monthly_std_ref[i], "seaice", diagnostic_product=f"{product}_std", extra_keys=keys)
+                seaice_ref.save_netcdf(monthly_ref[i], "seaice", diagnostic_product=product, extra_keys=keys)
+
+        plot = PlotSeaIce(
+            catalog=datasets[0]["model"],
+            model=datasets[0]["model"],
+            exp=datasets[0]["exp"],
+            source=datasets[0]["source"],
+            loglevel=cli.loglevel,
+            outputdir=cli.outputdir,
+            rebuild=cli.rebuild,
+            dpi=cli.dpi,
+            monthly_models=monthly_models,
+            monthly_ref=monthly_ref or None,
+            monthly_std_ref=monthly_std_ref,
+        )
+        plot.plot_seaice(plot_type=product, save_format=cli.save_format)
+
+
 def main(argv=None):
     """Run the SeaIce diagnostic CLI.
 
@@ -63,273 +137,10 @@ def main(argv=None):
     # Use the top-level datasets
     datasets = cli.config_dict["datasets"]
 
-    # ============= Sea Ice diagnostic - Timeseries diagnostic ============
-    # =====================================================================
-    if "seaice_timeseries" in cli.config_dict["diagnostics"] and cli.config_dict["diagnostics"]["seaice_timeseries"]["run"]:
-        # Initialise dict to store data to plot
-        plot_ts_seaice = {}
-
-        conf_dict_ts = cli.config_dict["diagnostics"]["seaice_timeseries"]
-        cli.logger.info("Executing Sea ice timeseries diagnostic for loaded config_dict.")
-
-        # Initialize a list of len from the number of datasets
-        for method in conf_dict_ts["methods"]:
-            cli.logger.info(f"Method: {method}")
-
-            # Get info
-            regions = conf_dict_ts["regions"]
-
-            # Initialise monthly_models with the number of datasets
-            monthly_mod = [None] * len(datasets)
-
-            for i, dataset in enumerate(datasets):
-                # Get the variable name for this method from the diagnostic configuration
-                varname = conf_dict_ts["varname"][method]
-                dataset_args = cli.dataset_args(dataset)
-
-                # Integrate by method the model data and store them in a list.
-                seaice = SeaIce(**dataset_args, regions=regions, outputdir=cli.outputdir, loglevel=cli.loglevel)
-
-                monthly_mod[i] = seaice.compute_seaice(
-                    method=method,
-                    var=varname,
-                    reader_kwargs=dataset.get("reader_kwargs") or {},
-                )
-
-                seaice.save_netcdf(
-                    monthly_mod[i],
-                    "seaice",
-                    diagnostic_product="timeseries",
-                    extra_keys={"method": method, "source": dataset["source"], "regions_domain": "_".join(regions)},
-                )
-
-                # Update the dict
-                plot_ts_seaice["monthly_models"] = monthly_mod
-
-            # Initialize a list of len from the number of references
-            if "references" in conf_dict_ts:
-                references = conf_dict_ts["references"]
-
-                # Initialise monthly_refs with the number of refs (also for std)
-                if conf_dict_ts["calc_ref_std"]:
-                    calc_std_freq = conf_dict_ts.get("ref_std_freq", None)
-                    monthly_std_ref = [None] * len(references)
-
-                monthly_ref = [None] * len(references)
-
-                for i, reference in enumerate(references):
-                    use_for_method = reference.get("use_for_method", None)
-                    if use_for_method is not None and use_for_method != method:
-                        cli.logger.info(
-                            f"Skipping ref data {reference['model']}, {reference['exp']}, "
-                            f"{reference['source']} as it is not meant to operate for method: '{method}'"
-                        )
-                        continue
-
-                    domain_ref = reference.get("domain", None)
-
-                    # Filter the region from the domain information
-                    regs_indomain = filter_region_list(regions_dict, regions, domain_ref, cli.logger)
-
-                    # Get reference args and override specific fields
-                    reference_args = cli.reference_args(reference)
-                    reference_args["regions"] = regs_indomain
-
-                    # Integrate by method the reference data and store them in a list
-                    seaice_ref = SeaIce(**reference_args, outputdir=cli.outputdir, loglevel=cli.loglevel)
-
-                    if conf_dict_ts["calc_ref_std"]:
-                        monthly_ref[i], monthly_std_ref[i] = seaice_ref.compute_seaice(
-                            method=method,
-                            var=varname,
-                            calc_std_freq=calc_std_freq,
-                            reader_kwargs=reference.get("reader_kwargs") or {},
-                        )
-
-                        seaice_ref.save_netcdf(
-                            monthly_std_ref[i],
-                            "seaice",
-                            diagnostic_product="timeseries_std",
-                            extra_keys={
-                                "method": method,
-                                "source": reference["source"],
-                                "regions_domain": "_".join(regs_indomain),
-                            },
-                        )
-                    else:
-                        monthly_ref[i] = seaice_ref.compute_seaice(
-                            method=method,
-                            var=varname,
-                            reader_kwargs=reference.get("reader_kwargs") or {},
-                        )
-
-                    seaice_ref.save_netcdf(
-                        monthly_ref[i],
-                        "seaice",
-                        diagnostic_product="timeseries",
-                        extra_keys={
-                            "method": method,
-                            "source": reference["source"],
-                            "regions_domain": "_".join(regs_indomain),
-                        },
-                    )
-
-                # Update the dict
-                plot_ts_seaice["monthly_ref"] = monthly_ref
-                plot_ts_seaice["monthly_std_ref"] = monthly_std_ref if monthly_std_ref else None
-
-            cli.logger.info("Plotting Timeseries")
-
-            # Start plotting
-            psi = PlotSeaIce(
-                catalog=datasets[0]["model"],
-                model=datasets[0]["model"],
-                exp=datasets[0]["exp"],
-                source=datasets[0]["source"],
-                loglevel=cli.loglevel,
-                outputdir=cli.outputdir,
-                rebuild=cli.rebuild,
-                **plot_ts_seaice,
-            )
-
-            psi.plot_seaice(plot_type="timeseries", save_format=cli.save_format)
-
-    # ================ Sea Ice diagnostic - Seasonal Cycle ================
-    # =====================================================================
-    if (
-        "seaice_seasonal_cycle" in cli.config_dict["diagnostics"]
-        and cli.config_dict["diagnostics"]["seaice_seasonal_cycle"]["run"]
-    ):
-        # Initialise dict to store data to plot
-        plot_ts_seaice = {}
-
-        conf_dict_ts = cli.config_dict["diagnostics"]["seaice_seasonal_cycle"]
-        cli.logger.info("Executing Sea ice seasonal cycle diagnostic for loaded config_dict.")
-
-        # Initialize a list of len from the number of datasets
-        for method in conf_dict_ts["methods"]:
-            cli.logger.info(f"Method: {method}")
-
-            # Get info
-            regions = conf_dict_ts["regions"]
-
-            # Initialise monthly_models with the number of datasets
-            monthly_mod = [None] * len(datasets)
-
-            for i, dataset in enumerate(datasets):
-                # Get the variable name for this method from the diagnostic configuration
-                varname = conf_dict_ts["varname"][method]
-                dataset_args = cli.dataset_args(dataset)
-                dataset_args["regions"] = regions
-
-                # Integrate by method the model data and store them in a list.
-                seaice = SeaIce(**dataset_args, outputdir=cli.outputdir, loglevel=cli.loglevel)
-
-                monthly_mod[i] = seaice.compute_seaice(
-                    method=method,
-                    var=varname,
-                    get_seasonal_cycle=True,
-                    reader_kwargs=dataset.get("reader_kwargs") or {},
-                )
-
-                seaice.save_netcdf(
-                    monthly_mod[i],
-                    "seaice",
-                    diagnostic_product="seasonalcycle",
-                    extra_keys={"method": method, "source": dataset["source"], "regions_domain": "_".join(regions)},
-                )
-
-            # Update the dict
-            plot_ts_seaice["monthly_models"] = monthly_mod
-
-            # Initialize a list of len from the number of references
-            if "references" in conf_dict_ts:
-                references = conf_dict_ts["references"]
-
-                # Initialise monthly_refs with the number of refs (also for std)
-                if conf_dict_ts["calc_ref_std"]:
-                    calc_std_freq = conf_dict_ts.get("ref_std_freq", None)
-                    monthly_std_ref = [None] * len(references)
-
-                monthly_ref = [None] * len(references)
-
-                for i, reference in enumerate(references):
-                    use_for_method = reference.get("use_for_method", None)
-                    if use_for_method is not None and use_for_method != method:
-                        cli.logger.info(
-                            f"Skipping ref data {reference['model']}, {reference['exp']}, "
-                            f"{reference['source']} as it is not meant to operate for method: '{method}'"
-                        )
-                        continue
-
-                    domain_ref = reference.get("domain", None)
-
-                    # Filter the region from the domain information
-                    regs_indomain = filter_region_list(regions_dict, regions, domain_ref, cli.logger)
-
-                    # Get reference args and override specific fields
-                    reference_args = cli.reference_args(reference)
-                    reference_args["regions"] = regs_indomain
-
-                    # Integrate by method the reference data and store them in a list.
-                    seaice_ref = SeaIce(**reference_args, outputdir=cli.outputdir, loglevel=cli.loglevel)
-
-                    if conf_dict_ts["calc_ref_std"]:
-                        monthly_ref[i], monthly_std_ref[i] = seaice_ref.compute_seaice(
-                            method=method,
-                            var=varname,
-                            calc_std_freq=calc_std_freq,
-                            get_seasonal_cycle=True,
-                            reader_kwargs=reference.get("reader_kwargs") or {},
-                        )
-                        seaice_ref.save_netcdf(
-                            monthly_std_ref[i],
-                            "seaice",
-                            diagnostic_product="seasonalcycle_std",
-                            extra_keys={
-                                "method": method,
-                                "source": reference["source"],
-                                "regions_domain": "_".join(regs_indomain),
-                            },
-                        )
-                    else:
-                        monthly_ref[i] = seaice_ref.compute_seaice(
-                            method=method,
-                            var=varname,
-                            get_seasonal_cycle=True,
-                            reader_kwargs=reference.get("reader_kwargs") or {},
-                        )
-
-                    seaice_ref.save_netcdf(
-                        monthly_ref[i],
-                        "seaice",
-                        diagnostic_product="seasonalcycle",
-                        extra_keys={
-                            "method": method,
-                            "source": reference["source"],
-                            "regions_domain": "_".join(regs_indomain),
-                        },
-                    )
-
-                # Update the dict
-                plot_ts_seaice["monthly_ref"] = monthly_ref
-                plot_ts_seaice["monthly_std_ref"] = monthly_std_ref if monthly_std_ref else None
-
-            cli.logger.info("Plotting Seasonal Cycle")
-
-            # Start plotting
-            psi = PlotSeaIce(
-                catalog=datasets[0]["model"],
-                model=datasets[0]["model"],
-                exp=datasets[0]["exp"],
-                source=datasets[0]["source"],
-                loglevel=cli.loglevel,
-                outputdir=cli.outputdir,
-                rebuild=cli.rebuild,
-                **plot_ts_seaice,
-            )
-
-            psi.plot_seaice(plot_type="seasonalcycle", save_format=cli.save_format)
+    for key, product in (("seaice_timeseries", "timeseries"), ("seaice_seasonal_cycle", "seasonalcycle")):
+        config = cli.config_dict["diagnostics"].get(key)
+        if config and config["run"]:
+            _run_timeseries(cli, config, regions_dict, product)
 
     # ================ Sea Ice diagnostic - 2D Bias Maps ================
     # ===================================================================
@@ -369,17 +180,18 @@ def main(argv=None):
                     reader_kwargs=dataset.get("reader_kwargs") or {},
                 )
 
-                seaice.save_netcdf(
-                    clims_mod[i],
-                    "seaice",
-                    diagnostic_product="bias",
-                    extra_keys={
-                        "method": method,
-                        "source": dataset["source"],
-                        "exp": dataset["exp"],
-                        "regions_domain": "_".join(regions),
-                    },
-                )
+                if cli.save_netcdf:
+                    seaice.save_netcdf(
+                        clims_mod[i],
+                        "seaice",
+                        diagnostic_product="bias",
+                        extra_keys={
+                            "method": method,
+                            "source": dataset["source"],
+                            "exp": dataset["exp"],
+                            "regions_domain": "_".join(regions),
+                        },
+                    )
 
             plot_bias_seaice["models"] = clims_mod
 
@@ -419,17 +231,18 @@ def main(argv=None):
                         reader_kwargs=reference.get("reader_kwargs") or {},
                     )
 
-                    seaice_ref.save_netcdf(
-                        clims_ref[i],
-                        "seaice",
-                        diagnostic_product="bias",
-                        extra_keys={
-                            "method": method,
-                            "source": reference["source"],
-                            "exp": reference["exp"],
-                            "regions_domain": "_".join(regs_indomain),
-                        },
-                    )
+                    if cli.save_netcdf:
+                        seaice_ref.save_netcdf(
+                            clims_ref[i],
+                            "seaice",
+                            diagnostic_product="bias",
+                            extra_keys={
+                                "method": method,
+                                "source": reference["source"],
+                                "exp": reference["exp"],
+                                "regions_domain": "_".join(regs_indomain),
+                            },
+                        )
 
                 plot_bias_seaice["ref"] = clims_ref
 
@@ -446,6 +259,7 @@ def main(argv=None):
                 regions_to_plot=longregs_indomain,
                 outputdir=cli.outputdir,
                 rebuild=cli.rebuild,
+                dpi=cli.dpi,
                 loglevel=cli.config_dict["setup"]["loglevel"],
             )
 
@@ -456,7 +270,6 @@ def main(argv=None):
                 projkw=projkw,
                 plot_ref_contour=True if method == "fraction" else False,
                 save_format=cli.save_format,
-                dpi=cli.dpi,
             )
 
     cli.close_dask_cluster()
