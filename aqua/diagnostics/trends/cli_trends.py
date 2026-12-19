@@ -16,7 +16,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from aqua.core.exceptions import NoDataError, NotEnoughDataError
+from aqua.core.exceptions import NoDataError
 from aqua.core.util import DEFAULT_REALIZATION, to_list
 from aqua.diagnostics.base import DiagnosticCLI, get_diagnostic_configpath, load_var_config, template_parse_arguments
 from aqua.diagnostics.trends import PlotTrends, Trends
@@ -35,7 +35,7 @@ def parse_arguments(args):
     return template_parse_arguments(parser).parse_args(args)
 
 
-def _save_and_plot(cli, diagnostic, coefficients, config):
+def _save_and_plot(cli, diagnostic, coefficients, config, region):
     """Write coefficients and plot horizontal fields according to output settings."""
     if cli.save_netcdf and not cli.plot_only:
         diagnostic.save_netcdf(data=coefficients, outputdir=cli.outputdir, rebuild=cli.rebuild)
@@ -52,48 +52,71 @@ def _save_and_plot(cli, diagnostic, coefficients, config):
     )
     plot_params = config.get("plot_params") or {}
     default_params = plot_params.get("default") or {}
+    # Plots: the netCDF are already saved, so a failure here only skips that figure
     for var in coefficients.data_vars:
         var_params = {**default_params, **(plot_params.get(var) or {})}
-        plotter.plot_trend(var=var, **var_params, rebuild=cli.rebuild, save_format=cli.save_format, dpi=cli.dpi)
+        try:
+            plotter.plot_trend(var=var, **var_params, rebuild=cli.rebuild, save_format=cli.save_format, dpi=cli.dpi)
+        except Exception as e:
+            cli.log_failure(
+                e,
+                "trend plot of %s for dataset %s/%s/%s in region %s",
+                var,
+                diagnostic.model,
+                diagnostic.exp,
+                diagnostic.source,
+                region or "global",
+            )
 
 
 def _process_dataset(cli, dataset, config):
-    """Retrieve once and produce independent regional outputs for one dataset."""
+    """Retrieve once and produce independent regional outputs for one dataset.
+
+    A failing region is logged and skipped; any other failure is left to the caller, which skips the dataset.
+    """
     dataset_args = cli.dataset_args(dataset)
     reader_kwargs = dataset.get("reader_kwargs") or {}
     variables = to_list(config.get("var"))
-    if not variables:
-        raise ValueError("diagnostics.trends.var must specify at least one variable.")
-
     regions = to_list(config.get("regions")) or [None]
     dim_mean = config.get("dim_mean")
-
-    if dim_mean is not None and not to_list(dim_mean):
-        raise ValueError("dim_mean must be null or specify at least one dimension.")
     diagnostic_name = config.get("diagnostic_name", "trends")
     diagnostic = Trends(**dataset_args, diagnostic_name=diagnostic_name, loglevel=cli.loglevel)
 
     if cli.plot_only:
         diagnostic.realization = reader_kwargs.get("realization", DEFAULT_REALIZATION)
+        # A missing file skips only its region
         for region in regions:
-            region_name, _, _ = diagnostic._set_region(region=region)
-            extra_keys = {}
-            if region_name is not None:
-                extra_keys["region"] = region_name
-            if dim_mean is not None:
-                extra_keys["dim_mean"] = "_".join(to_list(dim_mean))
-            coefficients = diagnostic.load_netcdf(
-                diagnostic=diagnostic_name,
-                diagnostic_product="trend",
-                outputdir=cli.outputdir,
-                extra_keys=extra_keys,
-                startdate=dataset_args["startdate"],
-                enddate=dataset_args["enddate"],
-                expect_netcdf=True,
-            )
-            if coefficients is None:
-                raise NoDataError(f"No saved trend coefficients found for {dataset['model']} {dataset['exp']} in {region}.")
-            _save_and_plot(cli, diagnostic, coefficients[variables], config)
+            try:
+                region_name, _, _ = diagnostic._set_region(region=region)
+                extra_keys = {}
+                if region_name is not None:
+                    extra_keys["region"] = region_name
+                if dim_mean is not None:
+                    extra_keys["dim_mean"] = "_".join(to_list(dim_mean))
+                coefficients = diagnostic.load_netcdf(
+                    diagnostic=diagnostic_name,
+                    diagnostic_product="trend",
+                    outputdir=cli.outputdir,
+                    extra_keys=extra_keys,
+                    startdate=dataset_args["startdate"],
+                    enddate=dataset_args["enddate"],
+                    expect_netcdf=True,
+                )
+                if coefficients is None:
+                    raise NoDataError(
+                        f"No saved trend coefficients found for {dataset['model']} {dataset['exp']} in {region}."
+                    )
+                _save_and_plot(cli, diagnostic, coefficients[variables], config, region)
+            except Exception as e:
+                cli.log_failure(
+                    e,
+                    "dataset %s/%s/%s for %s in region %s",
+                    dataset["model"],
+                    dataset["exp"],
+                    dataset["source"],
+                    ", ".join(variables),
+                    region or "global",
+                )
         return
 
     units = {}
@@ -107,14 +130,28 @@ def _process_dataset(cli, dataset, config):
         # Execute once at output time; regional selection also gets concrete coordinates.
         if cli.save_netcdf or (config.get("plot", True) and cli.save_format):
             coefficients = coefficients.compute()
-        for region in regions:
-            regional = coefficients if region is None else diagnostic.select_region(data=coefficients, region=region)["data"]
-            _save_and_plot(cli, diagnostic, regional, config)
-    else:
-        # A dimensional mean depends on the region and must precede each fit.
-        for region in regions:
-            coefficients = diagnostic.compute_trend(region=region, dim_mean=dim_mean)
-            _save_and_plot(cli, diagnostic, coefficients, config)
+
+    # A failing region is skipped and the others are saved and plotted
+    for region in regions:
+        try:
+            if dim_mean is None:
+                regional = (
+                    coefficients if region is None else diagnostic.select_region(data=coefficients, region=region)["data"]
+                )
+            else:
+                # A dimensional mean depends on the region and must precede each fit.
+                regional = diagnostic.compute_trend(region=region, dim_mean=dim_mean)
+            _save_and_plot(cli, diagnostic, regional, config, region)
+        except Exception as e:
+            cli.log_failure(
+                e,
+                "dataset %s/%s/%s for %s in region %s",
+                dataset["model"],
+                dataset["exp"],
+                dataset["source"],
+                ", ".join(variables),
+                region or "global",
+            )
 
 
 def main(argv=None):
@@ -124,9 +161,7 @@ def main(argv=None):
         argv (list, optional): Arguments. Defaults to sys.argv[1:].
 
     Raises:
-        ValueError: When variables or plot dimensions are invalid.
-        NoDataError: When requested saved coefficients are unavailable.
-        NotEnoughDataError: When the input does not meet annual coverage requirements.
+        ValueError: When no dataset or variable is configured, or ``dim_mean`` is empty.
     """
     args = parse_arguments(argv if argv is not None else sys.argv[1:])
     if args.config is None:
@@ -139,18 +174,28 @@ def main(argv=None):
         cli.logger.info("Generic trend diagnostic is disabled.")
         return
 
+    # Configuration errors stop the whole run
     datasets = cli.config_dict.get("datasets") or []
     if not datasets:
         raise ValueError("At least one dataset must be configured for generic trends.")
+    variables = to_list(config.get("var"))
+    if not variables:
+        raise ValueError("diagnostics.trends.var must specify at least one variable.")
+    dim_mean = config.get("dim_mean")
+    if dim_mean is not None and not to_list(dim_mean):
+        raise ValueError("dim_mean must be null or specify at least one dimension.")
 
     try:
         cli.open_dask_cluster()
         for dataset in datasets:
             cli.logger.info("Processing trends for %s/%s/%s", dataset["model"], dataset["exp"], dataset["source"])
-            _process_dataset(cli, dataset, config)
-    except (NoDataError, NotEnoughDataError) as exc:
-        cli.logger.error("Trend diagnostic failed: %s", exc)
-        raise
+            # A failing dataset is skipped with all its variables, which are retrieved and saved together
+            try:
+                _process_dataset(cli, dataset, config)
+            except Exception as e:
+                cli.log_failure(
+                    e, "dataset %s/%s/%s for %s", dataset["model"], dataset["exp"], dataset["source"], ", ".join(variables)
+                )
     finally:
         cli.close_dask_cluster()
 
