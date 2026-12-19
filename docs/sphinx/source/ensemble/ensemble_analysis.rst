@@ -113,8 +113,17 @@ Missing realizations
 --------------------
 
 If the file of a realization is missing, a warning lists the realizations involved and the statistics are computed from the remaining ones.
-A product is skipped if less than two realizations are available.
+Seasonal maps, seasonal cycles, latitude profiles, zonal means and sea ice maps are skipped if less than two realizations are available.
+Time series and annual maps do not have this check yet: with a single realization the annual maps are produced anyway,
+and the time series stop the collection with an error.
 Check the logs of each collection: a warning does not make the analysis fail, and the statistics of a variable may then use fewer members than those of the others.
 
 Reference data is read from the output of the realizations too, from the first folder that contains it.
 If it is not available, only the ensemble products are plotted.
+
+Authors and contributors
+------------------------
+
+This diagnostic is authored and maintained by Maqsood Mubarak Rajput (`@maqsoodrajput <https://github.com/maqsoodrajput>`_, `maqsoodmubarak.rajput@awi.de <mailto:maqsoodmubarak.rajput@awi.de>`_).
+Contributions are welcome — please open an issue or a pull request.
+For questions or suggestions, contact the AQUA team or the maintainers.

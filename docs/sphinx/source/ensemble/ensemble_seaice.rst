@@ -112,3 +112,10 @@ Example plot
    :width: 100%
 
    Difference between the ensemble mean sea ice fraction of three IFS-NEMO members and OSI-SAF, in March and September.
+
+Authors and contributors
+------------------------
+
+This diagnostic is authored and maintained by Maqsood Mubarak Rajput (`@maqsoodrajput <https://github.com/maqsoodrajput>`_, `maqsoodmubarak.rajput@awi.de <mailto:maqsoodmubarak.rajput@awi.de>`_).
+Contributions are welcome — please open an issue or a pull request.
+For questions or suggestions, contact the AQUA team or the maintainers.
