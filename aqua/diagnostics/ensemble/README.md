@@ -6,7 +6,7 @@ The ensemble module computes mean and standard deviation of climate model data.
 
 ## Table of Contents
 
-- [Ensemble statistics](#Ensemble-statistics)
+- [Ensemble statistics](#ensemble-statistics)
   - [Description](#description)
   - [Table of Contents](#table-of-contents)
   - [Installation Instructions](#installation-instructions)
@@ -20,7 +20,7 @@ The ensemble module computes mean and standard deviation of climate model data.
 
 To install this diagnostic you can use conda.
 
-No more environments than the regular AQUA-diagnostics ones (located in `./environment.yaml`) are needed.
+No more environments than the regular AQUA-diagnostics ones (located in `./environment.yml`) are needed.
 Refer to the AQUA documentation for more information.
 
 ## Data requirements
@@ -54,11 +54,11 @@ If a realization is missing, a warning names it and the statistics use the remai
 The `notebooks` folder contains notebooks with examples of how to use the ensemble module and its main functions.
 Please note that notebooks may load data from the DKRZ cluster, so they may not work outside of levante.
 
-- [Example of how to use the 1D ensemble of timeseries](https://github.com/DestinE-Climate-DT/AQUA/blob/main/notebooks/diagnostics/ensemble/ensemble_timeseries.ipynb)
+- [Example of how to use the 1D ensemble of timeseries](https://github.com/DestinE-Climate-DT/AQUA-diagnostics/blob/main/notebooks/diagnostics/ensemble/ensemble_timeseries.ipynb)
 
-- [Example of how to use the 2D Maps (lon-lat) ensemble of atmglobalmean](https://github.com/DestinE-Climate-DT/AQUA/blob/main/notebooks/diagnostics/ensemble/ensemble_global_2D.ipynb)
+- [Example of how to use the 2D Maps (lon-lat) ensemble of atmglobalmean](https://github.com/DestinE-Climate-DT/AQUA-diagnostics/blob/main/notebooks/diagnostics/ensemble/ensemble_global_2D.ipynb)
 
-- [Example of how to use the 2D Zonal (lev-lat) ensemble of temperature](https://github.com/DestinE-Climate-DT/AQUA/blob/main/notebooks/diagnostics/ensemble/ensemble_zonalaverage.ipynb)
+- [Example of how to use the 2D Zonal (lev-lat) ensemble of temperature](https://github.com/DestinE-Climate-DT/AQUA-diagnostics/blob/main/notebooks/diagnostics/ensemble/ensemble_zonalaverage.ipynb)
 
 - [Example of how to use the ensemble of latitude profiles and seasonal cycles](https://github.com/DestinE-Climate-DT/AQUA-diagnostics/blob/main/notebooks/diagnostics/ensemble/ensemble_profiles.ipynb)
 
