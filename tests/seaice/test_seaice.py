@@ -149,7 +149,6 @@ class TestSeaIce:
         var_name = f"sea_ice_{method}_{regionlower}"
         assert result[var_name].values[0] == pytest.approx(value, rel=approx_rel)
 
-    ################## TO be implemented ###################
     @pytest.mark.parametrize(
         ("method", "region", "value", "variable", "expect_exception"),
         [
@@ -158,16 +157,10 @@ class TestSeaIce:
             ("thickness", "antarctic", 0.0619, "sithick", None),
             # Invalid cases (Errors expected)
             ("fraction", [1, 2, 3], None, "siconc", ValueError),
-            # ('wrong_method', 'antarctic',   None, None, 'siconc',   None, ValueError, "Invalid method"),
-            # ('fraction',     'weddell_sea', None, None, 'errorvar', None, KeyError, None),
-            # ('thickness',    'antarctic',   None, None, 'errorvar', None, KeyError, None),
-            # # Invalid standard deviation cases
-            # ('extent', 'weddell_sea', None, None, 'errorvar', None, KeyError, None),
-            # ('volume', 'antarctic',   None, None, 'errorvar', None, KeyError, None)
         ],
     )
     def test_seaice_2d_monthly_climatology(self, method, region, value, variable, expect_exception):
-        """Test sea ice computation for 2D monthly climatology including std for both valid and invalid cases."""
+        """Check monthly mean maps and invalid region handling."""
 
         def create_seaice():
             return SeaIce(
@@ -206,6 +199,39 @@ class TestSeaIce:
         meanres = result_data.mean(skipna=True).values
 
         assert meanres == pytest.approx(value, rel=approx_rel, abs=abs_rel)
+
+    @pytest.mark.parametrize(
+        ("method", "stat", "freq", "units", "dim", "labels", "arctic", "antarctic"),
+        [
+            ("fraction", "mean", "monthly", "1", "month", [3, 9], [0.34108, 0.19711], [0.01167, 0.14395]),
+            ("thickness", "std", "annual", "m", "year", [1991, 1994], [0.16603, 0.18719], [0.03950, 0.04647]),
+        ],
+    )
+    def test_seaice_2d_hemispheres(self, method, stat, freq, units, dim, labels, arctic, antarctic):
+        """Selecting both hemispheres from one field keeps masks and metadata independent."""
+        seaice = SeaIce(
+            catalog=catalog,
+            model=model,
+            exp=exp,
+            source=source,
+            startdate="1991-01-01",
+            enddate="1994-12-31",
+            regions=["arctic", "antarctic"],
+            regrid="r100",
+            loglevel=loglevel,
+        )
+        result = seaice.compute_seaice(method=method, stat=stat, freq=freq)
+
+        assert "AQUA_region" not in seaice.data[seaice.var].attrs
+        for region, expected in [("arctic", arctic), ("antarctic", antarctic)]:
+            field = result[f"sea_ice_{method}_{region}"]
+            assert field.attrs["AQUA_region"] == region.capitalize()
+            assert field.attrs["units"] == units
+            assert f"sea ice {method} climatology" in field.attrs["history"]
+            opposite = field.lat < 0 if region == "arctic" else field.lat > 0
+            assert field.isel(lat=opposite).isnull().all()
+            means = field.sel({dim: labels}).mean(("lat", "lon"))
+            assert means.values == pytest.approx(expected, rel=approx_rel, abs=abs_rel)
 
     def test_seaice_std_uses_std_window_dates(self):
         """Std result metadata uses std_startdate/std_enddate when provided."""
