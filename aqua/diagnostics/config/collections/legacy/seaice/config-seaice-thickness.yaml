@@ -141,3 +141,18 @@ diagnostics:
     # -- PSC for thickness in SH --
     - <<: *ref_psc_sh
       use_for_method: "thickness"
+    # Settings of the ensemble mean and STD maps of aqua analysis ensemble (the bias of the ensemble mean is drawn as above)
+    ensemble_plot:
+      arctic:
+        projection: 'nh_polar_stereo'
+        extent: [-180, 180, 50, 90]
+      antarctic:
+        projection: 'sh_polar_stereo'
+        extent: [-180, 180, -90, -50]
+      thickness:
+        vmin_ensemble: 0
+        vmax_ensemble: 4
+        vmax_std_ensemble: 0.5
+        cmap_ensemble: 'Blues_r'
+        cmap_std_ensemble: 'viridis'
+        cbar_label: 'Sea ice thickness [m]'

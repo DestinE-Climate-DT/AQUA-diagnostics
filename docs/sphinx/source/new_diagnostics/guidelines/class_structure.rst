@@ -59,6 +59,7 @@ Each diagnostic class must:
 - Specific substep should be called ``evaluate_<substep>()``.
 - The computed results should be stored as class attributes.
 - Implement a ``save_netcdf()`` method to save the results in NetCDF format, if an expansion of the ``Diagnostic.save_netcdf()`` method is needed.
+  A result computed as a DataArray can be passed as it is: ``Diagnostic.save_netcdf()`` loads it and writes it as a Dataset, so it needs a name.
 - Implement a ``load()`` method that populates the same result attributes from the NetCDF files, mirroring ``save_netcdf()``.
   The two must use the same ``diagnostic_product`` and filename keys. A mismatch goes unnoticed in a normal run, where ``load()``
   finds nothing and the results in memory are plotted, and only shows up when plotting from previous results: cover it with a
@@ -109,6 +110,25 @@ Command-Line Interface (CLI)
 A CLI is available to streamline the execution of diagnostics and comparisons.
 It should have a minimal mandatory set of arguments and be able to parse additional arguments if necessary (See :ref:`diagnostics-cli-arguments`).
 
+A failure in one part of the diagnostic must not stop the rest of the run, which in ``aqua analysis`` shares its Dask cluster
+with the other diagnostics. Every unit that can fail on its own (a variable, a region, a dataset, a reference, a sub-diagnostic)
+is therefore wrapped in its own ``try``/``except`` block, which reports the failure with the ``log_failure`` method of ``DiagnosticCLI``
+and moves on to the next unit:
+
+.. code-block:: python
+
+    for region in regions:
+        try:
+            ...
+        except Exception as e:
+            cli.log_failure(e, "variable %s in region %s", var, region)
+
+Every failure is logged as an error, so that the ``aqua analysis`` report flags the diagnostic.
+Missing or insufficient data (``NoDataError``, ``NotEnoughDataError``) are logged without traceback, any other exception
+together with its traceback, so that the log shows where the problem was raised.
+A failing dataset is skipped and the other datasets are still plotted. A failing reference is left out of the plot,
+unless the diagnostic cannot do without it (e.g. a bias map), in which case that figure is skipped.
+
 .. _configuration-file-guidelines:
 
 Configuration file
@@ -151,8 +171,14 @@ The configuration files shipped with AQUA-diagnostics are copied in the AQUA con
 (by default ``$HOME/.aqua``) by the ``aqua install`` command of the AQUA console (see :ref:`getting_started`).
 The console finds them through the ``aqua.plugins`` entry point declared in the ``pyproject.toml`` of the package,
 which points to the ``get_install_dirs()`` function of ``aqua.diagnostics``.
-This function returns the folders to be installed (``DIAGNOSTIC_CONFIG_DIRECTORIES`` and
-``DIAGNOSTIC_TEMPLATE_DIRECTORIES`` in ``aqua/diagnostics/__init__.py``).
+This function returns the folders to be installed following the plugin contract version 2 of AQUA-core
+(``DIAGNOSTIC_PROJECT_DIRECTORIES``, ``DIAGNOSTIC_EXCLUSIVE_DIRECTORIES`` and ``DIAGNOSTIC_SHARED_DIRECTORIES``
+in ``aqua/diagnostics/__init__.py``), named after who owns what is installed.
+AQUA-diagnostics is the ``diagnostics`` project (the name of its entry point; the term "project" is provisional):
+``analysis`` and ``collections`` are *project* folders, installed in a ``diagnostics`` subfolder
+so that other projects can install their own next to them; ``definitions`` is an *exclusive* folder, owned by
+AQUA-diagnostics alone; ``tools`` and ``templates`` are *shared* folders, where each tool (``tools/ecmean``) and
+``templates/collections`` are installed next to the entries of AQUA-core and of the other projects.
 The mechanism is described in the AQUA-core
 `documentation <https://aqua.readthedocs.io/en/latest/aqua_console.html#how-aqua-discovers-installable-components>`_.
 
@@ -173,7 +199,9 @@ After the installation the folder structure is:
 
     $HOME/.aqua/
         ├── analysis/
+        │   └── diagnostics/
         ├── collections/
+        │   └── diagnostics/
         ├── definitions/
         │   └── regions.yaml
         ├── templates/
@@ -194,6 +222,10 @@ so with the limits alone the mean would silently be global.
 
 The ``tools/`` folder contains a subfolder only for the diagnostics that need settings or lookup files
 *specific to that diagnostic* (e.g. custom index definitions for teleconnections).
+Read it with ``get_diagnostic_configpath("<diagnostic>", folder="tools")``, which returns
+``<config folder>/tools/<diagnostic>``: the tools folder is shared and does not depend on the active project,
+so the name of the subfolder must be unique among the installed projects.
+A command line interface run without ``--config`` reads its ``default_config`` from ``templates/collections``.
 
 .. note::
     If AQUA-diagnostics is installed in editable mode, with ``aqua install <machine> --diagnostics <path/to/AQUA-diagnostics>``,

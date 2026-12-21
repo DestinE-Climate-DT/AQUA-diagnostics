@@ -2,6 +2,7 @@ import os
 
 import matplotlib
 import pytest
+import xarray as xr
 
 from aqua.diagnostics.teleconnections import NAO, PlotNAO
 from tests.shared_constants import APPROX_REL, DPI, LOGLEVEL
@@ -37,9 +38,14 @@ def test_nao(tmp_path):
     netcdf_path = os.path.join(tmp_path, "netcdf")
     filename = "nao.index.ci.IFS.test-tco79.r1.nc"
     assert (os.path.exists(os.path.join(netcdf_path, filename))) is True
+    with xr.open_dataset(os.path.join(netcdf_path, filename)) as saved:
+        assert saved.attrs["AQUA_startdate"] == "1989-01-01"
 
     # Regression and correlation computation
     reg_DJF = nao.compute_regression(season="DJF")
+    # Saving keeps the result in memory, so that the plots do not compute it again
+    nao.save_netcdf(reg_DJF, diagnostic="nao", diagnostic_product="regression", outputdir=tmp_path)
+    assert reg_DJF.chunks is None
     assert reg_DJF.isel(lon=4, lat=23).values == pytest.approx(80.99873476, rel=approx_rel)
     cor = nao.compute_correlation()
     assert cor.isel(lon=4, lat=23).values == pytest.approx(0.00220419, rel=approx_rel)

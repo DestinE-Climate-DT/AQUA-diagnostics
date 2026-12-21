@@ -119,3 +119,78 @@ class TestMainExecutionFlow:
         assert first_run.kwargs["var"] == "2t"
         assert first_run.kwargs["units"] == "K"
         assert first_run.kwargs["long_name"] == "Temperature"
+
+    def test_failing_dataset_is_skipped(self, build_config, mock_cluster, mock_hist):
+        """A failing dataset is skipped: the other dataset and the reference are still plotted."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        # first dataset, second dataset, reference
+        mock_hist_cls.return_value.run.side_effect = [RuntimeError("boom"), None, None]
+        config_file = build_config(
+            {"histogram": BASE_HIST},
+            datasets=[
+                {"catalog": "c1", "model": "M1", "exp": "e1", "source": "s1"},
+                {"catalog": "c2", "model": "M2", "exp": "e2", "source": "s2"},
+            ],
+        )
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        assert len(mock_plot_cls.call_args.kwargs["data"]) == 1
+        assert mock_plot_cls.call_args.kwargs["ref_data"] is not None
+
+    def test_failing_reference_is_left_out(self, build_config, mock_cluster, mock_hist):
+        """A failing reference is left out: the dataset is plotted without it."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        # dataset, reference
+        mock_hist_cls.return_value.run.side_effect = [None, RuntimeError("boom")]
+        config_file = build_config({"histogram": BASE_HIST})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        assert mock_plot_cls.call_args.kwargs["ref_data"] is None
+        mock_plot_cls.return_value.run.assert_called_once()
+
+    def test_all_datasets_failing_skip_the_plot(self, build_config, mock_cluster, mock_hist):
+        """When every dataset fails, the reference is not computed and nothing is plotted."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        mock_hist_cls.return_value.run.side_effect = RuntimeError("boom")
+        config_file = build_config({"histogram": BASE_HIST})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_hist_cls.return_value.run.assert_called_once()  # the dataset only, not the reference
+        mock_plot_cls.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "output, runs, saves, loads",
+        [
+            ({}, True, True, True),  # compute, save and plot from the file just written
+            ({"save_netcdf": False}, True, False, False),  # compute and plot from memory only
+            ({"plot_only": True}, False, None, True),  # no evaluation, plot from a previous file
+        ],
+    )
+    def test_plot_only_and_save_netcdf(self, build_config, mock_cluster, mock_hist, output, runs, saves, loads):
+        """plot_only skips the evaluation, save_netcdf only decides whether the results are written."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        mock_hist_instance = mock_hist_cls.return_value
+        config_file = build_config({"histogram": BASE_HIST}, output_overrides=output)
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        # 1 dataset + 1 reference
+        assert mock_hist_instance.run.call_count == (2 if runs else 0)
+        for call in mock_hist_instance.run.call_args_list:
+            assert call.kwargs["save_netcdf"] is saves
+        # Loading unsaved results would replace them with an older file on disk
+        assert mock_hist_instance.load.call_count == (2 if loads else 0)
+        mock_plot_cls.assert_called_once()
+
+    def test_plot_only_without_results(self, build_config, mock_cluster, mock_hist):
+        """With no file to plot from, the plot is skipped instead of failing."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        mock_hist_cls.return_value.histogram_data = None
+        config_file = build_config({"histogram": BASE_HIST}, output_overrides={"plot_only": True})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_plot_cls.assert_not_called()

@@ -113,38 +113,44 @@ def close_cluster(client, cluster, private_cluster, loglevel: str = "WARNING"):
         logger.debug("Dask cluster closed.")
 
 
-def get_diagnostic_configpath(diagnostic: str, folder="collections", loglevel="WARNING") -> str:
+def get_diagnostic_configpath(diagnostic: str, folder="templates", loglevel="WARNING") -> str:
     """
     Get the path to the diagnostic configuration directory.
 
     Args:
         diagnostic (str): diagnostic name
-        folder (str): folder name. Default is "collections". Can be "tools" as well.
+        folder (str): "templates" (default) for the blank collection templates in ``templates/collections``,
+            or "tools" for the static files of the tool in ``tools/<diagnostic>``. Both are shared folders of the
+            AQUA configuration folder: they do not depend on the active project.
         loglevel (str): logging level. Default is 'WARNING'.
 
     Returns:
         str: path to the diagnostic configuration directory
+
+    Raises:
+        ValueError: if ``folder`` is not "templates" or "tools".
     """
+    if folder not in ("tools", "templates"):
+        raise ValueError(f"Invalid folder name: {folder}. Must be 'tools' or 'templates'.")
     logger = log_configure(log_name="get_diagnostic_configpath", log_level=loglevel)
     configdir = ConfigLocator(logger=logger).configdir
-    if folder == "templates":
-        return os.path.join(configdir, folder, "collections")
-    if folder in ["collections", "tools"]:
-        return os.path.join(configdir, folder, diagnostic)
-    raise ValueError(f"Invalid folder name: {folder}. Must be 'collections', 'tools', or 'templates'.")
+    if folder == "tools":
+        return os.path.join(configdir, "tools", diagnostic)
+    return os.path.join(configdir, "templates", "collections")
 
 
 def load_diagnostic_config(
-    diagnostic: str, config: str = None, default_config: str = None, folder="collections", loglevel: str = "WARNING"
+    diagnostic: str, config: str = None, default_config: str = None, folder="templates", loglevel: str = "WARNING"
 ):
     """
     Load the diagnostic configuration file and return the configuration dictionary.
 
     Args:
         diagnostic (str): diagnostic name
-        default_config (str): default config file name. If not provided, it defaults to "config-{diagnostic}.yaml".
-        config (str): config argument can modify the default configuration file.
-        folder (str): folder name. Default is "collections". Can be "tools" or "templates" as well.
+        config (str): configuration file. If provided, it is loaded and the other arguments are ignored.
+        default_config (str): file loaded from ``folder`` when ``config`` is not provided.
+            Defaults to "config-{diagnostic}.yaml".
+        folder (str): "templates" (default, ``templates/collections``) or "tools" (``tools/<diagnostic>``).
         loglevel (str): logging level. Default is 'WARNING'.
 
     Returns:
