@@ -46,6 +46,12 @@ def test_disabled_generic_ignores_enabled_ocean(build_config, mock_cluster, mock
     default_path.assert_not_called()
 
 
+@pytest.mark.parametrize("key", ["var", "dim_mean"])
+def test_config_errors_stop_the_run(build_config, mock_cluster, mock_trend, key):
+    with pytest.raises(ValueError, match=key):
+        main(["--config", build_config({"trends": {**BASE_CONFIG, key: []}})])
+
+
 @pytest.mark.parametrize("dim_mean", [None, "lon"])
 def test_regional_computation_and_cli_overrides(build_config, mock_cluster, mock_trend, dim_mean):
     config = build_config({"trends": {**BASE_CONFIG, "dim_mean": dim_mean, "plot": dim_mean is None}})
