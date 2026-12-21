@@ -143,6 +143,24 @@ def test_failing_dataset_is_skipped(build_config, mock_cluster, mock_trend):
     instance.save_netcdf.assert_called_once()
 
 
+@pytest.mark.parametrize("dim_mean", [None, "lon"])
+def test_failing_region_is_skipped(build_config, mock_cluster, mock_trend, dim_mean):
+    instance = mock_trend[0].return_value
+    coefficients = instance.compute_trend.return_value
+    instance.select_region.side_effect = ValueError("Region 'tropics' not found")
+
+    def compute_trend(region=None, dim_mean=None):
+        if region == "tropics":
+            raise ValueError("Region 'tropics' not found")
+        return coefficients
+
+    instance.compute_trend.side_effect = compute_trend
+    # The failing region comes first, so the global one is saved only if the failure is skipped
+    trends = {**BASE_CONFIG, "regions": ["tropics", None], "dim_mean": dim_mean}
+    main(["--config", build_config({"trends": trends})])
+    instance.save_netcdf.assert_called_once()
+
+
 def test_missing_plot_only_output_skips_only_its_region(build_config, mock_cluster, mock_trend):
     config = build_config({"trends": BASE_CONFIG}, output_overrides={"plot_only": True})
     trend_cls, plot_cls = mock_trend
