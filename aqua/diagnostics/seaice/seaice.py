@@ -281,10 +281,6 @@ class SeaIce(Diagnostic):
         for region in self.regions:
             masked_data = original_masked_data.copy(deep=True)
 
-            # get the area cells and coordinates for the masked data
-            # areacello, space_coord = self.get_area_cells_and_coords(masked_data)
-            # areacello = self.select_region_area_cell(areacello, region)
-
             masked_data_region = self.select_region(masked_data, region=region).get("data")
 
             if self.method in ["fraction", "thickness"]:
@@ -341,78 +337,6 @@ class SeaIce(Diagnostic):
             raise NoDataError("Variable not found")
 
         return method_masked_data
-
-    def get_area_cells_and_coords(self, masked_data: xr.DataArray):
-        """
-        Get areacello and space coordinates
-
-        Args:
-            masked_data (xr.DataArray): The masked data to be checked if it is regridded or not
-
-        Returns:
-            xr.DataArray: The area grid cells (m^2).
-        """
-        if "AQUA_regridded" in masked_data.attrs:
-            self.logger.debug("Data has been regridded, using target grid area & coords")
-            areacello = self.reader.tgt_grid_area
-            space_coord = self.reader.tgt_space_coord
-        else:
-            self.logger.debug("Data has not been regridded, using source grid area & coords")
-            areacello = self.reader.src_grid_area
-            space_coord = self.reader.src_space_coord
-
-        if areacello is None:
-            areacello = self.reader.grid_area
-            space_coord = self.reader.space_coord
-
-        # get xr.DataArray with info on grid area that must be reinitialised for each region.
-        if len(areacello.data_vars) > 1:
-            self.logger.warning("Dataset 'areacello' has more than one variable. Searching for 'cell_area'")
-            areacello = areacello["cell_area"]
-        else:
-            var_name = list(areacello.data_vars)[0]
-            areacello = areacello[var_name]
-
-        return areacello, space_coord
-
-    def select_region_area_cell(self, areacello: xr.DataArray, region: str, drop: bool = True):
-        """
-        Select the area cells for a specific region based on the region definition.
-
-        Args:
-            areacello (xr.DataArray): The area cells DataArray.
-            region (str): The region for which to select the area cells.
-
-        Returns:
-            xr.DataArray: The area cells DataArray filtered by the region coordinates.
-        """
-        self.logger.debug(f"Selecting area cells for region: {region}")
-
-        if region not in self.regions_definition:
-            raise ValueError(f"Region '{region}' not found in regions definition.")
-
-        if areacello is not None:
-            ensure_istype(areacello, xr.DataArray, logger=self.logger)
-        else:
-            raise NoDataError("Area cells (areacello) is None. Cannot select region area cells.")
-
-        # make area selection flexible to lon values from -180 to 180 or from 0 to 360
-        try:
-            lonmin = round(areacello.lon.min().values / 180) * 180
-            lonmax = round(areacello.lon.max().values / 180) * 180
-        except Exception as e:
-            self.logger.error(f"An error occurred: {e}")
-
-        # regional selection with lat-lon: use default dict to set dynamic lon bounds found above, and set lat from -90 to 90
-        res_dict = self.select_region(
-            areacello,
-            region=region,
-            drop=drop,
-            default_coords={"lon_min": lonmin, "lon_max": lonmax, "lat_min": -90, "lat_max": 90},
-        )
-        areacello = res_dict["data"]
-
-        return areacello
 
     def integrate_seaice(self, masked_data, region: str):
         """Integrate sea ice extent or volume over a region using the Reader's grid areas.
