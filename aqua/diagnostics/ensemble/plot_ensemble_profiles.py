@@ -1,8 +1,10 @@
 import calendar
+import textwrap
 
 import matplotlib.pyplot as plt
 
 from aqua.core.graphics import ConfigStyle
+from aqua.core.util import unit_to_latex
 from aqua.diagnostics.base import SAVE_FORMAT, TitleBuilder
 
 from .base import BaseMixin
@@ -22,6 +24,8 @@ class PlotEnsembleProfiles(BaseMixin):
         ref_model: str = None,
         ref_exp: str = None,
         region: str = None,
+        ref_label: str = None,
+        diagnostic_name: str = "ensemble",
         outputdir="./",
         loglevel: str = "WARNING",
     ):
@@ -38,11 +42,17 @@ class PlotEnsembleProfiles(BaseMixin):
             ref_model (str, optional): Reference model name. Defaults to None.
             ref_exp (str, optional): Reference experiment name. Defaults to None.
             region (str, optional): Name of the region. Defaults to None.
+            ref_label (str, optional): Legend label of the reference, if it is not in the output filenames
+                (no ``ref_model``). Defaults to None.
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
             outputdir (str, optional): Directory to save output plots. Defaults to "./".
             loglevel (str, optional): Logging level. Defaults to "WARNING".
         """
+        self.ref_label = ref_label
         super().__init__(
             loglevel=loglevel,
+            diagnostic_name=diagnostic_name,
             diagnostic_product=diagnostic_product,
             catalog_list=catalog_list,
             model_list=model_list,
@@ -75,7 +85,10 @@ class PlotEnsembleProfiles(BaseMixin):
         ax.plot(mean[coord], mean, label=self.model)
 
         if ref is not None:
-            ax.plot(ref[coord], ref, color="black", label=self.ref_model or "Reference")
+            ax.plot(ref[coord], ref, color="black", label=self.ref_label or self.ref_model or "Reference")
+
+        # Horizontal grid lines, as in the timeseries
+        ax.grid(True, axis="y", linestyle="-", color="silver", alpha=0.8)
 
         if coord == "month":
             ax.set_xticks(range(1, 13), [calendar.month_abbr[month] for month in range(1, 13)])
@@ -138,10 +151,19 @@ class PlotEnsembleProfiles(BaseMixin):
             return None
 
         if title is None:
-            title = TitleBuilder(diagnostic="Ensemble profile", variable=var, regions=self.region, model=self.model).generate()
+            title = TitleBuilder(
+                diagnostic="Profile",
+                variable=mean.attrs.get("long_name", var),
+                regions=self.region,
+                model=self.model,
+                exp=self.exp,
+                realizations="ensemble",
+            ).generate()
         if ylabel is None:
+            # Long name and units, as in the profiles of the members
+            name = mean.attrs.get("long_name", var)
             units = mean.attrs.get("units")
-            ylabel = f"{var} [{units}]" if units else var
+            ylabel = f"{name} [{unit_to_latex(units)}]" if units else name
 
         ConfigStyle(style=None, loglevel=self.loglevel)
 
@@ -149,7 +171,7 @@ class PlotEnsembleProfiles(BaseMixin):
             fig, ax = plt.subplots(figsize=figure_size)
             self._draw(ax, coord, mean, std, members, ref)
             ax.set_ylabel(ylabel)
-            ax.set_title(title)
+            ax.set_title(textwrap.fill(title, width=70, break_on_hyphens=False))
             ax.legend()
         else:
             fig, axes = plt.subplots(2, 2, figsize=figure_size, sharex=True, sharey=True, constrained_layout=True)
@@ -166,7 +188,7 @@ class PlotEnsembleProfiles(BaseMixin):
             for ax in axes[:, 0]:
                 ax.set_ylabel(ylabel)
             axes.flat[0].legend()
-            fig.suptitle(title)
+            fig.suptitle(textwrap.fill(title, width=90, break_on_hyphens=False))
 
         self.logger.debug("Saving ensemble profiles")
         self.save_figure(var=var, fig=fig, data_name=data_name, description=description, format=save_format, dpi=dpi)

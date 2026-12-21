@@ -161,17 +161,22 @@ The configuration file is a YAML file that contains the details on the dataset t
 Most of the settings are common to all the diagnostics (see :ref:`diagnostics-configuration-files`).
 Here we describe only the specific settings for the ensemble maps diagnostic.
 
-* ``ensemble``: a block (nested in the ``diagnostics`` block) containing options for the Ensemble Maps diagnostic.
+* ``biases``: the block of the biases diagnostic (nested in the ``diagnostics`` block).
   Variable-specific parameters override the defaults.
 
     * ``run``: enable/disable the diagnostic.
     * ``diagnostic_name``: name of the diagnostic.
-    * ``variable``: list of variables to analyse.
-    * ``projection``: map projection (e.g., ``robinson``).
-    * ``vmin`` / ``vmax``: colorbar limits for the mean bias plots.
-    * ``vmin_ensemble`` / ``vmax_ensemble``: colorbar limits for the ensemble mean map.
-    * ``vmin_std_ensemble`` / ``vmax_std_ensemble``: colorbar limits for the ensemble standard deviation map.
-    * ``cmap``: colormap to use.
+    * ``variables``: list of variables to analyse.
+    * ``plot_params``: settings shared with the biases diagnostic.
+
+        * ``projection``: map projection (e.g., ``robinson``).
+        * ``vmin`` / ``vmax``: colorbar limits for the mean bias plots.
+        * ``cmap``: colormap to use.
+
+    * ``ensemble_plot``: settings of the ensemble plots only, overriding ``plot_params``.
+
+        * ``vmin_ensemble`` / ``vmax_ensemble``: colorbar limits for the ensemble mean map.
+        * ``vmin_std_ensemble`` / ``vmax_std_ensemble``: colorbar limits for the ensemble standard deviation map.
 
 Output
 ------
@@ -213,9 +218,9 @@ Notebooks are stored in the ``notebooks/diagnostics/ensemble`` directory and con
 Authors and contributors
 ------------------------
 
-This diagnostic is maintained by Maqsood Mubarak Rajput (`@maqsoodrajput <https://github.com/maqsoodrajput>`_, `maqsoodmubarak.rajput@awi.de <mailto:maqsoodmubarak.rajput@awi.de>`_).
+This diagnostic is authored and maintained by Maqsood Mubarak Rajput (`@maqsoodrajput <https://github.com/maqsoodrajput>`_, `maqsoodmubarak.rajput@awi.de <mailto:maqsoodmubarak.rajput@awi.de>`_).
 Contributions are welcome — please open an issue or a pull request.
-For questions or suggestions, contact the AQUA team or the maintainer.
+For questions or suggestions, contact the AQUA team or the maintainers.
 
 Seasonal climatologies
 ----------------------

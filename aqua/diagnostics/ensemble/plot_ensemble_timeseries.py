@@ -1,4 +1,7 @@
+import textwrap
+
 import pandas as pd
+import xarray as xr
 
 from aqua.core.graphics import plot_timeseries
 from aqua.core.util import legend_above
@@ -31,6 +34,8 @@ class PlotEnsembleTimeseries(BaseMixin):
         ref_catalog: str = None,
         ref_model: str = None,
         ref_exp: str = None,
+        diagnostic_name: str = "ensemble",
+        region: str = None,
         outputdir="./",
         loglevel: str = "WARNING",
     ):
@@ -40,6 +45,9 @@ class PlotEnsembleTimeseries(BaseMixin):
         Args:
             diagnostic_product (str, optional): Name of the diagnostic product.
                 Defaults to "EnsembleTimeseries". This is used for output file naming.
+            diagnostic_name (str, optional): Name of the diagnostic, first part of the output filenames.
+                Defaults to "ensemble".
+            region (str, optional): Region name, added to the output filenames and to the title. Defaults to None.
             catalog_list (list[str], optional): List of catalog names. If None, it is assigned
                 to 'None_catalog'. For multiple catalogs, assigned to 'multi-catalog'. Defaults to None.
             model_list (list[str], optional): List of model names. If None, it is assigned
@@ -63,14 +71,12 @@ class PlotEnsembleTimeseries(BaseMixin):
         self.ref_catalog = ref_catalog
         self.ref_model = ref_model
         self.ref_exp = ref_exp
-        # TODO: Include region information
-        # self.region = region
-
         self.outputdir = outputdir
         self.loglevel = loglevel
 
         super().__init__(
             loglevel=self.loglevel,
+            diagnostic_name=diagnostic_name,
             diagnostic_product=self.diagnostic_product,
             catalog_list=self.catalog_list,
             model_list=self.model_list,
@@ -79,6 +85,7 @@ class PlotEnsembleTimeseries(BaseMixin):
             ref_catalog=self.ref_catalog,
             ref_model=self.ref_model,
             ref_exp=self.ref_exp,
+            region=region,
             outputdir=self.outputdir,
         )
 
@@ -208,8 +215,18 @@ class PlotEnsembleTimeseries(BaseMixin):
         enddate = pd.Timestamp(enddate).strftime("%Y-%m-%d")
 
         if title is None:
+            # Title of the timeseries of a member, for the ensemble
+            data = _time_src[var] if isinstance(_time_src, xr.Dataset) else _time_src
             title = TitleBuilder(
-                diagnostic="Ensemble analysis", model=self.model, startyear=startdate, endyear=enddate
+                diagnostic="Time series",
+                variable=data.attrs.get("long_name", var),
+                regions=self.region,
+                model=self.model,
+                exp=self.exp,
+                realizations="ensemble",
+                comparison="compared to" if self.ref_model else None,
+                ref_model=self.ref_model,
+                ref_exp=self.ref_exp,
             ).generate()
 
         fig, ax = plot_timeseries(
@@ -233,8 +250,11 @@ class PlotEnsembleTimeseries(BaseMixin):
                     annual_data=annual_data[var][i, :] if annual_data is not None else None,
                     figsize=figure_size,
                     title=title,
+                    legend=False,
                     loglevel=self.loglevel,
                 )
+            # Each call resets the title: set it again before the legend, raised above the axes once
+            ax.set_title(textwrap.fill(title, width=70, break_on_hyphens=False))
         legend_above(ax)
         # Saving plots
         self.logger.debug(f"Saving plots for Ensemble Timeseries for {var}")

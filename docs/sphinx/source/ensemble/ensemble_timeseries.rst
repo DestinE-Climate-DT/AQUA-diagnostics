@@ -160,14 +160,16 @@ Configuration file structure
 
 The configuration file is a YAML file that contains details on the dataset to analyse or use as reference, the output directory, and diagnostic settings.
 
-* ``ensemble``: a block (nested in the ``diagnostics`` block) containing options for the Ensemble Timeseries diagnostic.
+* ``timeseries``: the block of the timeseries diagnostic (nested in the ``diagnostics`` block).
   Variable-specific parameters override the defaults.
 
     * ``run``: enable/disable the diagnostic.
-    * ``variable``: list of variables to analyse.
-    * ``region``: region to analyse (e.g., ``global``).
-    * ``startdate`` / ``enddate``: time bounds for plotting/analysis.
-    * ``plot_ensemble_members``: if True, plot individual ensemble members as background lines.
+    * ``variables``: list of variables to analyse.
+    * ``params``: ``monthly`` and ``annual`` select the frequencies, ``regions`` of a variable the regions
+      analysed besides ``global``.
+    * ``ensemble_plot``: settings of the ensemble plots only.
+
+        * ``plot_ensemble_members``: if True, plot individual ensemble members as background lines.
 
 Output
 ------
@@ -205,5 +207,6 @@ Notebooks are stored in the ``notebooks/diagnostics/ensemble`` directory and con
 Authors and contributors
 ------------------------
 
-This diagnostic is maintained by Maqsood Mubarak Rajput (`@maqsoodrajput <https://github.com/maqsoodrajput>`_, `maqsoodmubarak.rajput@awi.de <mailto:maqsoodmubarak.rajput@awi.de>`_).
+This diagnostic is authored and maintained by Maqsood Mubarak Rajput (`@maqsoodrajput <https://github.com/maqsoodrajput>`_, `maqsoodmubarak.rajput@awi.de <mailto:maqsoodmubarak.rajput@awi.de>`_).
 Contributions are welcome — please open an issue or a pull request.
+For questions or suggestions, contact the AQUA team or the maintainers.

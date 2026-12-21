@@ -17,7 +17,7 @@ def parse_arguments(args):
 
 def process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_reference=False):
     """
-    Process a single dataset for histogram computation.
+    Run (or just load, in plot-only mode) the histogram of a single dataset.
 
     Args:
         cli: DiagnosticCLI instance with configuration
@@ -58,19 +58,30 @@ def process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_
         loglevel=cli.loglevel,
     )
 
-    # Run the diagnostic
-    histogram.run(
-        var=var_name,
-        formula=var_config.get("is_formula", False),
-        long_name=long_name,
-        units=units,
-        standard_name=standard_name,
-        box_brd=diag_config.get("box_brd", True),
-        density=diag_config.get("density", True),
-        outputdir=cli.outputdir,
-        rebuild=cli.rebuild,
-        reader_kwargs=dataset.get("reader_kwargs") or {},
-    )
+    if not cli.plot_only:
+        histogram.run(
+            var=var_name,
+            formula=var_config.get("is_formula", False),
+            long_name=long_name,
+            units=units,
+            standard_name=standard_name,
+            box_brd=diag_config.get("box_brd", True),
+            density=diag_config.get("density", True),
+            outputdir=cli.outputdir,
+            rebuild=cli.rebuild,
+            save_netcdf=cli.save_netcdf,
+            reader_kwargs=dataset.get("reader_kwargs") or {},
+        )
+
+    # Populate from the netcdf file, written just now or by a previous run. Results computed
+    # without saving them are already in memory, and an older file must not replace them.
+    if cli.plot_only or cli.save_netcdf:
+        histogram.load(
+            var=var_name,
+            standard_name=standard_name,
+            outputdir=cli.outputdir,
+            reader_kwargs=dataset.get("reader_kwargs") or {},
+        )
 
     return histogram
 
@@ -90,6 +101,17 @@ def create_and_save_plots(cli, histograms, histogram_ref, diag_config):
         return
 
     cli.logger.info("Creating histogram plots")
+
+    # A plot only run reads the results from disk, where some of them may be missing:
+    # keep the datasets that have one.
+    histograms = [h for h in histograms if h.histogram_data is not None]
+    if not histograms:
+        reason = ", and plot_only is true so nothing was computed" if cli.plot_only else ""
+        cli.logger.warning("No histogram results found in %s%s, skipping the plot", cli.outputdir, reason)
+        return
+    if histogram_ref is not None and histogram_ref.histogram_data is None:
+        cli.logger.warning("No histogram results available for the reference, plotting without it")
+        histogram_ref = None
 
     data_list = [h.histogram_data for h in histograms]
     ref_data = histogram_ref.histogram_data if histogram_ref else None
@@ -149,31 +171,65 @@ def main(argv=None):
         all_vars = [(v, False) for v in variables] + [(f, True) for f in formulae]
 
         for var, is_formula in all_vars:
-            var_config, regions = load_var_config(cli.config_dict, var, diagnostic="histogram")
+            # A wrong configuration of one variable skips only that variable
+            try:
+                var_config, regions = load_var_config(cli.config_dict, var, diagnostic="histogram")
+            except Exception as e:
+                cli.log_failure(e, "%s %s", "formula" if is_formula else "variable", var)
+                continue
             var_name = var_config.get("name")
             var_config["is_formula"] = is_formula
 
             cli.logger.info("Running Histogram diagnostic for %s: %s", "formula" if is_formula else "variable", var_name)
 
             for region in regions:
-                cli.logger.info("Region: %s", region if region else "global")
+                region_name = region if region else "global"
+                cli.logger.info("Region: %s", region_name)
 
-                try:
-                    histograms = []
-                    for dataset in datasets:
-                        hist = process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_reference=False)
-                        histograms.append(hist)
+                # netCDF are saved inside Histogram.run; a failing dataset is skipped and the others are plotted
+                histograms = []
+                for dataset in datasets:
+                    try:
+                        histograms.append(
+                            process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_reference=False)
+                        )
+                    except Exception as e:
+                        cli.log_failure(
+                            e,
+                            "dataset %s/%s/%s for %s in region %s",
+                            dataset["model"],
+                            dataset["exp"],
+                            dataset["source"],
+                            var_name,
+                            region_name,
+                        )
+                if not histograms:
+                    continue  # no histogram to plot
 
-                    histogram_ref = None
-                    if references:
+                # A failing reference is left out of the plot
+                histogram_ref = None
+                if references:
+                    reference = references[0]
+                    try:
                         histogram_ref = process_dataset(
-                            cli, references[0], var_name, var_config, diag_config, region, is_reference=True
+                            cli, reference, var_name, var_config, diag_config, region, is_reference=True
+                        )
+                    except Exception as e:
+                        cli.log_failure(
+                            e,
+                            "reference %s/%s/%s for %s in region %s",
+                            reference["model"],
+                            reference["exp"],
+                            reference["source"],
+                            var_name,
+                            region_name,
                         )
 
+                # Plots: the netCDF are already saved, so a failure here only skips the figures
+                try:
                     create_and_save_plots(cli, histograms, histogram_ref, diag_config)
-
                 except Exception as e:
-                    cli.logger.error("Error for variable %s in region %s: %s", var_name, region if region else "global", e)
+                    cli.log_failure(e, "histogram plots of %s in region %s", var_name, region_name)
 
     cli.close_dask_cluster()
 
