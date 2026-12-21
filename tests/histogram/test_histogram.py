@@ -64,7 +64,7 @@ class TestHistogram:
         # Saving keeps the result in memory, so that the plots do not compute it again
         assert self.hist.histogram_data.chunks is None
 
-    # A region with a space in its name, which the filename drops
+    # "io" resolves to "Indian Ocean", whose space the filename drops
     @pytest.mark.parametrize("region, standard_name", [(None, None), ("io", "skin_temperature")])
     def test_save_load_round_trip(self, tmp_path, region, standard_name):
         """A fresh instance that never retrieved anything gets back the saved histogram (plot-only runs)."""
