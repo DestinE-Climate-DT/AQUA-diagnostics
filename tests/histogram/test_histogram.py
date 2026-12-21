@@ -1,4 +1,5 @@
 import pytest
+import xarray as xr
 
 from aqua.core.exceptions import NoDataError
 from aqua.diagnostics.histogram import Histogram
@@ -36,11 +37,11 @@ class TestHistogram:
         assert "T" not in hist.histogram_data.attrs["AQUA_startdate"]
         assert "T" not in hist.histogram_data.attrs["AQUA_enddate"]
 
-    def test_region_and_custom_range(self):
-        """Named region resolves to limits and custom range constrains bin edges."""
+    def test_region_and_custom_range(self, tmp_path):
+        """Named region resolves to limits, custom range constrains bin edges, nothing is written without save_netcdf."""
         hist = Histogram(**MODEL, region="tropics", bins=25, range=(250, 320), loglevel=loglevel)
-        hist.retrieve(var="skt")
-        hist.compute_histogram()
+        hist.run(var="skt", outputdir=tmp_path, save_netcdf=False)
+        assert not list(tmp_path.rglob("*.nc"))
 
         assert hist.region == "Tropics"
         assert hist.lat_limits == [-15, 15]
@@ -62,6 +63,34 @@ class TestHistogram:
         assert len(list(tmp_path.rglob("*.nc"))) > 0
         # Saving keeps the result in memory, so that the plots do not compute it again
         assert self.hist.histogram_data.chunks is None
+
+    # "io" resolves to "Indian Ocean", whose space the filename drops
+    @pytest.mark.parametrize("region, standard_name", [(None, None), ("io", "skin_temperature")])
+    def test_save_load_round_trip(self, tmp_path, region, standard_name):
+        """A fresh instance that never retrieved anything gets back the saved histogram (plot-only runs)."""
+        dates = {"startdate": "1990-01-01", "enddate": "1991-12-31"}
+        hist = Histogram(**MODEL, **dates, region=region, bins=50, loglevel=loglevel)
+        hist.run(var="skt", standard_name=standard_name, outputdir=tmp_path)
+
+        fresh = Histogram(**MODEL, **dates, region=region, loglevel=loglevel)
+        fresh.load(var="skt", standard_name=standard_name, outputdir=tmp_path)
+        xr.testing.assert_allclose(fresh.histogram_data, hist.histogram_data)
+
+        # A histogram computed over another period is not loaded
+        other = Histogram(**MODEL, startdate="1991-01-01", enddate="1991-12-31", region=region, loglevel=loglevel)
+        other.load(var="skt", standard_name=standard_name, outputdir=tmp_path)
+        assert other.histogram_data is None
+
+        # As in the CLI with rebuild=False: the existing file is kept and loaded back over a rerun of the same period...
+        rerun = Histogram(**MODEL, **dates, region=region, bins=10, loglevel=loglevel)
+        rerun.run(var="skt", standard_name=standard_name, outputdir=tmp_path, rebuild=False)
+        rerun.load(var="skt", standard_name=standard_name, outputdir=tmp_path)
+        xr.testing.assert_allclose(rerun.histogram_data, hist.histogram_data)
+        # ...but not over another period: run sets the dates of the data even when none are given
+        undated = Histogram(**MODEL, region=region, bins=10, loglevel=loglevel)
+        undated.run(var="skt", standard_name=standard_name, outputdir=tmp_path, rebuild=False)
+        undated.load(var="skt", standard_name=standard_name, outputdir=tmp_path)
+        assert undated.histogram_data.sizes["center_of_bin"] == 10
 
     def test_invalid_variable_raises(self):
         with pytest.raises(NoDataError, match="nonexistent_var"):

@@ -102,6 +102,19 @@ The basic structure of the analysis is the following:
     Start/end dates and reference dataset can be customized.
     If not specified otherwise, plots will be saved in PNG and PDF format in the current working directory.
 
+Instead of calling ``run()``, the histogram of a previous run can be read back from its NetCDF file
+(see :ref:`diagnostics-plot-only`):
+
+.. code-block:: python
+
+    hist_dataset.load(var='tprate', outputdir='/path/to/previous/output')
+
+.. note::
+
+    The ``standard_name``, if one was used, takes part in the filename as well and must be given to ``load()``,
+    while the region is the one given to ``Histogram``.
+    If ``startdate`` or ``enddate`` is set, the file is loaded only if it was computed over the same period.
+
 CLI usage
 ---------
 

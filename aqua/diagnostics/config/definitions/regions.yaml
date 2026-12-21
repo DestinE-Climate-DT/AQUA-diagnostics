@@ -204,6 +204,10 @@ regions:
     longname: Sargasso Sea
     lon_limits: [-70, -50]
     lat_limits: [20, 35]
+  agulhas:
+    longname: Agulhas
+    lon_limits: [5, 50]
+    lat_limits: [-50, -10]
 
   # --- Sea ice: ---
   arctic:
