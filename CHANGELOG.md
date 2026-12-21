@@ -7,17 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v0.29.0):
 
 Main changes:
-
 Complete list:
 - SeaIce: simplify regional fraction and thickness maps (#645)
-- The CLI skips only the part that fails, for Histogram (#637) and LatLonProfiles (#640)
+- The CLI skips only the part that fails, for Histogram (#637), LatLonProfiles (#640) and Trends (#646)
+- Ocean trends: graphical improvements for multi-level (polar projections, colormaps, layout, description) and zonal plots (units, depth label, per-region CLI execution) (#610)
+- Histogram: `load` method and `plot_only` to plot from saved netCDF; `save_netcdf: false` now respected (#642)
 - Teleconnections: simplification of the cli to avoid code redundancy; a failing teleconnection no longer stops the others (#181)
-- Histogram: the CLI skips only the part that fails (#637)
 - OutputSaver: NetCDF files are always written from a Dataset, `save_netcdf` refuses a DataArray, which `Diagnostic.save_netcdf` converts (#613)
 - Biases: CLI optimization for try/except (#563)
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#592)
 - Ocean3d, Ensemble: centralized legend in drift, stratification and ensemble timeseries; one set of coordinate labels on MLD maps (#620)
+- VariabilityMap: new tool for the standard deviation along time of any 2D variable, replacing `SshVariabilityCompute` and `SshVariabilityPlot` (#207)
 - Ensemble: `aqua analysis ensemble` reads the configuration files of the diagnostics, with its plot settings in an `ensemble_plot` block, and writes its outputs with the folders and names of the realizations (#625)
 
 ## [v0.28.0]

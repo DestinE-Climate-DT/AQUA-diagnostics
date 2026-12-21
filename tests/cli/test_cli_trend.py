@@ -5,9 +5,8 @@ from pathlib import Path
 import pytest
 import xarray as xr
 
-from aqua.core.exceptions import NoDataError, NotEnoughDataError
+from aqua.core.exceptions import NotEnoughDataError
 from aqua.core.util import dump_yaml, load_yaml
-from aqua.diagnostics.base import DiagnosticCLI
 from aqua.diagnostics.ocean_trends.cli_ocean_trends import main as ocean_main
 from aqua.diagnostics.trends import Trends
 from aqua.diagnostics.trends.cli_trends import main
@@ -45,6 +44,12 @@ def test_disabled_generic_ignores_enabled_ocean(build_config, mock_cluster, mock
     plot_cls.assert_not_called()
     mock_cluster[0].assert_not_called()
     default_path.assert_not_called()
+
+
+@pytest.mark.parametrize("key", ["var", "dim_mean"])
+def test_config_errors_stop_the_run(build_config, mock_cluster, mock_trend, key):
+    with pytest.raises(ValueError, match=key):
+        main(["--config", build_config({"trends": {**BASE_CONFIG, key: []}})])
 
 
 @pytest.mark.parametrize("dim_mean", [None, "lon"])
@@ -136,22 +141,47 @@ def test_plot_only_locates_regional_mean_files(build_config, mock_cluster, mock_
     plot_cls.assert_not_called()
 
 
-def test_retrieval_failure_closes_cluster(build_config, mock_cluster, mock_trend, mocker):
-    config = build_config({"trends": BASE_CONFIG})
-    mock_trend[0].return_value.retrieve.side_effect = NotEnoughDataError("Unavailable input")
-    close = mocker.spy(DiagnosticCLI, "close_dask_cluster")
-    with pytest.raises(NotEnoughDataError, match="Unavailable input"):
-        main(["--config", config])
-    close.assert_called_once()
+def test_failing_dataset_is_skipped(build_config, mock_cluster, mock_trend):
+    datasets = [{"catalog": "ci", "model": model, "exp": "exp", "source": "monthly"} for model in ["model1", "model2"]]
+    instance = mock_trend[0].return_value
+    instance.retrieve.side_effect = [NotEnoughDataError("Unavailable input"), None]
+    main(["--config", build_config({"trends": {**BASE_CONFIG, "regions": [None]}}, datasets=datasets)])
+    instance.save_netcdf.assert_called_once()
 
 
-def test_missing_plot_only_output_fails(build_config, mock_cluster, mock_trend, mocker):
+@pytest.mark.parametrize("dim_mean", [None, "lon"])
+def test_failing_region_is_skipped(build_config, mock_cluster, mock_trend, dim_mean):
+    instance = mock_trend[0].return_value
+    coefficients = instance.compute_trend.return_value
+    instance.select_region.side_effect = ValueError("Region 'tropics' not found")
+
+    def compute_trend(region=None, dim_mean=None):
+        if region == "tropics":
+            raise ValueError("Region 'tropics' not found")
+        return coefficients
+
+    instance.compute_trend.side_effect = compute_trend
+    # The failing region comes first, so the global one is saved only if the failure is skipped
+    trends = {**BASE_CONFIG, "regions": ["tropics", None], "dim_mean": dim_mean}
+    main(["--config", build_config({"trends": trends})])
+    instance.save_netcdf.assert_called_once()
+
+
+def test_missing_plot_only_output_skips_only_its_region(build_config, mock_cluster, mock_trend):
     config = build_config({"trends": BASE_CONFIG}, output_overrides={"plot_only": True})
-    mock_trend[0].return_value.load_netcdf.return_value = None
-    close = mocker.spy(DiagnosticCLI, "close_dask_cluster")
-    with pytest.raises(NoDataError, match="No saved trend"):
-        main(["--config", config])
-    close.assert_called_once()
+    trend_cls, plot_cls = mock_trend
+    trend_cls.return_value.load_netcdf.side_effect = [None, trend_cls.return_value.compute_trend.return_value]
+    main(["--config", config])
+    plot_cls.return_value.plot_trend.assert_called_once()
+
+
+def test_failing_plot_skips_only_its_variable(build_config, mock_cluster, mock_trend):
+    trend_cls, plot_cls = mock_trend
+    coefficients = trend_cls.return_value.compute_trend.return_value
+    trend_cls.return_value.compute_trend.return_value = coefficients.assign(pr=coefficients.tas)
+    plot_cls.return_value.plot_trend.side_effect = [RuntimeError("Broken figure"), None]
+    main(["--config", build_config({"trends": {**BASE_CONFIG, "var": ["tas", "pr"], "regions": [None]}})])
+    assert plot_cls.return_value.plot_trend.call_count == 2
 
 
 def test_non_horizontal_output_can_be_saved_without_plotting(build_config, mock_cluster, mock_trend):

@@ -1,5 +1,7 @@
 """Module for plotting multiple vertical profiles in a grid layout."""
 
+from typing import Union
+
 import matplotlib.pyplot as plt
 import xarray as xr
 from mpl_toolkits.axes_grid1 import make_axes_locatable
@@ -24,7 +26,7 @@ def plot_multivars_vertical_profile(
     nlevels: int = 12,
     title: str = None,
     titles: list = None,
-    cmap: str = "RdBu_r",
+    cmap: Union[str, list] = "RdBu_r",
     cbar_labels: list = None,
     return_fig: bool = False,
     ytext: list = None,
@@ -49,7 +51,7 @@ def plot_multivars_vertical_profile(
         nlevels (int,opt):    number of levels for the colorbar, default is 12
         title (str,opt):      super title for the figure
         titles (list,opt):    list of titles for the subplots
-        cmap (str,opt):       colormap, default is 'RdBu_r'
+        cmap (str or list,opt): colormap, or one per column, default is 'RdBu_r'
         cbar_labels (list,opt): colorbar labels
         return_fig (bool,opt): return the figure, default is False
         ytext (list,opt):     list of y-axis text labels for each subplot, default is None
@@ -105,6 +107,8 @@ def plot_multivars_vertical_profile(
             ax_pos=(nrows, ncols, i + 1),
             **kwargs,
         )
+        depth_units = maps[i][vert_coord].attrs.get("units", "m") or "m"
+        ax.set_ylabel(f"{vert_coord} [{depth_units}]")
         if ytext:
             logger.debug("Adding text in the plot: %s", ytext[i])
             ax.text(-0.3, 0.33, ytext[i], fontsize="large", color="dimgray", rotation=90, transform=ax.transAxes, ha="center")
@@ -120,14 +124,24 @@ def plot_multivars_vertical_profile(
 
         # Update mappable normalization and cmap
         mappable.set_norm(plt.Normalize(vmin=vmin, vmax=vmax))
-        mappable.set_cmap(cmap)
+        mappable.set_cmap(cmap[i % ncols] if isinstance(cmap, (list, tuple)) else cmap)
 
         # Attach colorbar
         divider = make_axes_locatable(ax)
         cax = divider.append_axes("right", size="5%", pad=0.15, axes_class=plt.Axes)
         cbar = fig.colorbar(mappable, cax=cax, orientation="vertical")
-        if cbar_labels and i < len(cbar_labels):
-            cbar.set_label(cbar_labels[i])
+        # Units sit under the bar, below the latitude label. A side label is rotated
+        # and runs into the next panel; an xlabel on the bar lands on that latitude label.
+        if cbar_labels and i < len(cbar_labels) and cbar_labels[i]:
+            cbar.ax.text(
+                0.5,
+                -0.14,
+                cbar_labels[i],
+                transform=cbar.ax.transAxes,
+                ha="center",
+                va="top",
+                clip_on=False,
+            )
 
     # Add a super title
     if title:
