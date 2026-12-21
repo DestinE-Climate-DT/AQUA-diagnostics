@@ -1,7 +1,5 @@
 """Seaice doc"""
 
-__lazy_modules__ = ["dask"]
-
 import dask
 import xarray as xr
 
