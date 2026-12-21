@@ -1,0 +1,46 @@
+# Sea surface height (SSH) variability of the ocean2d collection, on monthly data.
+# Standalone configurations (e.g. on daily data) are in config/tools/variability_map/
+datasets:
+  - catalog: null
+    model: null
+    exp: null
+    source: 'lra-r100-monthly'
+    regrid: null
+    reader_kwargs: null # it can be a dictionary with reader kwargs
+    startdate: null
+    enddate: null
+
+# TODO: add the AVISO reference, with its slot in climatedt-experiment-kind.yaml, when the obs catalog has a monthly
+# source. It only has 'daily-zarr', whose STD includes the variability within each month and cannot be compared
+# with the one of monthly data.
+references: []
+
+setup:
+  loglevel: '{{ loglevel }}'
+
+output:
+  outputdir: "./"
+  rebuild: {{ output.rebuild }}
+  save_netcdf: {{ output.save_netcdf }}
+  save_format: {{ output.save_format }}
+  dpi: {{ output.dpi }}
+
+diagnostics:
+  variabilitymap:
+    run: true
+    diagnostic_name: 'ocean2d'
+    variables: ['zos']
+    plot_params:
+      default:
+        projection: 'robinson'
+        projection_params: {}
+        contour: true
+        vmin: null  # null for auto
+        vmax: null
+        cmap: 'viridis'  # a standard deviation is never negative
+      # Regional maps, with the name of a region in config/definitions/regions.yaml
+      sub_region:
+        name: agulhas
+        projection: 'plate_carree'
+        projection_params: {}
+        contour: false

@@ -62,6 +62,7 @@ cli:
   stratification: "ocean_stratification/cli_ocean_stratification.py"
   timeseries: "timeseries/cli_timeseries.py"
   trends: "trends/cli_trends.py"
+  variabilitymap: "variability_map/cli_variability_map.py"
   ocean_trends: "ocean_trends/cli_ocean_trends.py"
 
 run:
@@ -126,6 +127,9 @@ diagnostics:
       config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/legacy/ocean2d/config-ocean2d-sst.yaml"
     trends:
       config: "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/legacy/ocean2d/config-ocean2d-trends.yaml"
+    variabilitymap:
+      config: ["${AQUA_CONFIG}/collections/${AQUA_PROJECT}/legacy/ocean2d/config-ocean2d-sst.yaml",
+               "${AQUA_CONFIG}/collections/${AQUA_PROJECT}/legacy/ocean2d/config-ocean2d-ssh.yaml"]
 
 
   ocean3d-part1:

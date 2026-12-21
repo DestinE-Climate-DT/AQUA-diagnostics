@@ -1,4 +1,7 @@
-# Sea surface height (SSH) variability of the ocean2d collection, on monthly data (not yet part of aqua analysis).
+# Legacy configuration: config-ocean2d-ssh.j2 rendered with the 'default' experiment kind.
+# Keep it in sync with the jinja template (checked by tests/config/test_analysis_config_contract.py).
+
+# Sea surface height (SSH) variability of the ocean2d collection, on monthly data.
 # Standalone configurations (e.g. on daily data) are in config/tools/variability_map/
 datasets:
   - catalog: null
@@ -10,16 +13,10 @@ datasets:
     startdate: null
     enddate: null
 
-# TODO: add the AVISO reference when the obs catalog has a monthly source. It only has 'daily-zarr',
-# whose STD includes the variability within each month and cannot be compared with the one of monthly data.
+# TODO: add the AVISO reference, with its slot in climatedt-experiment-kind.yaml, when the obs catalog has a monthly
+# source. It only has 'daily-zarr', whose STD includes the variability within each month and cannot be compared
+# with the one of monthly data.
 references: []
-#  - catalog: 'obs'
-#    model: 'AVISO'
-#    exp: 'vDT2024'
-#    source: 'monthly'
-#    regrid: 'r100'
-#    startdate: '1993-01-01'
-#    enddate: '2024-12-31'
 
 setup:
   loglevel: 'WARNING'
@@ -38,15 +35,15 @@ diagnostics:
     variables: ['zos']
     plot_params:
       default:
-        contour: true
         projection: 'robinson'
         projection_params: {}
-        vmin:
-        vmax:
-        cmap: 'RdBu_r'
-      # sub region selection
+        contour: true
+        vmin: null  # null for auto
+        vmax: null
+        cmap: 'viridis'  # a standard deviation is never negative
+      # Regional maps, with the name of a region in config/definitions/regions.yaml
       sub_region:
-        name: agulhas  # in config/definitions/regions.yaml
+        name: agulhas
         projection: 'plate_carree'
-        contour: false
         projection_params: {}
+        contour: false

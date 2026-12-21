@@ -41,7 +41,9 @@ File Structure
 --------------
 
 * The diagnostic is located in the ``aqua/diagnostics/variability_map`` directory, which contains both the source code and the command line interface (CLI) script.
-* The configuration of the ``ocean2d`` collection (monthly ``zos``, not yet part of ``aqua analysis``) is ``aqua/diagnostics/config/collections/legacy/ocean2d/config-ocean2d-ssh.yaml``.
+* In ``aqua analysis`` the diagnostic runs in the ``ocean2d`` collection, with ``config-ocean2d-sst`` (monthly ``tos``)
+  and ``config-ocean2d-ssh`` (monthly ``zos``, with the Agulhas region), in ``aqua/diagnostics/config/collections/jinja/ocean2d``
+  and ``aqua/diagnostics/config/collections/legacy/ocean2d``.
 * A template configuration file is available at ``aqua/diagnostics/templates/collections/config-variability_map.yaml``, used when the CLI runs without ``--config``.
 * Standalone configurations (daily AVISO ``zos``, ESA-CCI ``tos``) are in ``aqua/diagnostics/config/tools/variability_map/``.
 * Example notebooks are available in the ``notebooks/diagnostics/variability_map`` directory: ``ssh_variability.ipynb`` (daily ``zos``) and ``tos_variability.ipynb`` (monthly ``tos``, on the AQUA test data).
@@ -212,6 +214,8 @@ Observations
 ------------
 
 The AVISO Sea Surface Height (daily) and ESA-CCI Sea Surface Temperature (monthly) references are used in the provided configurations, custom references can be configured.
+In ``aqua analysis``, ``tos`` is compared with the sea surface temperature reference of the ``ocean2d`` collection
+(ESA-CCI, or ERA5 for the HighResMIP experiment kinds), while ``zos`` has no reference until a monthly AVISO source is available.
 
 References
 ----------
