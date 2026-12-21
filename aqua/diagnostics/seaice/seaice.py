@@ -320,10 +320,10 @@ class SeaIce(Diagnostic):
         target_data = self.data if data is None else data
 
         if target_data is None:
-            self.logger.error(f"Variable {self.var} not found in dataset {self.model}, {self.exp}, {self.source}")
+            self.logger.error("Variable %s not found in dataset %s, %s, %s", self.var, self.model, self.exp, self.source)
             raise NoDataError("Variable not found in dataset")
 
-        self.logger.debug(f"Masking data for {self.var} with method {self.method}")
+        self.logger.debug("Masking data for %s with method %s", self.var, self.method)
 
         if self.method == "extent":
             method_masked_data = target_data[self.var].where(
@@ -336,8 +336,10 @@ class SeaIce(Diagnostic):
 
         if method_masked_data is None:
             self.logger.error(
-                f"Something wrong occurred: masked data is None. Check. "
-                f"Also check if var exist in: {self.model}, {self.exp}, {self.source}."
+                "Something wrong occurred: masked data is None. Check. Also check if var exist in: %s, %s, %s.",
+                self.model,
+                self.exp,
+                self.source,
             )
             raise NoDataError("Variable not found")
 
@@ -387,7 +389,7 @@ class SeaIce(Diagnostic):
         Returns:
             xr.DataArray: The area cells DataArray filtered by the region coordinates.
         """
-        self.logger.debug(f"Selecting area cells for region: {region}")
+        self.logger.debug("Selecting area cells for region: %s", region)
 
         if region not in self.regions_definition:
             raise ValueError(f"Region '{region}' not found in regions definition.")
@@ -402,7 +404,7 @@ class SeaIce(Diagnostic):
             lonmin = round(areacello.lon.min().values / 180) * 180
             lonmax = round(areacello.lon.max().values / 180) * 180
         except Exception as e:
-            self.logger.error(f"An error occurred: {e}")
+            self.logger.error("An error occurred: %s", e)
 
         # regional selection with lat-lon: use default dict to set dynamic lon bounds found above, and set lat from -90 to 90
         res_dict = self.select_region(
@@ -432,7 +434,7 @@ class SeaIce(Diagnostic):
 
         masked_data_region = self.select_region(masked_data, region=region).get("data")
 
-        self.logger.info(f"Computing sea ice {self.method} for {region}")
+        self.logger.info("Computing sea ice %s for %s", self.method, region)
 
         if "AQUA_regridded" in masked_data.attrs:
             grid_name = self.reader.tgt_grid_name
@@ -478,18 +480,18 @@ class SeaIce(Diagnostic):
             xarray.DataArray: A DataArray containing the computed time statistic.
         """
         if freq not in ["monthly", "annual"]:
-            self.logger.warning(f"Frequency str: '{freq}' not recognized. Set to 'monthly' by default.")
+            self.logger.warning("Frequency str: '%s' not recognized. Set to 'monthly' by default.", freq)
             freq = "monthly"
 
         if stat not in ["std", "mean"]:
-            self.logger.warning(f"Statistic '{stat}' not recognized. Set to 'mean' by default.")
+            self.logger.warning("Statistic '%s' not recognized. Set to 'mean' by default.", stat)
             stat = "mean"
 
         freq_dict = {"monthly": "time.month", "annual": "time.year"}
 
         ensure_istype(computed_data, xr.DataArray, logger=self.logger)
 
-        self.logger.debug(f"Computing '{stat}' for '{freq}' frequency")
+        self.logger.debug("Computing '%s' for '%s' frequency", stat, freq)
 
         if "time" not in computed_data.dims:
             raise ValueError(f"Cannot compute '{stat}' as 'time' dimension not present in data.")

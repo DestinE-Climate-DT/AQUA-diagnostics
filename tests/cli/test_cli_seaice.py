@@ -140,6 +140,72 @@ class TestMainExecutionFlow:
         ]
         assert saved == (expected if save_netcdf else [])
 
+    def test_failing_dataset_and_reference_are_left_out(self, build_config, mock_cluster, mock_si, mocker):
+        """A failing dataset or reference is left out of the plot, and the others are still plotted."""
+        seaice_cls, plot_cls, map_cls = mock_si
+        mocker.patch(f"{CLI_MODULE}.filter_region_list", return_value=["arctic"])
+        boom = RuntimeError("boom")
+        # timeseries: dataset 1, dataset 2, reference; bias maps: dataset 1, dataset 2, reference
+        seaice_cls.return_value.compute_seaice.side_effect = [boom, "ts", boom, boom, "map", "map_ref"]
+        config_file = build_config(
+            {
+                "seaice_timeseries": {**BASE_SET, "references": REFERENCES_TWO, "calc_ref_std": False},
+                "seaice_2d_bias": {**BASE_2D_SET, "references": REFERENCES_TWO},
+            },
+            datasets=[
+                {"catalog": "c1", "model": "M1", "exp": "e1", "source": "s1"},
+                {"catalog": "c2", "model": "M2", "exp": "e2", "source": "s2"},
+            ],
+        )
+
+        main(["--config", config_file])
+
+        assert plot_cls.call_args.kwargs["monthly_models"] == ["ts"]
+        assert plot_cls.call_args.kwargs["monthly_ref"] == [None, None]
+        plot_cls.return_value.plot_seaice.assert_called_once()
+        assert map_cls.call_args.kwargs["models"] == ["map"]
+        assert map_cls.call_args.kwargs["ref"] == ["map_ref", None]
+        map_cls.return_value.plot_2d_seaice.assert_called_once()
+
+    def test_all_datasets_failing_skip_the_plot(self, build_config, mock_cluster, mock_si):
+        """When every dataset fails, the references are not computed and nothing is plotted."""
+        seaice_cls, plot_cls, map_cls = mock_si
+        seaice_cls.return_value.compute_seaice.side_effect = RuntimeError("boom")
+        config_file = build_config(
+            {
+                "seaice_timeseries": {**BASE_SET, "references": REFERENCES_TWO, "calc_ref_std": False},
+                "seaice_2d_bias": {**BASE_2D_SET, "references": REFERENCES_TWO},
+            }
+        )
+
+        main(["--config", config_file])
+
+        assert seaice_cls.return_value.compute_seaice.call_count == 2  # one dataset per product, no reference
+        plot_cls.assert_not_called()
+        map_cls.assert_not_called()
+
+    def test_failing_plot_does_not_stop_the_next_one(self, build_config, mock_cluster, mock_si):
+        """A failing figure is skipped: the next products are still computed and plotted."""
+        _, plot_cls, map_cls = mock_si
+        plot_cls.return_value.plot_seaice.side_effect = RuntimeError("boom")
+        map_cls.return_value.plot_2d_seaice.side_effect = RuntimeError("boom")
+        config_file = build_config(
+            {
+                "seaice_timeseries": BASE_SET,
+                "seaice_seasonal_cycle": BASE_SET,
+                "seaice_2d_bias": {
+                    **BASE_2D_SET,
+                    "methods": ["fraction", "thickness"],
+                    "varname": {"fraction": "siconc", "thickness": "sithick"},
+                },
+            }
+        )
+
+        main(["--config", config_file])
+
+        assert plot_cls.return_value.plot_seaice.call_count == 2
+        assert map_cls.return_value.plot_2d_seaice.call_count == 2
+
     def test_timeseries_full_pipeline(self, build_config, mock_cluster, mock_si):
         """
         With seaice_timeseries enabled, verify the full execution flow:
