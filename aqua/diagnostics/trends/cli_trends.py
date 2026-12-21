@@ -69,16 +69,14 @@ def _save_and_plot(cli, diagnostic, coefficients, config, region):
             )
 
 
-def _process_dataset(cli, dataset, config):
+def _process_dataset(cli, dataset, config, variables, dim_mean):
     """Retrieve once and produce independent regional outputs for one dataset.
 
     A failing region is logged and skipped; any other failure is left to the caller, which skips the dataset.
     """
     dataset_args = cli.dataset_args(dataset)
     reader_kwargs = dataset.get("reader_kwargs") or {}
-    variables = to_list(config.get("var"))
     regions = to_list(config.get("regions")) or [None]
-    dim_mean = config.get("dim_mean")
     diagnostic_name = config.get("diagnostic_name", "trends")
     diagnostic = Trends(**dataset_args, diagnostic_name=diagnostic_name, loglevel=cli.loglevel)
 
@@ -191,7 +189,7 @@ def main(argv=None):
             cli.logger.info("Processing trends for %s/%s/%s", dataset["model"], dataset["exp"], dataset["source"])
             # A failing dataset is skipped with all its variables, which are retrieved and saved together
             try:
-                _process_dataset(cli, dataset, config)
+                _process_dataset(cli, dataset, config, variables, dim_mean)
             except Exception as e:
                 cli.log_failure(
                     e, "dataset %s/%s/%s for %s", dataset["model"], dataset["exp"], dataset["source"], ", ".join(variables)
