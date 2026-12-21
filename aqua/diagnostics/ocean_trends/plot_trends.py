@@ -306,11 +306,7 @@ class PlotTrends:
         period = ""
         if startdate and enddate:
             period = f" between {time_to_string(startdate, format='%Y-%m')} and {time_to_string(enddate, format='%Y-%m')}"
-        self.description = (
-            f"Linear trends per year in the {self.region} region"
-            f" from {self.catalog} {self.model} {self.exp}{period}."
-            " Each row is one depth."
-        )
+        self.description = f"{content} in the {self.region} region from {self.catalog} {self.model} {self.exp}{period}."
 
     def save_plot(
         self,
