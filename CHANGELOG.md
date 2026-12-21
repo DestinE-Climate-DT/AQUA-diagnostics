@@ -7,8 +7,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v0.29.0):
 
 Main changes:
-1. VariabilityMap replaces the SSH variability diagnostic: `SshVariabilityCompute` and `SshVariabilityPlot` are removed (#207)
-
 Complete list:
 - The CLI skips only the part that fails, for Histogram (#637) and LatLonProfiles (#640)
 - Teleconnections: simplification of the cli to avoid code redundancy; a failing teleconnection no longer stops the others (#181)
