@@ -106,48 +106,49 @@ class TestSeaIce:
             assert result.attrs["units"] == expected_units
             assert result[var_name].values[5] == pytest.approx(value, rel=approx_rel)
 
-    # fmt: off
     @pytest.mark.parametrize(
-        ("method", "region", "variable", "value", "kwargs", "expected_coords"),
+        ("method", "region", "january_mean", "january_std", "std_period"),
         [
-            (
-                "extent", "arctic", "siconc", 21.4141,
-                {"calc_std_freq": "monthly", "get_seasonal_cycle": True},
-                ["variable", "month"],
-            ),
-            (
-                "extent", "antarctic", "siconc", 3.2294,
-                {"calc_std_freq": "monthly", "get_seasonal_cycle": True},
-                ["variable", "month"],
-            ),
+            ("extent", "arctic", 21.4141, 1.11066437, None),
+            ("extent", "antarctic", 3.2294, 0.96213550, None),
+            ("volume", "arctic", 45.22831527, 1.17218213, ("1993-01-01", "1994-12-31")),
         ],
     )
-    def test_get_seasonal_cycle_with_region(self, method, region, variable, value, kwargs, expected_coords):
-        """Test the get_seasonal_cycle functionality with region as a parameter."""
-    # fmt: on
+    def test_get_seasonal_cycle_with_region(self, method, region, january_mean, january_std, std_period):
+        """Monthly spread uses the integrated series over the requested period, before averaging by month."""
+        start = "1991-01-01"
+        end = "1992-12-31" if std_period else "1994-12-31"
+        std_start, std_end = std_period or (None, None)
         seaice = SeaIce(
             catalog=catalog,
             model=model,
             exp=exp,
             source=source,
-            startdate="1991-01-01",
-            enddate="2000-01-01",
+            startdate=start,
+            enddate=end,
+            std_startdate=std_start,
+            std_enddate=std_end,
             regions=region,
             regrid="r100",
             loglevel=loglevel,
         )
 
-        result, result_std = seaice.compute_seaice(method=method, var=variable, **kwargs)
+        result, result_std = seaice.compute_seaice(method=method, get_seasonal_cycle=True, calc_std_freq="monthly")
 
-        # Assertions for the seasonal cycle
         assert isinstance(result, xr.Dataset)
         assert isinstance(result_std, xr.Dataset)
-        assert "month" in result.coords
-        assert "month" in result_std.coords
-
-        regionlower = region.lower().replace(" ", "_")
-        var_name = f"sea_ice_{method}_{regionlower}"
-        assert result[var_name].values[0] == pytest.approx(value, rel=approx_rel)
+        cycle = result[f"sea_ice_{method}_{region}"]
+        spread = result_std[f"std_sea_ice_{method}_{region}"]
+        assert cycle.month.to_numpy().tolist() == list(range(1, 13))
+        xr.testing.assert_equal(spread.month, cycle.month)
+        assert cycle.sel(month=1).item() == pytest.approx(january_mean, rel=approx_rel)
+        assert spread.sel(month=1).item() == pytest.approx(january_std, rel=approx_rel)
+        assert cycle.attrs["AQUA_startdate"] == start[:7]
+        assert cycle.attrs["AQUA_enddate"] == end[:7]
+        assert spread.attrs["AQUA_std_startdate"] == (std_start or start)[:7]
+        assert spread.attrs["AQUA_std_enddate"] == (std_end or end)[:7]
+        assert "AQUA_startdate" not in spread.attrs
+        assert "AQUA_enddate" not in spread.attrs
 
     @pytest.mark.parametrize(
         ("method", "region", "value", "variable", "expect_exception"),

@@ -1,5 +1,6 @@
 """Seaice doc"""
 
+import dask
 import xarray as xr
 
 from aqua.core.exceptions import NoDataError
@@ -160,9 +161,9 @@ class SeaIce(Diagnostic):
         """
         Compute sea ice result by integrating data over specified regions.
 
-        If a standard deviation calculation frequency (`calc_std_freq`) is provided, also
-        the std deviation of the result is computed.
-        The seasonal cycle (monthly climatology) can be computed on values and std.
+        The seasonal cycle averages the integrated series by calendar month.
+        Standard deviations use the integrated samples from the analysis period
+        or the separately requested standard deviation period.
 
         Args:
             calc_std_freq (str, optional):
@@ -170,8 +171,8 @@ class SeaIce(Diagnostic):
                 time (i.e., 'monthly', 'annual') after the integration in space.
                 If None, standard deviation is not computed. Default is None.
             get_seasonal_cycle (bool, optional):
-                If True, the output result (and standard deviation if computed) is converted into a
-                seasonal cycle i.e. a monthly climatology. Defaults to False.
+                If True, return the monthly climatology instead of the time series.
+                Defaults to False.
 
         Returns:
             xr.Dataset or Tuple[xr.Dataset, xr.Dataset]:
@@ -179,8 +180,6 @@ class SeaIce(Diagnostic):
                 - If `calc_std_freq` is provided, returns a tuple containing:
                     1. `self.result` (xr.Dataset): The computed sea ice result.
                     2. `self.result_std` (xr.Dataset): The std deviation of sea ice result with specified frequency.
-        Notes:
-            - Standard deviation is computed across all years if `calc_std_freq` is provided.
         """
         months_required = 12 if get_seasonal_cycle else self.MINIMUM_MONTHS_REQUIRED
         # retrieve data with Diagnostic method
@@ -188,59 +187,40 @@ class SeaIce(Diagnostic):
 
         # get the sea ice masked by method
         masked_data = self._mask_data_bymethod()
-        masked_std_data = self._mask_data_bymethod(data=self.std_data) if self.std_data is not None else None
+        masked_std_data = self._mask_data_bymethod(data=self.std_data) if calc_std_freq and self.std_data is not None else None
 
         self.monthly = ts_monthly
         self.annual = ts_annual
         self.monthly_std = ts_monthly_std if ts_monthly else False
         self.annual_std = ts_annual_std if ts_annual else False
 
-        # make a list to store the result DataArrays for each region
         regional_results = []
-        # make a list to store the standard deviation of result DataArrays for each region across all years
-        regional_results_std = [] if calc_std_freq else None
+        regional_results_std = []
 
         for region in self.regions:
-            # integrate the seaice masked data masked_data over the regional spatial dimension to compute sea ice result
             seaice_result = self.integrate_seaice(masked_data, region)
 
-            # make a deepcopy to compute seasonal cycle to avoid losing time coord
-            original_si_result = seaice_result.copy(deep=True)
-
-            log_history(seaice_result, f"Method used for seaice computation: {self.method}")
-
-            if get_seasonal_cycle:
-                seaice_result = self._compute_seasonal_cycle(seaice_result)
-                log_history(seaice_result, "Data converted to seasonal means, grouped by month")
-
-            seaice_result = self.add_seaice_attrs(seaice_result, region, self.startdate, self.enddate)
-
-            regional_results.append(seaice_result)
-
-            # compute standard deviation if frequency is provided
-            if calc_std_freq is not None:
-                std_input = (
-                    self.integrate_seaice(masked_std_data, region) if masked_std_data is not None else original_si_result
-                )
-                seaice_std_result = self._calc_time_stat(std_input, stat="std", freq=calc_std_freq)
-                log_history(seaice_std_result, f"Method used for standard deviation seaice computation: {self.method}")
-
+            # Compute spread before reducing the time axis or attaching the analysis dates.
+            if calc_std_freq:
                 if masked_std_data is not None:
+                    std_input = self.integrate_seaice(masked_std_data, region)
                     std_period_start, std_period_end = self.std_startdate, self.std_enddate
                 else:
+                    std_input = seaice_result
                     std_period_start, std_period_end = self.startdate, self.enddate
 
-                # update attributes and history
-                seaice_std_result = self.add_seaice_attrs(
-                    seaice_std_result,
-                    region,
-                    std_period_start,
-                    std_period_end,
-                    std_flag=True,
+                seaice_std_result = self._calc_time_stat(std_input, stat="std", freq=calc_std_freq)
+                log_history(seaice_std_result, f"Method used for standard deviation seaice computation: {self.method}")
+                regional_results_std.append(
+                    self.add_seaice_attrs(seaice_std_result, region, std_period_start, std_period_end, std_flag=True)
                 )
-                self.logger.debug("Attributes updated")
 
-                regional_results_std.append(seaice_std_result)
+            log_history(seaice_result, f"Method used for seaice computation: {self.method}")
+            if get_seasonal_cycle:
+                seaice_result = self._calc_time_stat(seaice_result, stat="mean", freq="monthly")
+                log_history(seaice_result, "Data converted to seasonal means, grouped by month")
+
+            regional_results.append(self.add_seaice_attrs(seaice_result, region, self.startdate, self.enddate))
 
         # combine the result DataArrays into one Dataset and keep only the attributes common
         self.result = xr.merge(regional_results, combine_attrs="drop_conflicts")
@@ -252,11 +232,8 @@ class SeaIce(Diagnostic):
         if self.result_std is not None:
             self.result_std.attrs.update({"AQUA_catalog": self.catalog, "AQUA_model": self.model, "AQUA_exp": self.exp})
 
-        self.logger.debug("Loading data in memory")
-        self.result.load()
-        if calc_std_freq:
-            self.result_std.load()
-        self.logger.debug("Loaded data in memory")
+        # Load both outputs together so Dask can reuse the regional integrations.
+        self.result, self.result_std = dask.compute(self.result, self.result_std)
 
         # return a tuple if standard deviation was computed, otherwise just the result
         return (self.result, self.result_std) if calc_std_freq else self.result
@@ -463,39 +440,8 @@ class SeaIce(Diagnostic):
         if "time" not in computed_data.dims:
             raise ValueError(f"Cannot compute '{stat}' as 'time' dimension not present in data.")
 
-        # select time, if None, the whole time will be taken in one or both boundaries
-        # computed_data = computed_data.sel(time=slice(self.startdate, self.enddate))
-
-        if stat == "std":
-            return computed_data.groupby(freq_dict[freq]).std("time")
-        else:
-            return computed_data.groupby(freq_dict[freq]).mean("time")
-
-    def _compute_seasonal_cycle(self, monthly_data):
-        """
-        Converts monthly data into a seasonal cycle by grouping over calendar months
-        and computing the mean across the time dimension.
-
-        Args:
-            monthly_data (xarray.DataArray or list of xarray.DataArray):
-                Monthly time series data to be converted to seasonal cycles.
-                If a list is provided, the operation is applied to each item in the list.
-
-        Returns:
-            xarray.DataArray or list of xarray.DataArray:
-                The seasonal cycle(s), where each output DataArray has dimensions
-                grouped by calendar month and averaged over time. Returns
-                `None` if input is `None`.
-        """
-        if monthly_data is None:
-            return None
-
-        def _group_bymonth(arr):
-            if "time" not in arr.coords:
-                raise KeyError("Cannot compute seasonal cycle as 'time' coordinate is missing.")
-            return arr.groupby("time.month").mean("time")
-
-        return [_group_bymonth(da) for da in monthly_data] if isinstance(monthly_data, list) else _group_bymonth(monthly_data)
+        grouped = computed_data.groupby(freq_dict[freq])
+        return grouped.std("time") if stat == "std" else grouped.mean("time")
 
     def add_seaice_attrs(
         self, da_seaice_computed: xr.DataArray, region: str, startdate: str = None, enddate: str = None, std_flag=False
