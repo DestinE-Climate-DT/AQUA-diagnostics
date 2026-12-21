@@ -107,7 +107,7 @@ class TestEnsembleTimeseries:
         var = conf["var"]
 
         nc_monthly = os.path.join(
-            tmp_path_str, "netcdf", f"ensemble.ensembletimeseries.{cat}.{mod}.{exp}.ensemble.{var}.mean.monthly.nc"
+            tmp_path_str, "netcdf", f"ensemble.ensembletimeseries.{cat}.{mod}.{exp}.ensemble.{var}.ensemble_mean.monthly.nc"
         )
         assert os.path.exists(nc_monthly)
 

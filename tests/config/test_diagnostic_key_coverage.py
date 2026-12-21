@@ -29,8 +29,8 @@ KNOWN_DIAGNOSTIC_KEYS = {
     "seasonalcycles",
     "teleconnections",
     "timeseries",
+    "variabilitymap",
     "trends",
-    "zonal",
 }
 
 

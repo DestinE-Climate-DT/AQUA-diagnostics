@@ -217,6 +217,7 @@ def test_load_diagnostic_config_default(aqua_configdir, default_config, expected
         "teleconnections.cli_teleconnections",
         "timeseries.cli_timeseries",
         "trends.cli_trends",
+        "variability_map.cli_variability_map",
     ],
 )
 def test_cli_default_config_has_template(cli_module):

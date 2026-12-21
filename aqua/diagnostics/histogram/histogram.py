@@ -1,6 +1,7 @@
 from aqua.core.fixer import EvaluateFormula
 from aqua.core.histogram import histogram
 from aqua.core.logger import log_configure
+from aqua.core.util import DEFAULT_REALIZATION
 from aqua.diagnostics.base import Diagnostic
 
 
@@ -207,6 +208,7 @@ class Histogram(Diagnostic):
             return
 
         var = getattr(self.histogram_data, "standard_name", "unknown")
+        # load builds the same keys
         extra_keys = {"var": var}
         if self.region is not None:
             extra_keys["region"] = self.region.replace(" ", "").lower()
@@ -221,6 +223,40 @@ class Histogram(Diagnostic):
             extra_keys=extra_keys,
         )
 
+    def load(self, var: str, standard_name: str = None, outputdir: str = "./", reader_kwargs: dict = None):
+        """
+        Populate the histogram from the netcdf file written by a previous run.
+
+        A missing file leaves the result untouched, so that load can be called both before run,
+        to keep a previous result, and after it, or alone to plot without recomputing anything.
+        If startdate or enddate is set, a file computed over a different period is not loaded.
+
+        Args:
+            var (str): The variable that was computed.
+            standard_name (str, optional): The standard name of the variable, if one was used to compute it.
+            outputdir (str, optional): The directory where the data was saved. Default is './'.
+            reader_kwargs (dict, optional): The Reader keyword arguments of the run, to match its realization.
+        """
+        self.realization = (reader_kwargs or {}).get("realization", DEFAULT_REALIZATION)
+
+        # Same keys as save_netcdf, otherwise the file is not found: the variable is named after
+        # the standard_name that retrieve attached to the data
+        extra_keys = {"var": standard_name if standard_name is not None else var}
+        if self.region is not None:
+            extra_keys["region"] = self.region.replace(" ", "").lower()
+
+        data = self.load_netcdf(
+            diagnostic=self.diagnostic_name,
+            diagnostic_product="histogram",
+            outputdir=outputdir,
+            extra_keys=extra_keys,
+            as_dataarray=True,
+            startdate=self.startdate,
+            enddate=self.enddate,
+        )
+        if data is not None:
+            self.histogram_data = data
+
     def run(
         self,
         var: str,
@@ -232,6 +268,7 @@ class Histogram(Diagnostic):
         density: bool = True,
         outputdir: str = "./",
         rebuild: bool = True,
+        save_netcdf: bool = True,
         reader_kwargs: dict = {},
     ):
         """
@@ -247,6 +284,7 @@ class Histogram(Diagnostic):
             density (bool): Return PDF (normalized) instead of counts.
             outputdir (str): Output directory.
             rebuild (bool): Rebuild existing files.
+            save_netcdf (bool): Whether to save the histogram as a netcdf file. Default is True.
             reader_kwargs (dict): Additional Reader kwargs.
         """
         self.logger.info("Running Histogram diagnostic for %s", var)
@@ -265,8 +303,8 @@ class Histogram(Diagnostic):
         self.logger.info("Computing histogram")
         self.compute_histogram(box_brd=box_brd, density=density)
 
-        # Save to netcdf
-        self.logger.info("Saving histogram to netcdf")
-        self.save_netcdf(outputdir=outputdir, rebuild=rebuild)
+        if save_netcdf:
+            self.logger.info("Saving histogram to netcdf")
+            self.save_netcdf(outputdir=outputdir, rebuild=rebuild)
 
         self.logger.info("Histogram diagnostic computation completed")
