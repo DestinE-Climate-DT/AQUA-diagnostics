@@ -113,11 +113,11 @@ def test_save_plot_defaults_come_from_the_instance(plot, mocker):
     plot.save_plot(fig, "prod", close=False)
     assert plt.fignum_exists(fig.number)
     kwargs = save.call_args.kwargs
-    assert (kwargs["extension"], kwargs["rebuild"], kwargs["dpi"], kwargs["metadata"]) == ("png", True, 50, None)
+    assert (kwargs["extension"], kwargs["overwrite"], kwargs["dpi"], kwargs["metadata"]) == ("png", True, 50, None)
 
-    plot.save_plot(fig, "prod", rebuild=False, save_format="pdf", dpi=100)
+    plot.save_plot(fig, "prod", overwrite=False, save_format="pdf", dpi=100)
     kwargs = save.call_args.kwargs
-    assert (kwargs["extension"], kwargs["rebuild"], kwargs["dpi"]) == ("pdf", False, 100)
+    assert (kwargs["extension"], kwargs["overwrite"], kwargs["dpi"]) == ("pdf", False, 100)
 
 
 def test_save_plot_closes_the_figure_when_saving_fails(plot, mocker):

@@ -101,7 +101,9 @@ class PlotHovmoller:
             loglevel=self.loglevel,
         )
 
-    def plot_hovmoller(self, rebuild: bool = True, save_format: list = SAVE_FORMAT, dpi: int = 300, cbar_limits: dict = None):
+    def plot_hovmoller(
+        self, overwrite: bool = True, save_format: list = SAVE_FORMAT, dpi: int = 300, cbar_limits: dict = None
+    ):
         """Plot the Hovmoller diagram for the given data.
 
         This method sets the title, description, texts, color limits and colormaps for the plot.
@@ -109,7 +111,7 @@ class PlotHovmoller:
         saves it using the `OutputSaver`.
 
         Args:
-            rebuild (bool): Whether to rebuild the output, default is True.
+            overwrite (bool): Whether to overwrite the output, default is True.
             save_format (str or list): List of formats to save the figure. Default is SAVE_FORMAT.
             dpi (int): Dots per inch for the saved figure. Default is 300.
             cbar_limits (dict, optional): Color limits as {var: {drift_type: (vmin, vmax)}},
@@ -148,12 +150,12 @@ class PlotHovmoller:
             diagnostic_product="hovmoller",
             extra_keys={"region": self.region},
             metadata={"description": self.description},
-            rebuild=rebuild,
+            overwrite=overwrite,
             dpi=dpi,
             format=save_format,
         )
 
-    def plot_timeseries(self, levels: list = None, rebuild: bool = True, save_format: list = SAVE_FORMAT, dpi: int = 300):
+    def plot_timeseries(self, levels: list = None, overwrite: bool = True, save_format: list = SAVE_FORMAT, dpi: int = 300):
         """Plot the timeseries for the given data.
 
         This method sets the title, description, line colours and texts for the plot.
@@ -162,7 +164,7 @@ class PlotHovmoller:
 
         Args:
             levels (list, optional): List of levels to plot. Default is None.
-            rebuild (bool): Whether to rebuild the output, default is True.
+            overwrite (bool): Whether to overwrite the output, default is True.
             save_format (list): List of formats to save the figure. Default is SAVE_FORMAT.
             dpi (int): Dots per inch for the saved figure. Default is 300.
 
@@ -201,7 +203,7 @@ class PlotHovmoller:
             diagnostic_product="timeseries",
             extra_keys={"region": self.region},
             metadata={"description": self.description},
-            rebuild=rebuild,
+            overwrite=overwrite,
             dpi=dpi,
             format=save_format,
         )
@@ -366,7 +368,7 @@ class PlotHovmoller:
         diagnostic_product: str = None,
         extra_keys: dict = None,
         metadata: dict = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         dpi: int = 300,
         format: str = SAVE_FORMAT,
     ):
@@ -376,7 +378,7 @@ class PlotHovmoller:
             fig (matplotlib.figure.Figure): The figure to be saved.
             diagnostic_product (str): The name of the diagnostic product. Default is None.
             extra_keys (dict): Extra keys to be used for the filename (e.g. season). Default is None.
-            rebuild (bool): If True, the output files will be rebuilt. Default is True.
+            overwrite (bool): If True, existing output files will be overwritten. Default is True.
             dpi (int): The dpi of the figure. Default is 300.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
             metadata (dict): The metadata to be used for the figure. Default is None.
@@ -389,7 +391,7 @@ class PlotHovmoller:
             diagnostic_product=diagnostic_product,
             extra_keys=extra_keys,
             metadata=metadata,
-            rebuild=rebuild,
+            overwrite=overwrite,
             dpi=dpi,
             extension=format,
         )

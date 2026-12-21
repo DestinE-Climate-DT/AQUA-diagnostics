@@ -65,7 +65,7 @@ def test_class_diagnostic(tmp_path):
 
     # save_netcdf still works
     data_sel = diag.data.isel(time=0)
-    diag.save_netcdf(data=data_sel, diagnostic="test", diagnostic_product="save", outputdir=tmp_path, rebuild=True)
+    diag.save_netcdf(data=data_sel, diagnostic="test", diagnostic_product="save", outputdir=tmp_path, overwrite=True)
     assert tmp_path.joinpath("netcdf/test.save.ci.ERA5.era5-hpz3.r1.nc").exists()
 
 

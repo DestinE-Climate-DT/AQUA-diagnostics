@@ -68,7 +68,7 @@ def process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_
         box_brd=diag_config.get("box_brd", True),
         density=diag_config.get("density", True),
         outputdir=cli.outputdir,
-        rebuild=cli.rebuild,
+        overwrite=cli.overwrite,
         reader_kwargs=dataset.get("reader_kwargs") or {},
     )
 
@@ -104,7 +104,7 @@ def create_and_save_plots(cli, histograms, histogram_ref, diag_config):
 
     plot_params = {
         "outputdir": cli.outputdir,
-        "rebuild": cli.rebuild,
+        "overwrite": cli.overwrite,
         "dpi": cli.dpi,
         "xlogscale": diag_config.get("xlogscale", False),
         "ylogscale": diag_config.get("ylogscale", True),

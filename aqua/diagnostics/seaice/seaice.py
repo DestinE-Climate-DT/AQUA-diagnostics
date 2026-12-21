@@ -588,7 +588,7 @@ class SeaIce(Diagnostic):
         seaice_data,
         diagnostic: str,
         diagnostic_product: str = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         output_file: str = None,
         **kwargs,
     ):
@@ -599,7 +599,7 @@ class SeaIce(Diagnostic):
             seaice_data (xr.DataArray or xr.Dataset): The computed sea ice metric data.
             diagnostic (str): The diagnostic name. It is expected 'SeaIce' for this class.
             diagnostic_product (str, optional): The diagnostic product. Can be used for namig the file more freely.
-            rebuild (bool, optional): If True, rebuild (overwrite) the NetCDF file. Default is True.
+            overwrite (bool, optional): If True, overwrite the NetCDF file. Default is True.
             output_file (str, optional): The output file name.
             **kwargs: Additional keyword arguments for saving the data.
         """
@@ -609,6 +609,6 @@ class SeaIce(Diagnostic):
             diagnostic=diagnostic,
             diagnostic_product=diagnostic_product,
             outputdir=self.outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             **kwargs,
         )

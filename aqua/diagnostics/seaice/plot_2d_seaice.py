@@ -36,7 +36,7 @@ class Plot2DSeaIce:
         regions_to_plot (list): List of strings with the region names to plot which must match
                                 the 'AQUA_region' attribute in the data provided as input.
         outputdir (str): Output directory for saving plots.
-        rebuild (bool): Whether to rebuild the plots if they already exist.
+        overwrite (bool): Whether to overwrite the plots if they already exist.
         dpi (int): Dots per inch for the saved figures.
         loglevel (str): Logging level for the logger. Default is 'WARNING'.
     """
@@ -47,7 +47,7 @@ class Plot2DSeaIce:
         models=None,
         regions_to_plot: list = ["Arctic", "Antarctic"],
         outputdir="./",
-        rebuild=True,
+        overwrite=True,
         dpi=300,
         loglevel="WARNING",
     ):
@@ -66,7 +66,7 @@ class Plot2DSeaIce:
             self._detect_common_regions([self.models, self.ref])
 
         self.outputdir = outputdir
-        self.rebuild = rebuild
+        self.overwrite = overwrite
         self.dpi = dpi
 
     def plot_2d_seaice(
@@ -744,6 +744,6 @@ class Plot2DSeaIce:
             extra_keys=extra_keys,
             metadata=metadata,
             extension=self.save_format,
-            rebuild=self.rebuild,
+            overwrite=self.overwrite,
             dpi=self.dpi,
         )

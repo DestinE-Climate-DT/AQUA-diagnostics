@@ -36,7 +36,11 @@ def process_dataset(cli, dataset_args, reader_kwargs, var, region, diagnostic_na
     try:
         if not cli.plot_only:
             diag.run(
-                var=var, reader_kwargs=reader_kwargs, outputdir=cli.outputdir, rebuild=cli.rebuild, save_netcdf=cli.save_netcdf
+                var=var,
+                reader_kwargs=reader_kwargs,
+                outputdir=cli.outputdir,
+                overwrite=cli.overwrite,
+                save_netcdf=cli.save_netcdf,
             )
         if cli.plot_only or cli.save_netcdf:
             diag.load(var=var, outputdir=cli.outputdir, reader_kwargs=reader_kwargs)
@@ -108,7 +112,7 @@ def main(argv=None):
                     diagnostic_name=diagnostic_name,
                     outputdir=cli.outputdir,
                     loglevel=cli.loglevel,
-                ).plot(save_format=cli.save_format, dpi=cli.dpi, rebuild=cli.rebuild)
+                ).plot(save_format=cli.save_format, dpi=cli.dpi, overwrite=cli.overwrite)
     finally:
         cli.close_dask_cluster()
 

@@ -56,7 +56,7 @@ class TestHistogram:
             units="K",
             standard_name="temperature",
             outputdir=str(tmp_path),
-            rebuild=True,
+            overwrite=True,
         )
         assert self.hist.data.attrs["units"] == "K"
         assert len(list(tmp_path.rglob("*.nc"))) > 0

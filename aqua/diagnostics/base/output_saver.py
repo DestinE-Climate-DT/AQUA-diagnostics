@@ -239,7 +239,7 @@ class OutputSaver:
         self,
         dataset: xr.Dataset,
         diagnostic_product: str,
-        rebuild: bool = True,
+        overwrite: bool = True,
         extra_keys: Optional[dict] = None,
         metadata: Optional[dict] = None,
         # DEPRECATED
@@ -255,7 +255,7 @@ class OutputSaver:
         Args:
             dataset (xr.Dataset): The xarray Dataset to save.
             diagnostic_product (str): Product of the diagnostic analysis.
-            rebuild (bool, optional): Whether to rebuild the output file if it already exists. Defaults to True.
+            overwrite (bool, optional): Whether to overwrite the output file if it already exists. Defaults to True.
             extra_keys (dict, optional): Dictionary of additional keys to include in the filename.
             metadata (dict, optional): Additional metadata to include in the NetCDF file.
             dict_catalog_entry (dict, optional): List of jinja and wildcard variables. Default is none.
@@ -271,8 +271,8 @@ class OutputSaver:
 
         filepath = self._core_save(diagnostic_product=diagnostic_product, file_format="nc", extra_keys=extra_keys)
 
-        if not rebuild and os.path.exists(filepath):
-            self.logger.info("File already exists and rebuild=False, skipping: %s", filepath)
+        if not overwrite and os.path.exists(filepath):
+            self.logger.info("File already exists and overwrite=False, skipping: %s", filepath)
             return filepath
 
         metadata = self.create_metadata(diagnostic_product=diagnostic_product, extra_keys=extra_keys, metadata=metadata)
@@ -433,7 +433,7 @@ class OutputSaver:
         fig: Figure,
         diagnostic_product: str,
         file_format: str,
-        rebuild: bool = True,
+        overwrite: bool = True,
         extra_keys: Optional[dict] = None,
         metadata: Optional[dict] = None,
         dpi: Optional[int] = None,
@@ -446,7 +446,7 @@ class OutputSaver:
             fig (plt.Figure): The Matplotlib figure to save.
             diagnostic_product (str): Product of the diagnostic analysis.
             file_format (str): 'pdf', 'svg' or 'png'.
-            rebuild (bool): Whether to overwrite existing files.
+            overwrite (bool): Whether to overwrite existing files.
             extra_keys (dict): Extra keys for filename generation.
             metadata (dict): Metadata to embed.
             dpi (int): DPI setting for raster formats like PNG.
@@ -455,8 +455,8 @@ class OutputSaver:
 
         filepath = self._core_save(diagnostic_product=diagnostic_product, file_format=file_format, extra_keys=extra_keys)
 
-        if not rebuild and os.path.exists(filepath):
-            self.logger.info("File already exists and rebuild=False, skipping: %s", filepath)
+        if not overwrite and os.path.exists(filepath):
+            self.logger.info("File already exists and overwrite=False, skipping: %s", filepath)
             return filepath
 
         save_kwargs = {"format": file_format, "bbox_inches": bbox_inches}
@@ -479,7 +479,7 @@ class OutputSaver:
         extra_keys: Optional[dict] = None,
         metadata: Optional[dict] = None,
         extension: Union[str, list] = SAVE_FORMAT,
-        rebuild: bool = True,
+        overwrite: bool = True,
         dpi: int = 300,
     ):
         """
@@ -494,7 +494,7 @@ class OutputSaver:
             extra_keys (dict): Dictionary of additional keys for filename generation.
             metadata (dict): Dictionary of metadata to embed in the file.
             extension (str or list): Format(s) to save the figure in (e.g. 'png', 'pdf', 'svg').
-            rebuild (bool): Whether to rebuild if file exists.
+            overwrite (bool): Whether to overwrite if file exists.
             dpi (int): Resolution for PNG output (ignored for PDF).
         """
         extensions = to_list(extension)
@@ -510,9 +510,9 @@ class OutputSaver:
         for ext in extensions:
             ext = ext.lower().lstrip(".")
             if ext in VECTORIAL_FORMAT:
-                self._save_figure_format(fig, diagnostic_product, ext, rebuild, extra_keys, metadata, bbox_inches=bbox)
+                self._save_figure_format(fig, diagnostic_product, ext, overwrite, extra_keys, metadata, bbox_inches=bbox)
             else:
-                self._save_figure_format(fig, diagnostic_product, ext, rebuild, extra_keys, metadata, dpi, bbox_inches=bbox)
+                self._save_figure_format(fig, diagnostic_product, ext, overwrite, extra_keys, metadata, dpi, bbox_inches=bbox)
 
     def _fixed_width_bbox(self, fig: Figure, diagnostic_product: str = None) -> Bbox:
         """

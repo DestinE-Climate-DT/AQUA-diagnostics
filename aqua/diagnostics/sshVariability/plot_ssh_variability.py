@@ -69,7 +69,7 @@ class SshVariabilityPlot(PlotBaseMixin):
         northern_boundary_latitude=70,
         southern_boundary_latitude=-62,
         diagnostic_product="sshVariability",
-        rebuild: bool = True,
+        overwrite: bool = True,
         description=None,
         tgt_grid_name="r1440x721",
         regrid_method="ycon",
@@ -108,7 +108,7 @@ class SshVariabilityPlot(PlotBaseMixin):
             northern_boundary_latitude (float, optional): Latitude above which data will be masked. Default is ``70``.
             southern_boundary_latitude (float, optional): Latitude below which data will be masked. Default is ``-62``.
             diagnostic_product (str, optional): Diagnostic type, e.g., ``'sshVariability'``. Default is ``'sshVariability'``.
-            rebuild (bool, optional): If ``True``, rebuild the data from the original files. Default is ``True``.
+            overwrite (bool, optional): If ``True``, overwrite existing output files. Default is ``True``.
             description (str, optional): Additional description to include in the plot or metadata.
             tgt_grid_name (str, optional): Target grid name for regridding. Default is 'r1440x720'.
             regrid_method (str, optional): Regridding method to use. Default is 'ycon'.
@@ -238,7 +238,7 @@ class SshVariabilityPlot(PlotBaseMixin):
             var=var,
             fig=fig,
             description=description,
-            rebuild=rebuild,
+            overwrite=overwrite,
             outputdir=self.outputdir,
             format=save_format,
             catalog=catalog,
@@ -290,7 +290,7 @@ class SshVariabilityPlot(PlotBaseMixin):
         southern_boundary_latitude=-62,
         diagnostic_product="sshVariability_Difference",
         description=None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         tgt_grid_name="r1440x721",
         regrid_method="ycon",
     ):
@@ -333,7 +333,7 @@ class SshVariabilityPlot(PlotBaseMixin):
             southern_boundary_latitude (float, optional): Latitude below which data is masked. Default is -62.
             diagnostic_product (str, optional): Diagnostic product identifier. Default is 'sshVariability_Difference'.
             description (str, optional): Additional description for the plot metadata or title.
-            rebuild (bool, optional): If ``True``, rebuild the data from the original files. Default is ``True``.
+            overwrite (bool, optional): If ``True``, overwrite existing output files. Default is ``True``.
             tgt_grid_name (str, optional): Target grid name for regridding. Default is 'r1440x720'.
             regrid_method (str, optional): Regridding method to use. Default is 'ycon'.
 
@@ -503,7 +503,7 @@ class SshVariabilityPlot(PlotBaseMixin):
             var=var,
             fig=fig,
             description=description,
-            rebuild=rebuild,
+            overwrite=overwrite,
             outputdir=self.outputdir,
             format=save_format,
             catalog=catalog,

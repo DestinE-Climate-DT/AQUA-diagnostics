@@ -50,7 +50,7 @@ setup:
 # =======  Output Configuration  =======
 output:
   outputdir: "./" # mandatory
-  rebuild: true
+  overwrite: true
   save_netcdf: true # mandatory
   save_format: ['png', 'pdf', 'svg']
   dpi: 300

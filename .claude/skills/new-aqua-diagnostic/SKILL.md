@@ -186,8 +186,8 @@ clashes, e.g. the ocean `Trends` are re-exported as `OceanTrends`).
   (see `output_management.rst`, Figure Size).
 - Save through one `OutputSaver` initialised with **all** plotted models and references:
   `save_figure(fig, diagnostic_product, extra_keys, metadata={"description": ...}, extension=save_format,
-  dpi=dpi, rebuild=rebuild)`. Pass a single realization as a value, not a one-element list (the filename would
-  contain `['r1']`). Honour `save_format`, `dpi`, `rebuild` from the CLI; `plt.close(fig)` unless `show=True`.
+  dpi=dpi, overwrite=overwrite)`. Pass a single realization as a value, not a one-element list (the filename would
+  contain `['r1']`). Honour `save_format`, `dpi`, `overwrite` from the CLI; `plt.close(fig)` unless `show=True`.
 - Helpers: `unit_to_latex`, `cbar_get_label`, `evaluate_colorbar_limits(maps, sym=True)`, `get_projection`.
 
 ## CLI rules (guidelines §5)

@@ -26,7 +26,7 @@ class PlotBase:
         self,
         diagnostic_name: str,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         save_format: Union[str, list] = SAVE_FORMAT,
         dpi: int = 300,
         loglevel: str = "WARNING",
@@ -37,7 +37,7 @@ class PlotBase:
         Args:
             diagnostic_name (str): The name of the diagnostic, used in the names of the output files.
             outputdir (str, optional): The output directory. Default is '.'.
-            rebuild (bool, optional): If True, overwrite existing files. Default is True.
+            overwrite (bool, optional): If True, overwrite existing files. Default is True.
             save_format (str or list, optional): The format(s) of the figures. Default is SAVE_FORMAT.
             dpi (int, optional): The resolution of raster formats. Default is 300.
             loglevel (str, optional): The log level. Default is 'WARNING'.
@@ -46,7 +46,7 @@ class PlotBase:
         self.logger = log_configure(log_level=loglevel, log_name=type(self).__name__)
         self.diagnostic_name = diagnostic_name
         self.outputdir = outputdir
-        self.rebuild = rebuild
+        self.overwrite = overwrite
         self.save_format = save_format
         self.dpi = dpi
 
@@ -147,7 +147,7 @@ class PlotBase:
         extra_keys: Optional[dict] = None,
         description: Optional[str] = None,
         metadata: Optional[dict] = None,
-        rebuild: Optional[bool] = None,
+        overwrite: Optional[bool] = None,
         save_format: Optional[Union[str, list]] = None,
         dpi: Optional[int] = None,
         close: bool = True,
@@ -161,7 +161,7 @@ class PlotBase:
             extra_keys (dict, optional): Additional keys for the file name (e.g. var, region).
             description (str, optional): The caption of the figure, stored in the metadata as ``description``.
             metadata (dict, optional): Additional metadata to store in the file.
-            rebuild (bool, optional): If True, overwrite existing files. Default is the value given at initialization.
+            overwrite (bool, optional): If True, overwrite existing files. Default is the value given at initialization.
             save_format (str or list, optional): The format(s) of the figure. Default is the value given at initialization.
             dpi (int, optional): The resolution of raster formats. Default is the value given at initialization.
             close (bool, optional): If True, close the figure, also when the saving fails. Default is True.
@@ -175,7 +175,7 @@ class PlotBase:
                 extra_keys=extra_keys,
                 metadata=metadata,
                 extension=self.save_format if save_format is None else save_format,
-                rebuild=self.rebuild if rebuild is None else rebuild,
+                overwrite=self.overwrite if overwrite is None else overwrite,
                 dpi=self.dpi if dpi is None else dpi,
             )
         finally:

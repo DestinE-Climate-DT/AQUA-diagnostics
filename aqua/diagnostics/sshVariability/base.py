@@ -27,7 +27,7 @@ class BaseMixin(Diagnostic):
         long_name: str = None,
         short_name: str = None,
         units: str = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         loglevel: str = "WARNING",
     ):
         """
@@ -55,7 +55,7 @@ class BaseMixin(Diagnostic):
             long_name (str, optional): Long name of the variable.
             short_name (str, optional): Short name of the variable.
             units (str, optional): Units of the variable.
-            rebuild (bool, optional): If True, rebuild data from original files (default: True).
+            overwrite (bool, optional): If True, overwrite data from original files (default: True).
             loglevel (str, optional): Logging level (default: 'WARNING').
 
         Keyword Args:
@@ -97,7 +97,7 @@ class BaseMixin(Diagnostic):
         self.units = units
         self.long_name = long_name
         self.short_name = short_name
-        self.rebuild = rebuild
+        self.overwrite = overwrite
         self.reader_kwargs = reader_kwargs
         self.region = region
 
@@ -162,7 +162,7 @@ class BaseMixin(Diagnostic):
             diagnostic_product (str): The product name to be used in the filename 'sshVariability'.
             freq (str): The frequency of the data. It is set to 'None' for this release of code.
             outputdir (str): The directory to save the data.
-            rebuild (bool): If True, rebuild the data from the original files.
+            overwrite (bool): If True, overwrite existing output files.
             dict_catalog_entry (dict): A dictionary with catalog entry information.
                 Default is {'jinjalist': ['freq', 'region', 'realization'], 'wildcardlist': ['var']}.
         """
@@ -206,7 +206,7 @@ class BaseMixin(Diagnostic):
             diagnostic=self.diagnostic_name,
             diagnostic_product=diagnostic_product,
             outputdir=self.outputdir,
-            rebuild=self.rebuild,
+            overwrite=self.overwrite,
             extra_keys=extra_keys,
             # DEPRECATED
             # create_catalog_entry=create_catalog_entry,
@@ -241,7 +241,7 @@ class PlotBaseMixin:
         fig,
         var: str = None,
         description: str = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         outputdir: str = "./",
         dpi: int = 600,
         format: Union[str, list] = SAVE_FORMAT,
@@ -267,7 +267,7 @@ class PlotBaseMixin:
             fig (matplotlib.figure.Figure): The figure object to be saved.
             var (str, optional): Variable name associated with the plot (e.g., ``'zos'``).
             description (str, optional): Additional description of the plot.
-            rebuild (bool, optional): If ``True``, overwrite and rebuild the file even if it exists. Default is ``True``.
+            overwrite (bool, optional): If ``True``, overwrite the file even if it exists. Default is ``True``.
             outputdir (str, optional): Directory where the figure will be saved. Default is current directory ``'./'``.
             dpi (int, optional): Resolution of the saved figure in dots per inch. Default is ``600``.
             format (str or list, optional): Format(s) to save the figure. Default is SAVE_FORMAT.
@@ -307,7 +307,7 @@ class PlotBaseMixin:
         outputsaver.save_figure(
             fig,
             diagnostic_product=diagnostic_product,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
             metadata=metadata,
             extension=format,
@@ -319,7 +319,7 @@ class PlotBaseMixin:
         fig,
         var: str = None,
         description: str = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         outputdir: str = "./",
         dpi: int = 600,
         format: str = SAVE_FORMAT,
@@ -350,7 +350,7 @@ class PlotBaseMixin:
             fig (matplotlib.figure.Figure): The matplotlib figure object to be saved.
             var (str, optional): Variable name associated with the plot (e.g., ``'zos'``).
             description (str, optional): Additional description to include in the saved file metadata.
-            rebuild (bool, optional): If ``True``, overwrite the plot file even if it already exists. Default is ``True``.
+            overwrite (bool, optional): If ``True``, overwrite the plot file even if it already exists. Default is ``True``.
             outputdir (str, optional): Directory where the plot file will be saved. Default is current directory ``'./'``.
             dpi (int, optional): Resolution of the saved figure in dots per inch. Default is ``600``.
             format (str, optional): Format(s) to save the figure. Default is SAVE_FORMAT.
@@ -402,7 +402,7 @@ class PlotBaseMixin:
         outputsaver.save_figure(
             fig,
             diagnostic_product=diagnostic_product,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
             metadata=metadata,
             extension=format,

@@ -191,7 +191,7 @@ class Trends(Diagnostic):
         data: xr.Dataset = None,
         diagnostic_product: str = "trend",
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
     ):
         """
         Save the trend coefficients to a NetCDF file.
@@ -203,7 +203,7 @@ class Trends(Diagnostic):
             data (xr.Dataset, optional): Trend coefficients to save. Defaults to ``self.trend_coef``.
             diagnostic_product (str, optional): Diagnostic product tag for the filename. Defaults to 'trend'.
             outputdir (str, optional): Output directory.
-            rebuild (bool, optional): Overwrite existing files.
+            overwrite (bool, optional): Overwrite existing files.
         """
         data = self.trend_coef if data is None else data
         if data is None:
@@ -224,7 +224,7 @@ class Trends(Diagnostic):
             diagnostic=self.diagnostic_name,
             diagnostic_product=diagnostic_product,
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
         )
 
@@ -237,7 +237,7 @@ class Trends(Diagnostic):
         regions_file_path: str = None,
         dim_mean=None,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
         reader_kwargs: dict = None,
         units: dict = None,
     ) -> xr.Dataset:
@@ -253,7 +253,7 @@ class Trends(Diagnostic):
             dim_mean (str or list, optional): Dimension(s) over which to take an area-weighted mean
                 before the trend is computed (e.g. ``'lon'`` for a zonal trend).
             outputdir (str, optional): Output directory. Defaults to './'.
-            rebuild (bool, optional): Whether to overwrite existing output files. Defaults to True.
+            overwrite (bool, optional): Whether to overwrite existing output files. Defaults to True.
             reader_kwargs (dict, optional): Extra keyword arguments forwarded to the Reader. Defaults to None.
             units (dict, optional): Target units by variable name, applied before the fit. Defaults to None.
 
@@ -269,6 +269,6 @@ class Trends(Diagnostic):
             regions_file_path=regions_file_path,
             dim_mean=dim_mean,
         )
-        self.save_netcdf(outputdir=outputdir, rebuild=rebuild)
+        self.save_netcdf(outputdir=outputdir, overwrite=overwrite)
         self.logger.info("Trend analysis completed")
         return self.trend_coef

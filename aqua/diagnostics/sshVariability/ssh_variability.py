@@ -32,7 +32,7 @@ class SshVariabilityCompute(BaseMixin):
         short_name: str = None,
         units: str = None,
         save_netcdf: bool = True,
-        rebuild: bool = True,
+        overwrite: bool = True,
         outputdir: str = "./",
         reader_kwargs: dict = {},
         loglevel: str = "WARNING",
@@ -65,7 +65,7 @@ class SshVariabilityCompute(BaseMixin):
             units (str): If not given extracted from the data.
 
             save_netcdf (bool): Default is 'True'.
-            rebuild (bool): Recomputes and saves the netcdf. Default is "True".
+            overwrite (bool): Recomputes and saves the netcdf. Default is "True".
             outputdir (str): output directory. Default is './'
             loglevel (str): Default WARNING.
 
@@ -99,7 +99,7 @@ class SshVariabilityCompute(BaseMixin):
             short_name=short_name,
             units=units,
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             loglevel=loglevel,
         )
 
