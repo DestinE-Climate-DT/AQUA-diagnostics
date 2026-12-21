@@ -9,6 +9,9 @@ Unreleased in the current development version (target v0.29.0):
 Main changes:
 
 Complete list:
+- Ensemble: `aqua analysis ensemble` writes the `experiment.yaml` of the ensemble folder (#XXXX)
+- Ensemble: the maps of the ensemble mean and standard deviation are described as climatologies, not as biases (#XXXX)
+- Ensemble: the mean and standard deviation maps, which have no counterpart in the realizations, are left out of `aqua push` (#XXXX)
 - The CLI skips only the part that fails, for Histogram (#637) and LatLonProfiles (#640)
 - Teleconnections: simplification of the cli to avoid code redundancy; a failing teleconnection no longer stops the others (#181)
 - Histogram: the CLI skips only the part that fails (#637)

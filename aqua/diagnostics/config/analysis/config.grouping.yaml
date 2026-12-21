@@ -59,3 +59,11 @@ diagnostics:
     Europe, Seasonal differences: europe.seasonal_bias
 
     Global maps: [Statistics_maps, atmglobalmean.statistics_maps]  # these apply only to old results, not produced anymore by AQUA
+
+# Figures left out of the push (same pattern syntax as above, matched on catalog/model/exp/realization/filename).
+# The ensemble mean/std climatology maps have no counterpart in the realizations, so the dashboard cannot align them.
+exclude:
+    - "/ensemble/*.annual_climatology."
+    - "/ensemble/*.seasonal_climatology."
+    - "/ensemble/*.vertical_climatology."
+    - "/ensemble/seaice.climatology."
