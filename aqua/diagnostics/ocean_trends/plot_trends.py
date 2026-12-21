@@ -101,7 +101,7 @@ class PlotTrends:
         self.set_data_list()
         self.set_suptitle(plot_type="Multi-level Trends")
         self.set_title()
-        self.set_description(content="Multi-level Trends")
+        self.set_description(content="Linear trends per year at different depths, one per row,")
         self.set_ytext()
         self.set_cbar_labels()
         self.set_cmaps()
