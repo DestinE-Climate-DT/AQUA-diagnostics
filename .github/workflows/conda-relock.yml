@@ -54,16 +54,9 @@ jobs:
         shell: bash -l {0}
         # --filter-extras: solve only the requested extras, as in aqua-core.
         # pyproject.toml first: the last file wins, so the explicit aqua-core[fdb] in environment.yml overrides the core/core-fdb extras
-        # python-pin.yml: environment.yml has no python (aqua-core brings it), so without an explicit spec the
-        # solver is free to pick any supported Python and the lock drifts away from the one tested in CI
-        env:
-          # Keep in sync with python-version in aqua-diagnostics.yml (install-mode 'local' uses the lock file)
-          LOCK_PYTHON: '3.14'
         run: |
           cp conda-linux-64.lock "$RUNNER_TEMP/old.lock"
-          printf 'channels:\n  - conda-forge\ndependencies:\n  - python=%s\n' "$LOCK_PYTHON" > "$RUNNER_TEMP/python-pin.yml"
-          conda-lock lock --file pyproject.toml --file environment.yml --file "$RUNNER_TEMP/python-pin.yml" -p linux-64 -k explicit -e tests -e core-fdb --filter-extras
-          grep -q "/linux-64/python-${LOCK_PYTHON}\." conda-linux-64.lock || { echo "::error::The lock file is not solved for Python $LOCK_PYTHON"; exit 1; }
+          conda-lock lock --file pyproject.toml --file environment.yml -p linux-64 -k explicit -e tests -e core-fdb --filter-extras
 
       # Shared with aqua-core: summary of the changed packages for the PR body
       - name: Summarize package changes

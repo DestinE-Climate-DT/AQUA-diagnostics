@@ -273,7 +273,7 @@ jobs:
           FOUND=$(python -c "import sys; print('%d.%d' % sys.version_info[:2])")
           echo "Python requested: $EXPECTED, installed: $FOUND"
           if [ "$FOUND" != "$EXPECTED" ]; then
-            echo "::error::The environment has Python $FOUND instead of $EXPECTED: relock conda-linux-64.lock (conda-relock.yml pins its Python)"
+            echo "::error::The environment has Python $FOUND instead of $EXPECTED: relock conda-linux-64.lock"
             exit 1
           fi
 

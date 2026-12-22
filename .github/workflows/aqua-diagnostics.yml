@@ -41,7 +41,6 @@ jobs:
         github.event.sender.login == 'dependabot[bot]'))
     uses: ./.github/workflows/aqua-diagnostics-test-reusable.yml
     with:
-      # Keep in sync with LOCK_PYTHON in conda-relock.yml: the lock file is solved for one Python only
       python-version: '3.14'
       pytest-markers: 'aqua or diagnostics or ensemble'
       enable-parallel: true
