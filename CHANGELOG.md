@@ -7,10 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v0.29.0):
 
 Main changes:
-1. The `rebuild` option of the diagnostics outputs is renamed `overwrite`, in the `output` block of the configuration files and in the Python API, to avoid confusion with the Reader `rebuild` of areas and weights. `output.rebuild` is still read, with a deprecation warning (#649)
+1. Output option `rebuild` renamed `overwrite`: `output.rebuild` is still read with a deprecation warning, the Python keyword `rebuild=` is removed and custom experiment kind files must rename it (#649)
 
 Complete list:
-- Output option `rebuild` renamed `overwrite` in OutputSaver, PlotBase, all diagnostics, CLIs and configuration files; the setup checker `--no-rebuild` still refers to the Reader areas and weights (#649)
+- Diagnostics: output option `rebuild` renamed `overwrite` in the configuration files and the Python API (#649)
 - SeaIce: simplify regional fraction and thickness maps (#645)
 - SeaIce: avoid repeated regional integration when computing seasonal cycles with standard deviations (#643)
 - The CLI skips only the part that fails, for Histogram (#637), LatLonProfiles (#640) and Trends (#646)
