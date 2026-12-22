@@ -35,6 +35,7 @@ from aqua.diagnostics.base import (
     merge_config_args,
     template_parse_arguments,
 )
+from aqua.diagnostics.base.util import get_overwrite
 
 MINIMUM_MONTHS_REQUIRED = 12
 
@@ -302,7 +303,7 @@ def main(argv=None):
 
     # define the output properties
     outputdir = output_config.get("outputdir")
-    rebuild = output_config.get("rebuild", True)
+    overwrite = get_overwrite(output_config, logger)
     save_format = output_config.get("save_format", [])
 
     # merge config args works only with a predefined set of options, need to extend it
@@ -460,7 +461,11 @@ def main(argv=None):
             if save_format:
                 logger.info("Saving ecmean %s plot in format(s): %s", diagnostic, save_format)
                 outputsaver.save_figure(
-                    fig=ecmean_fig, diagnostic_product=diagnostic, metadata=metadata, rebuild=rebuild, extension=save_format
+                    fig=ecmean_fig,
+                    diagnostic_product=diagnostic,
+                    metadata=metadata,
+                    overwrite=overwrite,
+                    extension=save_format,
                 )
 
             logger.info("ECmean4 diagnostic completed.")

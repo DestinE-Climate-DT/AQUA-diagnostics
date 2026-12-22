@@ -149,7 +149,7 @@ class TestGregoryUnit:
         gp.net_toa_std = xr.DataArray(np.array(2.0))
 
         save_mock = mocker.patch("aqua.diagnostics.timeseries.gregory.Diagnostic.save_netcdf")
-        gp.save_netcdf(freq=["monthly", "annual"], std=True, t2m=True, net_toa=True, outputdir=str(tmp_path), rebuild=True)
+        gp.save_netcdf(freq=["monthly", "annual"], std=True, t2m=True, net_toa=True, outputdir=str(tmp_path), overwrite=True)
 
         # t2m std/monthly/annual + net_toa std/monthly/annual
         assert save_mock.call_count == 6

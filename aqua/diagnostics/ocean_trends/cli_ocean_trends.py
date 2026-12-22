@@ -41,7 +41,7 @@ def main(argv=None):
     # Output options (from cli_base)
     reader_kwargs = dataset.get("reader_kwargs") or {}
     outputdir = cli.outputdir
-    rebuild = cli.rebuild
+    overwrite = cli.overwrite
     save_format = cli.save_format
     dpi = cli.dpi
 
@@ -73,7 +73,7 @@ def main(argv=None):
                     var=var,
                     # dim_mean=dim_mean,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     reader_kwargs=reader_kwargs,
                     save_netcdf=cli.save_netcdf,
                 )
@@ -97,7 +97,7 @@ def main(argv=None):
                             diagnostic_name=diagnostic_name,
                             vert_coord=vert_coord,
                             outputdir=outputdir,
-                            rebuild=rebuild,
+                            overwrite=overwrite,
                             loglevel=cli.loglevel,
                         )
 
@@ -131,7 +131,7 @@ def main(argv=None):
                             diagnostic_name=zonal_config.get("diagnostic_name", diagnostic_name),
                             vert_coord=zonal_config.get("vert_coord", vert_coord),
                             outputdir=outputdir,
-                            rebuild=rebuild,
+                            overwrite=overwrite,
                             loglevel=cli.loglevel,
                         )
                         zonal_trend_plot.plot_zonal(save_format=save_format, dpi=dpi)

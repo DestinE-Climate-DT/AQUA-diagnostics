@@ -68,7 +68,7 @@ class PlotMLD:
 
     def plot_mld(
         self,
-        rebuild: bool = True,
+        overwrite: bool = True,
         region: str = None,
         proj_name: str = "PlateCarree",
         extent: list = None,
@@ -78,7 +78,7 @@ class PlotMLD:
         """Generate and save the MLD map plot.
 
         Args:
-            rebuild (bool, optional): If True, rebuild existing output files. Default is True.
+            overwrite (bool, optional): If True, overwrite existing output files. Default is True.
             region (str, optional): Region name to override the dataset's default. Default is None.
             proj_name (str, optional): Cartopy projection name. Default is "PlateCarree".
             extent (list, optional): Map extent as [lonmin, lonmax, latmin, latmax]. Default is None.
@@ -129,7 +129,7 @@ class PlotMLD:
             fig,
             diagnostic_product=self.diagnostic_product,
             metadata={"description": self.description},
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys={"climatology": self.clim_time, "region": self.region},
             format=save_format,
             dpi=dpi,
@@ -342,7 +342,7 @@ class PlotMLD:
         fig,
         diagnostic_product: str = None,
         extra_keys: dict = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         dpi: int = 300,
         format: str = SAVE_FORMAT,
         metadata: dict = None,
@@ -353,7 +353,7 @@ class PlotMLD:
             fig (matplotlib.figure.Figure): The figure to be saved.
             diagnostic_product (str): The name of the diagnostic product. Default is None.
             extra_keys (dict): Extra keys to be used for the filename (e.g. season). Default is None.
-            rebuild (bool): If True, the output files will be rebuilt. Default is True.
+            overwrite (bool): If True, existing output files will be overwritten. Default is True.
             dpi (int): The dpi of the figure. Default is 300.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
             metadata (dict): The metadata to be used for the figure. Default is None.
@@ -364,7 +364,7 @@ class PlotMLD:
         self.outputsaver.save_figure(
             fig,
             diagnostic_product=diagnostic_product,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
             metadata=metadata,
             dpi=dpi,

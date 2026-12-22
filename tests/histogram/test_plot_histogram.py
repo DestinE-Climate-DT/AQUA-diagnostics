@@ -120,5 +120,5 @@ class TestPlotHistogram:
     def test_run_writes_file(self, tmp_path):
         """run() saves an output file."""
         p = PlotHistogram(data=self.data, ref_data=self.ref, loglevel=loglevel)
-        p.run(outputdir=str(tmp_path), rebuild=True, dpi=DPI, format="png")
+        p.run(outputdir=str(tmp_path), overwrite=True, dpi=DPI, format="png")
         assert len(list(tmp_path.rglob("*.png"))) > 0

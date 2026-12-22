@@ -176,7 +176,7 @@ class TestMainExecutionFlow:
         dmi_instance = mock_tc["DMI"].return_value
         assert mock_tc["DMI"].call_count == 2
         # DMI does not accept months_window: it is not passed when missing from the config
-        dmi_instance.compute_index.assert_called_with(rebuild=ANY)
+        dmi_instance.compute_index.assert_called_with(overwrite=ANY)
         # 2 variables * 1 season * 2 (dataset + reference)
         assert dmi_instance.compute_regression.call_count == 4
         assert dmi_instance.compute_correlation.call_count == 4
@@ -187,7 +187,7 @@ class TestMainExecutionFlow:
             diagnostic="dmi",
             diagnostic_product="regression",
             outputdir=ANY,
-            rebuild=ANY,
+            overwrite=ANY,
             extra_keys={"var": "tprate", "season": "JJA"},
         )
 
@@ -220,7 +220,7 @@ class TestMainExecutionFlow:
 
         nao_instance = mock_tc["NAO"].return_value
         # months_window from the config is passed to compute_index
-        nao_instance.compute_index.assert_called_with(rebuild=ANY, months_window=3)
+        nao_instance.compute_index.assert_called_with(overwrite=ANY, months_window=3)
         # 2 (dataset + reference) * (index + regression + correlation)
         assert nao_instance.save_netcdf.call_count == 6
         mock_tc["PlotNAO"].assert_not_called()

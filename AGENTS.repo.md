@@ -106,7 +106,7 @@ if __name__ == "__main__":
     main()
 ```
 
-- `prepare()` loads the YAML, merges CLI flags, sets the logger and `cli.outputdir/rebuild/save_format/save_netcdf/plot_only/dpi`
+- `prepare()` loads the YAML, merges CLI flags, sets the logger and `cli.outputdir/overwrite/save_format/save_netcdf/plot_only/dpi`
 - CLI flags override **only `datasets[0]`**; `cli.dataset_args()` applies CLI regrid/dates, `cli.reference_args()` never does
 - Per-variable settings: `load_var_config()` with precedence `params.default < params.<var> < inline dict`
 - Failure policy: whatever can fail on its own (variable, region, dataset, reference, sub-diagnostic, ...) gets its own
@@ -131,7 +131,7 @@ python aqua/diagnostics/biases/cli_biases.py -l INFO --outputdir /tmp/out \
 datasets: [{catalog, model, exp, source, regrid, reader_kwargs, startdate, enddate}]
 references: [{catalog, model, exp, source, regrid, startdate, enddate}]
 setup: {loglevel}
-output: {outputdir, rebuild, save_netcdf, save_format, dpi, plot_only}
+output: {outputdir, overwrite, save_netcdf, save_format, dpi, plot_only}
 diagnostics:
   <tool_key>:                  # e.g. biases, timeseries, seaice_timeseries
     run: true                  # mandatory switch

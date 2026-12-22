@@ -7,8 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 Unreleased in the current development version (target v0.29.0):
 
 Main changes:
+1. Output option `rebuild` renamed `overwrite`: `output.rebuild` is still read with a deprecation warning, the Python keyword `rebuild=` is removed and custom experiment kind files must rename it (#649)
+
 Complete list:
 - CI: `environment.yml` lists `python` again so that the conda lock is solved for the latest supported Python, and the test runner fails when the environment has another Python than the requested one (#654)
+- Diagnostics: output option `rebuild` renamed `overwrite` in the configuration files and the Python API (#649)
 - SeaIce: simplify regional sea ice extent and volume calculations (#629)
 - SeaIce: simplify regional fraction and thickness maps (#645)
 - SeaIce: avoid repeated regional integration when computing seasonal cycles with standard deviations (#643)

@@ -102,7 +102,7 @@ def test_save_netcdf(base_saver, tmp_path):
     assert os.path.exists(nc)
 
     old_mtime = Path(nc).stat().st_mtime
-    base_saver.save_netcdf(dataset=data, diagnostic_product="mean", rebuild=False)
+    base_saver.save_netcdf(dataset=data, diagnostic_product="mean", overwrite=False)
     new_mtime = Path(nc).stat().st_mtime
     assert new_mtime == old_mtime
 
@@ -295,7 +295,9 @@ def test_save_figure_single_and_multiple_formats(base_saver, tmp_path):
     assert os.path.exists(png)
 
     old_mtime = Path(png).stat().st_mtime
-    base_saver.save_figure(fig=fig, diagnostic_product="mean", extra_keys=extra_keys, extension="png", dpi=DPI, rebuild=False)
+    base_saver.save_figure(
+        fig=fig, diagnostic_product="mean", extra_keys=extra_keys, extension="png", dpi=DPI, overwrite=False
+    )
     new_mtime = Path(png).stat().st_mtime
     assert new_mtime == old_mtime
 

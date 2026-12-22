@@ -301,7 +301,7 @@ def test_legacy_collections_match_default_jinja_rendering():
 def test_output_settings_are_centralised():
     """Every template reads the shared output settings from the kind, only ``outputdir`` is local."""
     output_keys = load_yaml(str(EXPERIMENT_KIND_CONFIG))["default"]["output"]
-    assert set(output_keys) == {"rebuild", "save_netcdf", "save_format", "dpi"}
+    assert set(output_keys) == {"overwrite", "save_netcdf", "save_format", "dpi"}
     missing = [
         f"{template.name}: output.{key}"
         for template in sorted(JINJA_COLLECTIONS_DIR.glob("**/*.j2"))

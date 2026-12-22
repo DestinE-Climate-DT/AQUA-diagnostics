@@ -80,7 +80,7 @@ def main(argv=None):
                     climatology=climatologies,
                     outputdir=cli.outputdir,
                     reader_kwargs=dataset.get("reader_kwargs") or {},
-                    rebuild=cli.rebuild,
+                    overwrite=cli.overwrite,
                     save_netcdf=cli.save_netcdf,
                 )
             # Populate from the netcdf files, written just now or by a previous run. Results computed
@@ -110,7 +110,7 @@ def main(argv=None):
                         climatology=climatologies,
                         outputdir=cli.outputdir,
                         reader_kwargs=reference.get("reader_kwargs") or {},
-                        rebuild=cli.rebuild,
+                        overwrite=cli.overwrite,
                         save_netcdf=cli.save_netcdf,
                     )
                 if cli.plot_only or cli.save_netcdf:
@@ -169,7 +169,7 @@ def main(argv=None):
                     climatology=climatologies,
                     outputdir=cli.outputdir,
                     reader_kwargs=dataset.get("reader_kwargs") or {},
-                    rebuild=cli.rebuild,
+                    overwrite=cli.overwrite,
                     save_netcdf=cli.save_netcdf,
                 )
             # Same logic as the stratification section above
@@ -197,7 +197,7 @@ def main(argv=None):
                         climatology=climatologies,
                         outputdir=cli.outputdir,
                         reader_kwargs=reference.get("reader_kwargs") or {},
-                        rebuild=cli.rebuild,
+                        overwrite=cli.overwrite,
                         save_netcdf=cli.save_netcdf,
                     )
                 if cli.plot_only or cli.save_netcdf:

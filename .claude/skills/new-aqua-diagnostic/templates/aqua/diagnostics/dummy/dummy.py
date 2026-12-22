@@ -62,7 +62,7 @@ class Dummy(Diagnostic):
         var: str,
         reader_kwargs: dict = None,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         save_netcdf: bool = True,
     ):
         """
@@ -72,7 +72,7 @@ class Dummy(Diagnostic):
             var (str): The variable to analyse.
             reader_kwargs (dict, optional): Additional keyword arguments for the Reader.
             outputdir (str, optional): The output directory. Default is '.'.
-            rebuild (bool, optional): If True, overwrite existing files. Default is True.
+            overwrite (bool, optional): If True, overwrite existing files. Default is True.
             save_netcdf (bool, optional): If True, save the result to NetCDF. Default is True.
 
         Raises:
@@ -81,7 +81,7 @@ class Dummy(Diagnostic):
         self.retrieve(var=var, reader_kwargs=reader_kwargs or {}, months_required=self.MINIMUM_MONTHS_REQUIRED)
         self.compute_result(var=var)
         if save_netcdf:
-            self.save_netcdf(outputdir=outputdir, rebuild=rebuild)
+            self.save_netcdf(outputdir=outputdir, overwrite=overwrite)
 
     def compute_result(self, var: str):
         """
@@ -116,13 +116,13 @@ class Dummy(Diagnostic):
             keys["region"] = self.region
         return keys
 
-    def save_netcdf(self, outputdir: str = ".", rebuild: bool = True):
+    def save_netcdf(self, outputdir: str = ".", overwrite: bool = True):
         """
         Save self.result to a NetCDF file.
 
         Args:
             outputdir (str, optional): The output directory. Default is '.'.
-            rebuild (bool, optional): If True, overwrite an existing file. Default is True.
+            overwrite (bool, optional): If True, overwrite an existing file. Default is True.
         """
         # A DataArray is written as a Dataset by Diagnostic.save_netcdf, which needs it named
         super().save_netcdf(
@@ -130,7 +130,7 @@ class Dummy(Diagnostic):
             diagnostic=self.diagnostic_name,
             diagnostic_product=self.DIAGNOSTIC_PRODUCT,
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=self._extra_keys(self.result.name),
         )
 

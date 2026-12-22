@@ -75,7 +75,7 @@ class ENSO(BaseMixin):
 
         self.data = self.reader.timmean(self.data, freq="MS")
 
-    def compute_index(self, months_window: int = 3, box_brd: bool = True, rebuild: bool = False):
+    def compute_index(self, months_window: int = 3, box_brd: bool = True, overwrite: bool = False):
         """ "
         Evaluate station based index for a teleconnection.
         Field data must be monthly gridded data.
@@ -84,10 +84,10 @@ class ENSO(BaseMixin):
             months_window (int, opt): months for rolling average, default is 3
             box_brd (bool, opt): choose if coordinates are comprised or not.
                                  Default is True
-            rebuild (bool, opt): if True, the index is recalculated, default is False
+            overwrite (bool, opt): if True, the index is recalculated, default is False
         """
 
-        if self.index is not None and not rebuild:
+        if self.index is not None and not overwrite:
             self.logger.info("ENSO index already calculated, skipping.")
             return
         if self.data is None:

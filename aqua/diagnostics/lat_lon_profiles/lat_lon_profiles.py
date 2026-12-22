@@ -237,14 +237,14 @@ class LatLonProfiles(Diagnostic):
             annual_std.attrs["AQUA_std_enddate"] = time_to_string(self.std_enddate)
             self.std_annual = annual_std
 
-    def save_netcdf(self, freq: str, outputdir: str = "./", rebuild: bool = True):
+    def save_netcdf(self, freq: str, outputdir: str = "./", overwrite: bool = True):
         """
         Save the data to a netcdf file.
 
         Args:
             freq (str): The frequency of the data ('seasonal' or 'longterm').
             outputdir (str): The directory to save the data.
-            rebuild (bool): If True, rebuild the data from the original files.
+            overwrite (bool): If True, overwrite existing output files.
         """
         if freq == "seasonal":
             data = self.seasonal if self.seasonal is not None else None
@@ -273,7 +273,7 @@ class LatLonProfiles(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     extra_keys=extra_keys,
                 )
         elif freq == "longterm":
@@ -287,7 +287,7 @@ class LatLonProfiles(Diagnostic):
                 diagnostic=self.diagnostic_name,
                 diagnostic_product=diagnostic_product,
                 outputdir=outputdir,
-                rebuild=rebuild,
+                overwrite=overwrite,
                 extra_keys=extra_keys,
             )
 
@@ -303,7 +303,7 @@ class LatLonProfiles(Diagnostic):
                         diagnostic=self.diagnostic_name,
                         diagnostic_product=diagnostic_product,
                         outputdir=outputdir,
-                        rebuild=rebuild,
+                        overwrite=overwrite,
                         extra_keys=extra_keys,
                     )
 
@@ -317,7 +317,7 @@ class LatLonProfiles(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     extra_keys=extra_keys,
                 )
 
@@ -538,7 +538,7 @@ class LatLonProfiles(Diagnostic):
         center_time: bool = True,
         box_brd: bool = True,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
         save_netcdf: bool = True,
         reader_kwargs: dict = {},
     ):
@@ -559,7 +559,7 @@ class LatLonProfiles(Diagnostic):
             center_time (bool): Whether to center the time coordinate.
             box_brd (bool): Whether to include the box boundaries.
             outputdir (str): The output directory to save the results.
-            rebuild (bool): Whether to rebuild existing files.
+            overwrite (bool): Whether to overwrite existing files.
             save_netcdf (bool): Whether to save the results as netcdf files. Default is True.
             reader_kwargs (dict): Additional keyword arguments for the Reader. Default is an empty dictionary.
         """
@@ -588,6 +588,6 @@ class LatLonProfiles(Diagnostic):
 
             if save_netcdf:
                 self.logger.info(f"Saving {f} netcdf file")
-                self.save_netcdf(freq=f, outputdir=outputdir, rebuild=rebuild)
+                self.save_netcdf(freq=f, outputdir=outputdir, overwrite=overwrite)
 
         self.logger.info("LatLonProfiles computation completed")

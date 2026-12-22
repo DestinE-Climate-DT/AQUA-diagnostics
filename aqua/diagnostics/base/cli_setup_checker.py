@@ -67,7 +67,6 @@ def _checker_build_config(args):
         ],
         "output": {
             "outputdir": args.outputdir or "./",
-            "rebuild": args.rebuild,
         },
     }
 
@@ -100,7 +99,7 @@ def main(argv=None):
         cli.logger.info("No catalog provided, determining the catalog with the Reader")
 
     reader_kwargs = dict(dataset.get("reader_kwargs") or {})
-    reader_kwargs["rebuild"] = cli.rebuild
+    reader_kwargs["rebuild"] = args.rebuild
     diagnostic = Diagnostic(**cli.dataset_args(dataset), loglevel=cli.loglevel)
 
     try:
