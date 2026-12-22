@@ -24,6 +24,42 @@ class TestSeaIce:
     """Test the SeaIce class."""
 
     @pytest.mark.parametrize(
+        ("method", "variable", "january", "arctic_std"),
+        [
+            ("extent", "siconc", [19.97700277, 2.73404562, 0.57494649], [4.46861178, 4.85537416]),
+            ("volume", "sithick", [44.02792693, 1.60707774, 0.29407493], [8.91463271, 9.42530531]),
+        ],
+    )
+    def test_regional_integrals_and_within_year_std(self, method, variable, january, arctic_std):
+        """Check grid alignment across hemispheres and the Greenwich meridian against pre-refactor results."""
+        regions = ["arctic", "antarctic", "weddell_sea_ice"]
+        seaice = SeaIce(
+            catalog=catalog,
+            model=model,
+            exp=exp,
+            source=source,
+            startdate="1991-01-01",
+            enddate="1992-12-31",
+            regions=regions,
+            regrid="r100",
+            loglevel=loglevel,
+        )
+
+        result, std = seaice.compute_seaice(method=method, var=variable, calc_std_freq="annual")
+
+        xr.testing.assert_equal(result.time, seaice.data.time)
+        for region, expected in zip(regions, january, strict=True):
+            series = result[f"sea_ice_{method}_{region}"]
+            assert series.isel(time=0).item() == pytest.approx(expected)
+            assert series.attrs["AQUA_region"] == seaice.regions_definition[region]["longname"]
+            assert series.attrs["AQUA_method"] == method
+            assert series.attrs["AQUA_target_grid"] == "r100"
+            assert "Area selection" in series.attrs["history"]
+
+        assert std.year.to_numpy().tolist() == [1991, 1992]
+        assert std[f"std_sea_ice_{method}_arctic"].to_numpy() == pytest.approx(arctic_std)
+
+    @pytest.mark.parametrize(
         ("method", "region", "value", "expected_units", "variable", "calc_std_freq", "expect_exception", "error_message"),
         [
             # Valid cases without standard deviation
