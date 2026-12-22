@@ -83,13 +83,13 @@ class PlotTimeseries(PlotBaseMixin):
         # Filling them
         self.get_data_info()
 
-    def run(self, outputdir: str = "./", rebuild: bool = True, dpi: int = 300, format: str = "png"):
+    def run(self, outputdir: str = "./", overwrite: bool = True, dpi: int = 300, format: str = "png"):
         """
         Run the PlotTimeseries class.
 
         Args:
             outputdir (str): Output directory to save the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             dpi (int): Dots per inch for the plot.
             format (str): Format of the plot ('png' or 'pdf'). Default is 'png'.
         """
@@ -100,7 +100,7 @@ class PlotTimeseries(PlotBaseMixin):
         description = self.set_description()
         title = self.set_title()
         fig, _ = self.plot_timeseries(data_labels=data_label, ref_label=ref_label, title=title)
-        self.save_plot(fig, description=description, rebuild=rebuild, outputdir=outputdir, dpi=dpi, format=format)
+        self.save_plot(fig, description=description, overwrite=overwrite, outputdir=outputdir, dpi=dpi, format=format)
         self.logger.info("PlotTimeseries completed successfully")
 
     def get_data_info(self):
@@ -229,7 +229,7 @@ class PlotTimeseries(PlotBaseMixin):
         return fig, ax
 
     def save_plot(
-        self, fig, description: str = None, rebuild: bool = True, outputdir: str = "./", dpi: int = 300, format: str = "png"
+        self, fig, description: str = None, overwrite: bool = True, outputdir: str = "./", dpi: int = 300, format: str = "png"
     ):
         """
         Save the plot to a file.
@@ -237,7 +237,7 @@ class PlotTimeseries(PlotBaseMixin):
         Args:
             fig (matplotlib.figure.Figure): Figure object.
             description (str): Description of the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             outputdir (str): Output directory to save the plot.
             dpi (int): Dots per inch for the plot.
             format (str): Format of the plot ('png' or 'pdf'). Default is 'png'.
@@ -245,7 +245,7 @@ class PlotTimeseries(PlotBaseMixin):
         super().save_plot(
             fig=fig,
             description=description,
-            rebuild=rebuild,
+            overwrite=overwrite,
             outputdir=outputdir,
             dpi=dpi,
             format=format,

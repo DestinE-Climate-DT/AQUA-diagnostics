@@ -22,7 +22,7 @@ class PlotVariabilityMap(PlotBase):
         Args:
             diagnostic_name (str, optional): Name used for the output files, usually the collection name.
                 Default is 'variability_map'.
-            **kwargs: outputdir, rebuild, save_format, dpi and loglevel, see :class:`aqua.diagnostics.base.PlotBase`.
+            **kwargs: outputdir, overwrite, save_format, dpi and loglevel, see :class:`aqua.diagnostics.base.PlotBase`.
         """
         super().__init__(diagnostic_name=diagnostic_name, **kwargs)
 

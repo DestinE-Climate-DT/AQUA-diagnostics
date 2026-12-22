@@ -331,3 +331,24 @@ def _parse_reader_kwargs(value, extra_parser_options=None):
         raise argparse.ArgumentTypeError("use dedicated CLI flags for: " + ", ".join(sorted(conflicts)))
 
     return reader_kwargs
+
+
+def get_overwrite(output_config: dict, logger=None) -> bool:
+    """
+    Read the ``overwrite`` option of the ``output`` block of a configuration file.
+
+    The option was previously called ``rebuild``: it is still accepted, with a deprecation warning,
+    if ``overwrite`` is not set.
+
+    Args:
+        output_config (dict): The ``output`` block of the configuration.
+        logger (logging.Logger, optional): Logger used for the deprecation warning.
+
+    Returns:
+        bool: Whether existing output files must be overwritten. Default is True.
+    """
+    if "overwrite" not in output_config and "rebuild" in output_config:
+        if logger is not None:
+            logger.warning("The 'output.rebuild' option is deprecated, use 'output.overwrite' instead")
+        return output_config["rebuild"]
+    return output_config.get("overwrite", True)

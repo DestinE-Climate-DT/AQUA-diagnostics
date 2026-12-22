@@ -100,7 +100,7 @@ It holds what the plot classes have in common around their figure, so that a plo
   The keyword arguments add what is specific to the figure (``diagnostic``, ``variable``, ``startyear``, ...) or replace a default.
 - ``save_plot(fig, diagnostic_product, ...)`` saves the figure through a single ``OutputSaver`` built with all the plotted datasets
   and references, stores the caption in the metadata under the key ``description`` and closes the figure.
-  ``rebuild``, ``save_format`` and ``dpi`` default to the values given to the constructor.
+  ``overwrite``, ``save_format`` and ``dpi`` default to the values given to the constructor.
 
 The description of the figure and a common ``run()`` method are not part of ``PlotBase``: they are left to each plot class.
 

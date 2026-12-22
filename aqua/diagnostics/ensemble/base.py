@@ -237,7 +237,7 @@ class BaseMixin(Diagnostic):
         data=None,
         startdate=None,
         enddate=None,
-        rebuild=True,
+        overwrite=True,
     ):
         """
         Save data as a NetCDF file using the OutputSaver class.
@@ -340,7 +340,7 @@ class BaseMixin(Diagnostic):
                 diagnostic_product=self.diagnostic_product,
                 metadata=metadata,
                 extra_keys=extra_keys,
-                rebuild=rebuild,
+                overwrite=overwrite,
             )
         else:
             self.logger.info(f"Output is not saved, please check {self.catalog}, {self.model} and {self.exp}")
@@ -356,7 +356,7 @@ class BaseMixin(Diagnostic):
         data_name=None,
         format: Union[str, list] = SAVE_FORMAT,
         dpi=300,
-        rebuild=True,
+        overwrite=True,
     ):
         """
         Save figure(s) to disk using the OutputSaver class.
@@ -460,7 +460,7 @@ class BaseMixin(Diagnostic):
                 metadata=metadata,
                 extension=format,
                 dpi=dpi,
-                rebuild=rebuild,
+                overwrite=overwrite,
             )
         else:
             self.logger.warning(f"Unable to save the plot for {var} for ensemble {data_name} in {self.diagnostic_product}")

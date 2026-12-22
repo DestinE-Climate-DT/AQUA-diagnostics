@@ -87,7 +87,7 @@ def _create_plot(cli, profiles, profile_ref, freq_type, diagnostic_name):
     cli.logger.info("Saving %s plot(s) with formats: %s", freq_type, cli.save_format)
     plot.run(
         outputdir=cli.outputdir,
-        rebuild=cli.rebuild,
+        overwrite=cli.overwrite,
         dpi=cli.dpi,
         format=cli.save_format,
     )
@@ -181,7 +181,7 @@ def process_variable(
                         center_time=center_time,
                         box_brd=box_brd,
                         outputdir=cli.outputdir,
-                        rebuild=cli.rebuild,
+                        overwrite=cli.overwrite,
                         save_netcdf=cli.save_netcdf,
                         reader_kwargs=dataset.get("reader_kwargs") or {},
                     )
@@ -251,7 +251,7 @@ def process_variable(
                         center_time=center_time,
                         box_brd=box_brd,
                         outputdir=cli.outputdir,
-                        rebuild=cli.rebuild,
+                        overwrite=cli.overwrite,
                         save_netcdf=cli.save_netcdf,
                         reader_kwargs=ref.get("reader_kwargs") or {},
                     )

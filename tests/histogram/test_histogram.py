@@ -57,7 +57,7 @@ class TestHistogram:
             units="K",
             standard_name="temperature",
             outputdir=str(tmp_path),
-            rebuild=True,
+            overwrite=True,
         )
         assert self.hist.data.attrs["units"] == "K"
         assert len(list(tmp_path.rglob("*.nc"))) > 0
@@ -81,14 +81,14 @@ class TestHistogram:
         other.load(var="skt", standard_name=standard_name, outputdir=tmp_path)
         assert other.histogram_data is None
 
-        # As in the CLI with rebuild=False: the existing file is kept and loaded back over a rerun of the same period...
+        # As in the CLI with overwrite=False: the existing file is kept and loaded back over a rerun of the same period...
         rerun = Histogram(**MODEL, **dates, region=region, bins=10, loglevel=loglevel)
-        rerun.run(var="skt", standard_name=standard_name, outputdir=tmp_path, rebuild=False)
+        rerun.run(var="skt", standard_name=standard_name, outputdir=tmp_path, overwrite=False)
         rerun.load(var="skt", standard_name=standard_name, outputdir=tmp_path)
         xr.testing.assert_allclose(rerun.histogram_data, hist.histogram_data)
         # ...but not over another period: run sets the dates of the data even when none are given
         undated = Histogram(**MODEL, region=region, bins=10, loglevel=loglevel)
-        undated.run(var="skt", standard_name=standard_name, outputdir=tmp_path, rebuild=False)
+        undated.run(var="skt", standard_name=standard_name, outputdir=tmp_path, overwrite=False)
         undated.load(var="skt", standard_name=standard_name, outputdir=tmp_path)
         assert undated.histogram_data.sizes["center_of_bin"] == 10
 
