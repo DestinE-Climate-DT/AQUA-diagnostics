@@ -11,6 +11,7 @@ Main changes:
 
 Complete list:
 - Diagnostics: output option `rebuild` renamed `overwrite` in the configuration files and the Python API (#649)
+- SeaIce: simplify regional sea ice extent and volume calculations (#629)
 - SeaIce: simplify regional fraction and thickness maps (#645)
 - SeaIce: avoid repeated regional integration when computing seasonal cycles with standard deviations (#643)
 - The CLI skips only the part that fails, for Histogram (#637), LatLonProfiles (#640) and Trends (#646)
