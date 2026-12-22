@@ -8,7 +8,7 @@ Unreleased in the current development version (target v0.29.0):
 
 Main changes:
 Complete list:
-- CI: `environment.yml` lists `python` again so that the conda lock is solved for the latest supported Python, and the test runner fails when the environment has another Python than the requested one (#PR)
+- CI: `environment.yml` lists `python` again so that the conda lock is solved for the latest supported Python, and the test runner fails when the environment has another Python than the requested one (#654)
 - SeaIce: simplify regional sea ice extent and volume calculations (#629)
 - SeaIce: simplify regional fraction and thickness maps (#645)
 - SeaIce: avoid repeated regional integration when computing seasonal cycles with standard deviations (#643)
