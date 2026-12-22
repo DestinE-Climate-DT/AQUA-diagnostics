@@ -103,6 +103,9 @@ The relock workflow can also be launched manually from the GitHub Actions tab (`
 selected in *Use workflow from* and opens the PR against it. Use it when the `conda-lock` label does not start the workflow:
 GitHub does not run `pull_request` workflows on a PR with merge conflicts.
 
+The lock file is solved for a single Python version, `LOCK_PYTHON` in `conda-relock.yml`, which must match the
+`python-version` of `aqua-diagnostics.yml`: the test runner fails when the environment has a different Python.
+
 > **Note:** every label added to a PR starts a run of each suite, skipped when the label is not the suite's own.
 > The PR checks panel shows only the most recent run of each workflow, so when several labels are added at once,
 > or a label is added after the tests ran, a suite may appear as *skipped* even though its real run is running or

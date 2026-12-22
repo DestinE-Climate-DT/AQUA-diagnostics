@@ -8,6 +8,7 @@ Unreleased in the current development version (target v0.29.0):
 
 Main changes:
 Complete list:
+- CI: the conda relock pins Python 3.14 and the test runner fails when the environment has another Python than the requested one (#PR)
 - SeaIce: simplify regional sea ice extent and volume calculations (#629)
 - SeaIce: simplify regional fraction and thickness maps (#645)
 - SeaIce: avoid repeated regional integration when computing seasonal cycles with standard deviations (#643)
