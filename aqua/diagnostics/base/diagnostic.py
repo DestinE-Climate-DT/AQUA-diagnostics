@@ -172,7 +172,7 @@ class Diagnostic:
         diagnostic: str,
         diagnostic_product: str = None,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         # DEPRECATED
         # create_catalog_entry: bool = False,
         dict_catalog_entry: dict = None,
@@ -188,7 +188,7 @@ class Diagnostic:
             diagnostic (str): The diagnostic name.
             diagnostic_product (str): The diagnostic product.
             outputdir(str): The path to save the data. Default is '.'.
-            rebuild (bool): If True, the netcdf file will be rebuilt. Default is True.
+            overwrite (bool): If True, an existing netcdf file will be overwritten. Default is True.
             dict_catalog_entry (dict, optional): List of jinja and wildcard variables. Default is None.
                                                  Keys are 'jinjalist' and 'wildcardlist'.
             extra_keys (dict, optional): Dictionary of additional keys to include in the filename.
@@ -219,7 +219,7 @@ class Diagnostic:
         return outputsaver.save_netcdf(
             dataset=data,
             diagnostic_product=diagnostic_product,
-            rebuild=rebuild,
+            overwrite=overwrite,
             # DEPRECATED
             # create_catalog_entry=create_catalog_entry,
             dict_catalog_entry=dict_catalog_entry,

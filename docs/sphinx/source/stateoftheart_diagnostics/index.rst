@@ -85,7 +85,7 @@ See :ref:`configuration-file-guidelines` for an example of diagnostic specific b
 * ``output``: a block describing the details of the output. It contains:
 
     * ``outputdir``: the output directory for the plots.
-    * ``rebuild``: a boolean that enables the rebuilding of the plots.
+    * ``overwrite``: a boolean that enables overwriting of existing plots.
     * ``save_format``: a list (or single string) that selects the image formats to save plots. Default is SAVE_FORMAT.
     * ``save_netcdf``: a boolean that enables the writing of the NetCDF files of the diagnostic.
     * ``plot_only``: a boolean that skips the evaluation of the diagnostic, producing the plots from the NetCDF files
@@ -97,7 +97,7 @@ See :ref:`configuration-file-guidelines` for an example of diagnostic specific b
 
     output:
       outputdir: "/path/to/output"
-      rebuild: true
+      overwrite: true
       save_format: ['png', 'svg'] # default is SAVE_FORMAT (['png', 'pdf', 'svg'])
       save_netcdf: true
       plot_only: false

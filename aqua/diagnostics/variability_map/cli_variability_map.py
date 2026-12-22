@@ -57,7 +57,7 @@ def main(argv=None):
         plot_class = PlotVariabilityMap(
             diagnostic_name=diagnostic_name,
             outputdir=cli.outputdir,
-            rebuild=cli.rebuild,
+            overwrite=cli.overwrite,
             save_format=cli.save_format,
             dpi=cli.dpi,
             loglevel=cli.loglevel,
@@ -133,7 +133,7 @@ def _compute(cli, dataset_args, entry, var, diagnostic_name):
         diagnostic_name=diagnostic_name,
         loglevel=cli.loglevel,
     )
-    std_map.run(outputdir=cli.outputdir, rebuild=cli.rebuild, save_netcdf=cli.save_netcdf)
+    std_map.run(outputdir=cli.outputdir, overwrite=cli.overwrite, save_netcdf=cli.save_netcdf)
     return std_map
 
 

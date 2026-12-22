@@ -9,7 +9,7 @@ from aqua.core.version import __version__ as aqua_version
 
 from .defaults import SAVE_FORMAT
 from .profiler import DiagnosticProfiler
-from .util import close_cluster, load_diagnostic_config, merge_config_args, open_cluster
+from .util import close_cluster, get_overwrite, load_diagnostic_config, merge_config_args, open_cluster
 
 # Data availability problems: logged without traceback, their message is enough to understand them
 EXPECTED_ERRORS = (NoDataError, NotEnoughDataError)
@@ -73,7 +73,7 @@ class DiagnosticCLI:
         self.startdate = None
         self.enddate = None
         self.outputdir = None
-        self.rebuild = None
+        self.overwrite = None
         self.save_format = None
         self.save_netcdf = None
         self.plot_only = None
@@ -148,7 +148,7 @@ class DiagnosticCLI:
         # Output options
         output_config = self.config_dict.get("output", {})
         self.outputdir = output_config.get("outputdir", "./")
-        self.rebuild = output_config.get("rebuild", True)
+        self.overwrite = get_overwrite(output_config, self.logger)
         self.save_format = output_config.get("save_format", SAVE_FORMAT)
         self.save_netcdf = output_config.get("save_netcdf", True)
         self.plot_only = output_config.get("plot_only", False)

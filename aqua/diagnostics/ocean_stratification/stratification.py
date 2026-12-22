@@ -82,7 +82,7 @@ class Stratification(Diagnostic):
     def run(
         self,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         region: str = None,
         regions: str | list = None,
         var: list = ["thetao", "so"],
@@ -100,7 +100,7 @@ class Stratification(Diagnostic):
         Args:
             outputdir (str, optional): Directory where the output NetCDF file will be saved.
                 Defaults to the current directory (".").
-            rebuild (bool, optional): If True, overwrite the existing output file. Defaults to True.
+            overwrite (bool, optional): If True, overwrite the existing output file. Defaults to True.
             region (str, optional): Single region. Used when ``regions`` is not passed.
             regions (str, list, or None, optional): Region(s) for area selection. None means global
                 evaluation. A list is processed with a single retrieve. Paired 1:1 with ``climatology``.
@@ -198,7 +198,7 @@ class Stratification(Diagnostic):
                     data_to_save,
                     diagnostic_product=product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     region=self.region,
                     climatology=clim,
                 )
@@ -365,7 +365,7 @@ class Stratification(Diagnostic):
         region: str = None,
         climatology: str = None,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
     ):
         """Save the diagnostic output to a NetCDF file.
 
@@ -377,7 +377,7 @@ class Stratification(Diagnostic):
             climatology (str, optional): Climatology period to include in metadata or filename.
             outputdir (str, optional): Directory where the NetCDF file will be saved.
                 Defaults to the current directory.
-            rebuild (bool, optional): If True, force rebuild of NetCDF file even if it exists. Defaults to True.
+            overwrite (bool, optional): If True, force overwrite of NetCDF file even if it exists. Defaults to True.
 
         Returns:
             str: Path of the NetCDF file.
@@ -392,7 +392,7 @@ class Stratification(Diagnostic):
             diagnostic=self.diagnostic_name,
             diagnostic_product=diagnostic_product,
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             # The same region can be paired with more than one climatology, which then has to be part of
             # the filename. It comes first, as the season and the frequency do in the other diagnostics.
             # load builds the same keys.

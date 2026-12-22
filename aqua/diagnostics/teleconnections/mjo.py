@@ -189,7 +189,7 @@ class PlotMJO:
         fig,
         diagnostic_product: str = "hovmoller",
         extra_keys: dict = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         metadata: dict = None,
         format: Union[str, list] = SAVE_FORMAT,
         dpi: int = 300,
@@ -201,7 +201,7 @@ class PlotMJO:
             fig (matplotlib.figure.Figure): The figure to be saved.
             diagnostic_product (str): The name of the diagnostic product. Default is None.
             extra_keys (dict): Extra keys to be used for the filename (e.g. season). Default is None.
-            rebuild (bool): If True, the output files will be rebuilt. Default is True.
+            overwrite (bool): If True, existing output files will be overwritten. Default is True.
             dpi (int): The dpi of the figure. Default is 300.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
             metadata (dict): The metadata to be used for the figure. Default is None.
@@ -211,7 +211,7 @@ class PlotMJO:
         _ = self.outputsaver.save_figure(
             fig,
             diagnostic_product=diagnostic_product,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
             metadata=metadata,
             extension=format,

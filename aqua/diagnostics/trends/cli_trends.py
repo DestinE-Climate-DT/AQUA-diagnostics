@@ -38,7 +38,7 @@ def parse_arguments(args):
 def _save_and_plot(cli, diagnostic, coefficients, config, region):
     """Write coefficients and plot horizontal fields according to output settings."""
     if cli.save_netcdf and not cli.plot_only:
-        diagnostic.save_netcdf(data=coefficients, outputdir=cli.outputdir, rebuild=cli.rebuild)
+        diagnostic.save_netcdf(data=coefficients, outputdir=cli.outputdir, overwrite=cli.overwrite)
 
     if not config.get("plot", True) or not cli.save_format:
         return
@@ -47,7 +47,7 @@ def _save_and_plot(cli, diagnostic, coefficients, config, region):
         data=coefficients,
         diagnostic_name=diagnostic.diagnostic_name,
         outputdir=cli.outputdir,
-        rebuild=cli.rebuild,
+        overwrite=cli.overwrite,
         loglevel=cli.loglevel,
     )
     plot_params = config.get("plot_params") or {}
@@ -56,7 +56,7 @@ def _save_and_plot(cli, diagnostic, coefficients, config, region):
     for var in coefficients.data_vars:
         var_params = {**default_params, **(plot_params.get(var) or {})}
         try:
-            plotter.plot_trend(var=var, **var_params, rebuild=cli.rebuild, save_format=cli.save_format, dpi=cli.dpi)
+            plotter.plot_trend(var=var, **var_params, overwrite=cli.overwrite, save_format=cli.save_format, dpi=cli.dpi)
         except Exception as e:
             cli.log_failure(
                 e,

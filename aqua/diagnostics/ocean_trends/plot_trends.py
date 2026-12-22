@@ -27,7 +27,7 @@ class PlotTrends:
         diagnostic_name: str = "trends",
         vert_coord: str = DEFAULT_OCEAN_VERT_COORD,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         loglevel: str = "WARNING",
     ):
         """Class to plot trends from xarray Dataset.
@@ -37,7 +37,7 @@ class PlotTrends:
             diagnostic_name (str, optional): Name of the diagnostic for filenames. Defaults to "trends".
             vert_coord (str, optional): Name of the vertical dimension coordinate. Defaults to DEFAULT_OCEAN_VERT_COORD.
             outputdir (str, optional): Directory to save output plots. Defaults to ".".
-            rebuild (bool, optional): Whether to rebuild output files. Defaults to True.
+            overwrite (bool, optional): Whether to overwrite output files. Defaults to True.
             loglevel (str, optional): Logging level. Default is "WARNING".
 
         """
@@ -48,7 +48,7 @@ class PlotTrends:
         self.diagnostic_name = diagnostic_name
         self.vert_coord = vert_coord
         self.outputdir = outputdir
-        self.rebuild = rebuild
+        self.overwrite = overwrite
 
         self.vars = list(self.data.data_vars)
         self.logger.debug("Variables in data: %s", self.vars)
@@ -69,7 +69,7 @@ class PlotTrends:
     def plot_multilevel(
         self,
         levels: list = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         cbar_limits: dict = None,
         sym: bool = False,
         save_format: Union[str, list] = SAVE_FORMAT,
@@ -79,7 +79,7 @@ class PlotTrends:
 
         Args:
             levels (list, optional): List of depth levels to plot. Defaults to None.
-            rebuild (bool, optional): If True, rebuild existing output files. Defaults to True.
+            overwrite (bool, optional): If True, overwrite existing output files. Defaults to True.
             cbar_limits (dict, optional): Per-variable colorbar limits as {var: {'vmin': v, 'vmax': v}}.
                 Variables without limits are scaled on their data. Defaults to None.
             sym (bool, optional): If True, use symmetric colorbar limits. Defaults to False.
@@ -129,17 +129,17 @@ class PlotTrends:
             fig,
             diagnostic_product=self.diagnostic_product,
             metadata={"description": self.description},
-            rebuild=rebuild,
+            overwrite=overwrite,
             format=save_format,
             dpi=dpi,
             extra_keys={"region": self.region},
         )
 
-    def plot_zonal(self, rebuild: bool = True, save_format: Union[str, list] = SAVE_FORMAT, dpi: int = 300):
+    def plot_zonal(self, overwrite: bool = True, save_format: Union[str, list] = SAVE_FORMAT, dpi: int = 300):
         """Plot zonal mean vertical profiles of trends.
 
         Args:
-            rebuild (bool, optional): If True, rebuild existing output files. Defaults to True.
+            overwrite (bool, optional): If True, overwrite existing output files. Defaults to True.
             save_format (str or list, optional): Format(s) to save the figure in. Defaults to SAVE_FORMAT.
             dpi (int, optional): Resolution of the saved figure. Defaults to 300.
 
@@ -172,7 +172,7 @@ class PlotTrends:
             fig,
             diagnostic_product=self.diagnostic_product,
             metadata={"description": self.description},
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys={"region": self.region},
             format=save_format,
             dpi=dpi,
@@ -313,7 +313,7 @@ class PlotTrends:
         fig,
         diagnostic_product: str,
         extra_keys: dict = {},
-        rebuild: bool = True,
+        overwrite: bool = True,
         dpi: int = 300,
         format: Union[str, list] = SAVE_FORMAT,
         metadata: dict = None,
@@ -324,7 +324,7 @@ class PlotTrends:
             fig (matplotlib.figure.Figure): The figure to be saved.
             diagnostic_product (str): The name of the diagnostic product. Default is None.
             extra_keys (dict): Extra keys to be used for the filename (e.g. season). Default is None.
-            rebuild (bool): If True, the output files will be rebuilt. Default is True.
+            overwrite (bool): If True, existing output files will be overwritten. Default is True.
             dpi (int): The dpi of the figure. Default is 300.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
             metadata (dict): The metadata to be used for the figure. Default is None.
@@ -337,7 +337,7 @@ class PlotTrends:
         self.outputsaver.save_figure(
             fig,
             diagnostic_product=diagnostic_product,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
             metadata=metadata,
             extension=format,

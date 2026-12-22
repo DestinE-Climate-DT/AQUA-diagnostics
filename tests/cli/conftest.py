@@ -29,7 +29,7 @@ DEFAULT_REFERENCE = {
     "source": "ref-source",
 }
 DEFAULT_OUTPUT = {
-    "rebuild": False,
+    "overwrite": False,
     "save_format": ["pdf"],
     "save_netcdf": True,
     "dpi": 50,

@@ -205,7 +205,7 @@ class PlotLatLonProfiles:
         self,
         fig,
         description: str = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         outputdir: str = "./",
         dpi: int = 300,
         format: Union[str, list] = SAVE_FORMAT,
@@ -217,7 +217,7 @@ class PlotLatLonProfiles:
         Args:
             fig (matplotlib.figure.Figure): Figure object.
             description (str): Description of the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             outputdir (str): Output directory to save the plot.
             dpi (int): Dots per inch for the plot.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
@@ -261,7 +261,7 @@ class PlotLatLonProfiles:
             diagnostic_product,
             extra_keys=extra_keys,
             metadata={"description": description, "dpi": dpi},
-            rebuild=rebuild,
+            overwrite=overwrite,
             extension=format,
             dpi=dpi,
         )
@@ -414,13 +414,13 @@ class PlotLatLonProfiles:
         self.logger.info("Description: %s", description)
         return description
 
-    def run(self, outputdir="./", rebuild=True, dpi=300, style=None, format=SAVE_FORMAT, show=False):
+    def run(self, outputdir="./", overwrite=True, dpi=300, style=None, format=SAVE_FORMAT, show=False):
         """
         Unified run method that handles all plotting scenarios.
 
         Args:
             outputdir (str): Output directory to save the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             dpi (int): Dots per inch for the plot.
             style (str): Plotting style. Default is the AQUA style.
             format (str): Format of the plot. Default is SAVE_FORMAT.
@@ -429,11 +429,11 @@ class PlotLatLonProfiles:
         self.logger.info("Running PlotLatLonProfiles")
 
         if self.data_type == "seasonal":
-            return self._run_seasonal(outputdir=outputdir, rebuild=rebuild, dpi=dpi, format=format, style=style, show=show)
+            return self._run_seasonal(outputdir=outputdir, overwrite=overwrite, dpi=dpi, format=format, style=style, show=show)
         elif self.data_type == "longterm":
-            return self._run_annual(outputdir=outputdir, rebuild=rebuild, dpi=dpi, format=format, style=style, show=show)
+            return self._run_annual(outputdir=outputdir, overwrite=overwrite, dpi=dpi, format=format, style=style, show=show)
 
-    def _run_annual(self, outputdir, rebuild, dpi, format, style, show=False):
+    def _run_annual(self, outputdir, overwrite, dpi, format, style, show=False):
         """Private method for annual single variable plotting."""
         data_label = self.set_data_labels()
         ref_label = self.set_ref_label()
@@ -445,7 +445,7 @@ class PlotLatLonProfiles:
         self.save_plot(
             fig,
             description=description,
-            rebuild=rebuild,
+            overwrite=overwrite,
             outputdir=outputdir,
             dpi=dpi,
             format=format,
@@ -459,7 +459,7 @@ class PlotLatLonProfiles:
 
         self.logger.info("PlotLatLonProfiles completed successfully")
 
-    def _run_seasonal(self, outputdir, rebuild, dpi, format, style, show=False):
+    def _run_seasonal(self, outputdir, overwrite, dpi, format, style, show=False):
         """Private method for seasonal single variable plotting."""
         data_labels = self.set_data_labels()
         description = self.set_description()
@@ -470,7 +470,7 @@ class PlotLatLonProfiles:
         self.save_plot(
             fig,
             description=description,
-            rebuild=rebuild,
+            overwrite=overwrite,
             outputdir=outputdir,
             dpi=dpi,
             format=format,

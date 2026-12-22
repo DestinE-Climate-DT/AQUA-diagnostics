@@ -123,7 +123,7 @@ class PlotEnsembleZonal(BaseMixin):
         cmap="RdBu_r",
         ylabel="Depth (in m)",
         xlabel="Latitude (in deg North)",
-        rebuild=True,
+        overwrite=True,
     ):
         """
         Plot zonal averages in Level-Latitude coordinates.
@@ -153,7 +153,7 @@ class PlotEnsembleZonal(BaseMixin):
             cmap (str, optional): Colormap to use. Defaults to "RdBu_r".
             ylabel (str, optional): Label for y-axis. Defaults to "Depth (in m)".
             xlabel (str, optional): Label for x-axis. Defaults to "Latitude (in deg North)".
-            rebuild (bool, optional): Whether to rebuild the output file path in `save_figure`. Defaults to True.
+            overwrite (bool, optional): Whether to overwrite existing figure files in `save_figure`. Defaults to True.
 
         Returns:
             tuple or None: A tuple containing the `(matplotlib.figure.Figure, matplotlib.axes.Axes)`
@@ -235,7 +235,7 @@ class PlotEnsembleZonal(BaseMixin):
 
         # Saving plots
         self.save_figure(
-            var=var, fig=fig, data_name=data_name, description=description, format=save_format, rebuild=rebuild, dpi=dpi
+            var=var, fig=fig, data_name=data_name, description=description, format=save_format, overwrite=overwrite, dpi=dpi
         )
 
         return fig, ax

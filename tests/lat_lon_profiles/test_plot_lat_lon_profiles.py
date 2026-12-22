@@ -104,7 +104,7 @@ class TestPlotLatLonProfilesCore:
         assert plotter.diagnostic_name == custom_name
 
         # Check output filename
-        plotter.run(outputdir=str(tmp_path), rebuild=True, format="png")
+        plotter.run(outputdir=str(tmp_path), overwrite=True, format="png")
         png_files = list(tmp_path.rglob("*.png"))
         assert len(png_files) > 0
         assert custom_name in png_files[0].name
@@ -129,7 +129,7 @@ class TestPlotLatLonProfilesCore:
 
         assert plotter.diagnostic_name == diagnostic_name
 
-        plotter.run(outputdir=str(tmp_path), rebuild=True, format="png", dpi=DPI)
+        plotter.run(outputdir=str(tmp_path), overwrite=True, format="png", dpi=DPI)
         png_files = list(tmp_path.rglob("*.png"))
         assert len(png_files) > 0
 
@@ -191,7 +191,7 @@ class TestPlotLatLonProfilesIntegration:
 
         plotter = PlotLatLonProfiles(data=data, data_type=data_type, loglevel=loglevel)
 
-        plotter.run(outputdir=str(tmp_path), rebuild=True, format=format, dpi=DPI)
+        plotter.run(outputdir=str(tmp_path), overwrite=True, format=format, dpi=DPI)
 
         files = list(tmp_path.rglob(f"*.{format}"))
         assert len(files) > 0, f"No {format} files created"
@@ -204,7 +204,7 @@ class TestPlotLatLonProfilesIntegration:
 
         plotter = PlotLatLonProfiles(data=data, data_type="longterm", diagnostic_name=custom_name, loglevel=loglevel)
 
-        plotter.run(outputdir=str(tmp_path), rebuild=True, format="png", dpi=DPI)
+        plotter.run(outputdir=str(tmp_path), overwrite=True, format="png", dpi=DPI)
 
         png_files = list(tmp_path.rglob("*.png"))
         assert len(png_files) > 0
@@ -240,7 +240,7 @@ class TestPlotLatLonProfilesRealization:
         assert hasattr(plotter, "realizations")
         assert plotter.realizations[0] == "r3"
 
-        plotter.run(outputdir=str(tmp_path), rebuild=True, format="png")
+        plotter.run(outputdir=str(tmp_path), overwrite=True, format="png")
 
         png_files = list(tmp_path.rglob("*.png"))
         assert len(png_files) > 0
