@@ -4,7 +4,6 @@ import dask
 import xarray as xr
 
 from aqua.core.exceptions import NoDataError
-from aqua.core.fldstat import FldStat
 from aqua.core.logger import log_configure, log_history
 from aqua.core.util import merge_attrs, time_to_string, to_list
 from aqua.diagnostics.base import Diagnostic
@@ -119,14 +118,16 @@ class SeaIce(Diagnostic):
 
         Args:
             var (str): The variable to be used for computation. Default is 'sithick' or 'siconc'.
-            method (str): The method to compute sea ice metrics. Options are 'extent' or 'volume'.
+            method (str): 'extent' or 'volume' for time series, 'fraction' or 'thickness' for regional maps.
 
         Kwargs:
-            - threshold (float): The threshold value for which sea ice fraction is considered. Default is 0.15.
+            - stat (str): Map statistic, 'mean' (default) or 'std'.
+            - freq (str): Map grouping, 'monthly' (default) or 'annual'.
             - reader_kwargs (dict, optional): Additional keyword arguments to pass to the Reader.
 
         Returns:
-            xr.DataArray or xr.Dataset: The computed sea ice metric. A Dataset is returned if multiple regions are requested.
+            xr.Dataset or tuple[xr.Dataset, xr.Dataset]: One variable per region, with a second dataset
+                when standard deviations are requested for time series.
         """
         default_method_vars = {"extent": "siconc", "volume": "sithick", "fraction": "siconc", "thickness": "sithick"}
 
@@ -236,7 +237,7 @@ class SeaIce(Diagnostic):
         # return a tuple if standard deviation was computed, otherwise just the result
         return (self.result, self.result_std) if calc_std_freq else self.result
 
-    def _compute_2d_bymethod(self, reader_kwargs: dict = {}, **kwargs):
+    def _compute_2d_bymethod(self, reader_kwargs: dict | None = None, **kwargs):
         """
         This method computes 2D sea ice climatology for each region.
 
@@ -251,31 +252,19 @@ class SeaIce(Diagnostic):
         stat = kwargs.get("stat", "mean")
         freq = kwargs.get("freq", "monthly")
 
-        super().retrieve(var=self.var, reader_kwargs=reader_kwargs, months_required=self.MINIMUM_MONTHS_REQUIRED)
-        original_masked_data = self._mask_data_bymethod()
+        super().retrieve(var=self.var, reader_kwargs=reader_kwargs or {}, months_required=self.MINIMUM_MONTHS_REQUIRED)
+        field = self._mask_data_bymethod()
 
         regional_2d_results = []
 
         for region in self.regions:
-            masked_data = original_masked_data.copy(deep=True)
+            regional = self.select_region(field, region=region)["data"]
+            climatology = self._calc_time_stat(regional, stat=stat, freq=freq)
+            log_history(climatology, f"Computed regional sea ice {self.method} climatology")
+            regional_2d_results.append(self.add_seaice_attrs(climatology, region, self.startdate, self.enddate))
 
-            # get the area cells and coordinates for the masked data
-            # areacello, space_coord = self.get_area_cells_and_coords(masked_data)
-            # areacello = self.select_region_area_cell(areacello, region)
-
-            masked_data_region = self.select_region(masked_data, region=region).get("data")
-
-            if self.method in ["fraction", "thickness"]:
-                seaice_2d_result = self._calc_time_stat(masked_data_region, stat=stat, freq=freq)
-            else:
-                raise ValueError(f"Method '{self.method}' is not supported for 2D computation.")
-
-            seaice_2d_result = self.add_seaice_attrs(seaice_2d_result, region, self.startdate, self.enddate)
-
-            regional_2d_results.append(seaice_2d_result)
-
-        # combine the result DataArrays into one Dataset and keep only the attributes common
-        self.result = xr.merge(regional_2d_results, combine_attrs="drop_conflicts")
+        # Keep the full coordinate range when regions cover different hemispheres.
+        self.result = xr.merge(regional_2d_results, join="outer", combine_attrs="drop_conflicts")
         self.result.attrs.update({"AQUA_catalog": self.catalog, "AQUA_model": self.model, "AQUA_exp": self.exp})
 
         self.logger.debug("Loading data in memory")
@@ -285,158 +274,49 @@ class SeaIce(Diagnostic):
         return self.result
 
     def _mask_data_bymethod(self, data: xr.Dataset | None = None):
-        """
-        Mask the data based on the specified method.
-
-        The case with sea ice 'extent' is calculated by applying a threshold to the sea ice concentration variable
-        and summing the masked data over the regional spatial dimension.
-
-        Returns:
-            method_masked_data (xr.DataArray): The masked data based on the specified method.
-        """
+        """Apply thresholds for extent and volume. Fraction and thickness maps use the original field."""
         target_data = self.data if data is None else data
 
         if target_data is None:
             self.logger.error(f"Variable {self.var} not found in dataset {self.model}, {self.exp}, {self.source}")
             raise NoDataError("Variable not found in dataset")
 
-        self.logger.debug(f"Masking data for {self.var} with method {self.method}")
-
+        field = target_data[self.var]
         if self.method == "extent":
-            method_masked_data = target_data[self.var].where(
-                (target_data[self.var] > self.threshold) & (target_data[self.var] < 1.0)
-            )
-        elif self.method == "volume":
-            method_masked_data = target_data[self.var].where((target_data[self.var] > 0) & (target_data[self.var] < 99.0))
-        else:
-            method_masked_data = target_data[self.var].copy(deep=True)
-
-        if method_masked_data is None:
-            self.logger.error(
-                f"Something wrong occurred: masked data is None. Check. "
-                f"Also check if var exist in: {self.model}, {self.exp}, {self.source}."
-            )
-            raise NoDataError("Variable not found")
-
-        return method_masked_data
-
-    def get_area_cells_and_coords(self, masked_data: xr.DataArray):
-        """
-        Get areacello and space coordinates
-
-        Args:
-            masked_data (xr.DataArray): The masked data to be checked if it is regridded or not
-
-        Returns:
-            xr.DataArray: The area grid cells (m^2).
-        """
-        if "AQUA_regridded" in masked_data.attrs:
-            self.logger.debug("Data has been regridded, using target grid area & coords")
-            areacello = self.reader.tgt_grid_area
-            space_coord = self.reader.tgt_space_coord
-        else:
-            self.logger.debug("Data has not been regridded, using source grid area & coords")
-            areacello = self.reader.src_grid_area
-            space_coord = self.reader.src_space_coord
-
-        if areacello is None:
-            areacello = self.reader.grid_area
-            space_coord = self.reader.space_coord
-
-        # get xr.DataArray with info on grid area that must be reinitialised for each region.
-        if len(areacello.data_vars) > 1:
-            self.logger.warning("Dataset 'areacello' has more than one variable. Searching for 'cell_area'")
-            areacello = areacello["cell_area"]
-        else:
-            var_name = list(areacello.data_vars)[0]
-            areacello = areacello[var_name]
-
-        return areacello, space_coord
-
-    def select_region_area_cell(self, areacello: xr.DataArray, region: str, drop: bool = True):
-        """
-        Select the area cells for a specific region based on the region definition.
-
-        Args:
-            areacello (xr.DataArray): The area cells DataArray.
-            region (str): The region for which to select the area cells.
-
-        Returns:
-            xr.DataArray: The area cells DataArray filtered by the region coordinates.
-        """
-        self.logger.debug(f"Selecting area cells for region: {region}")
-
-        if region not in self.regions_definition:
-            raise ValueError(f"Region '{region}' not found in regions definition.")
-
-        if areacello is not None:
-            ensure_istype(areacello, xr.DataArray, logger=self.logger)
-        else:
-            raise NoDataError("Area cells (areacello) is None. Cannot select region area cells.")
-
-        # make area selection flexible to lon values from -180 to 180 or from 0 to 360
-        try:
-            lonmin = round(areacello.lon.min().values / 180) * 180
-            lonmax = round(areacello.lon.max().values / 180) * 180
-        except Exception as e:
-            self.logger.error(f"An error occurred: {e}")
-
-        # regional selection with lat-lon: use default dict to set dynamic lon bounds found above, and set lat from -90 to 90
-        res_dict = self.select_region(
-            areacello,
-            region=region,
-            drop=drop,
-            default_coords={"lon_min": lonmin, "lon_max": lonmax, "lat_min": -90, "lat_max": 90},
-        )
-        areacello = res_dict["data"]
-
-        return areacello
+            return field.where((field > self.threshold) & (field < 1.0))
+        if self.method == "volume":
+            return field.where((field > 0) & (field < 99.0))
+        return field
 
     def integrate_seaice(self, masked_data, region: str):
-        """
-        Integrate the masked data over the spatial dimension to compute sea ice metrics.
-        If method is extent / volume, divide by 1e12 to convert to million km^2 / thousand km^3.
+        """Integrate sea ice extent or volume over a region using the Reader's grid areas.
 
         Args:
             masked_data (xr.DataArray): The masked data to be integrated.
             region (str): The region for which the sea ice metric is computed.
 
         Returns:
-            xr.DataArray: The computed sea ice metric.
+            xr.DataArray: Extent in million km² or volume in thousand km³.
+
+        Raises:
+            ValueError: If the method is neither extent nor volume.
         """
-        areacello, space_coord = self.get_area_cells_and_coords(masked_data)
-        areacello = self.select_region_area_cell(areacello, region)
-
-        masked_data_region = self.select_region(masked_data, region=region).get("data")
-
-        self.logger.info(f"Computing sea ice {self.method} for {region}")
-
-        if "AQUA_regridded" in masked_data.attrs:
-            grid_name = self.reader.tgt_grid_name
-        else:
-            grid_name = self.reader.src_grid_name
-
-        si_fldstat = FldStat(area=areacello, horizontal_dims=space_coord, grid_name=grid_name, loglevel=self.loglevel)
+        self.logger.info("Computing sea ice %s for %s", self.method, region)
+        # Keep the full grid and longitude order aligned with the Reader's cell areas.
+        regional = self.select_region(masked_data, region=region, drop=False, to_180=False)["data"]
 
         if self.method == "extent":
-            # compute sea ice extent: exclude areas with no sea ice and sum over the spatial dimension;
-            # divide by 1e12 to convert to million km^2
-            seaice_integrated = si_fldstat.fldstat(masked_data_region.notnull(), stat="areasum", dims=space_coord) / 1e12
-        if self.method == "volume":
-            # compute sea ice volume: exclude areas with no sea ice;
-            # divide by 1e12 to convert to thousand km^3
-            seaice_integrated = si_fldstat.fldstat(masked_data_region, stat="integral", dims=space_coord) / 1e12
+            integrated = self.reader.fldarea(regional.notnull(keep_attrs=True))
+            # fldarea inherits the cell areas' history, so include the regional mask's provenance.
+            integrated.attrs["history"] = regional.attrs.get("history", "") + integrated.attrs.get("history", "")
+        elif self.method == "volume":
+            integrated = self.reader.fldintg(regional)
+        else:
+            raise ValueError(f"Cannot integrate sea ice method '{self.method}'.")
 
-            merge_attrs(seaice_integrated.attrs, masked_data.attrs)
-            merge_attrs(seaice_integrated.attrs, areacello.attrs, overwrite=True)
-
-        # ensure masked_data attrs are present
-        merge_attrs(seaice_integrated.attrs, masked_data_region.attrs)
-
-        # Add domain-specific sea ice attributes. This overwrites standard_name, long_name, units.
-        seaice_integrated = self.add_seaice_attrs(seaice_integrated, region)
-
-        return seaice_integrated
+        integrated /= 1e12
+        merge_attrs(integrated, regional)
+        return self.add_seaice_attrs(integrated, region)
 
     def _calc_time_stat(self, computed_data: xr.DataArray, freq: str = "monthly", stat: str = "std"):
         """
