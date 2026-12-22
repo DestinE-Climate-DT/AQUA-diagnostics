@@ -283,7 +283,7 @@ class SeaIce(Diagnostic):
             raise NoDataError("Variable not found in dataset")
 
         self.logger.debug("Masking data for %s with method %s", self.var, self.method)
-        
+
         field = target_data[self.var]
         if self.method == "extent":
             return field.where((field > self.threshold) & (field < 1.0))
