@@ -1,7 +1,9 @@
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pytest
 import xarray as xr
+from matplotlib.contour import ContourSet
 
 from aqua.diagnostics.ocean_trends import PlotTrends, Trends
 from tests.shared_constants import APPROX_REL, DPI, LOGLEVEL, assert_nonempty
@@ -97,6 +99,54 @@ def test_netcdf_output(trends_result):
 def test_plot_output(trends_plots, product, ext):
     path = Path(trends_plots) / ext / f"{PLOT_STEM.format(product=product)}.{ext}"
     assert_nonempty(path)
+
+
+def test_multilevel_cbar_limits(trends_result, mocker):
+    """The limits given for a variable set its colorbar, a variable without limits is scaled on its data."""
+    trend, _ = trends_result
+    save_plot = mocker.patch.object(PlotTrends, "save_plot")
+    PlotTrends(data=trend.trend_coef, loglevel=loglevel).plot_multilevel(
+        levels=[10, 100], cbar_limits={"thetao": {"vmin": -0.1, "vmax": 0.1}}, sym=True
+    )
+
+    # One colorbar per variable: the axes of the figure without a map projection
+    fig = save_plot.call_args.args[0]
+    cbar_thetao, cbar_so = (ax.get_xlim() for ax in fig.axes if not hasattr(ax, "projection"))
+    assert cbar_thetao == pytest.approx((-0.1, 0.1))
+    so_max = float(abs(trend.trend_coef["so"].interp({trend.vert_coord: [10, 100]})).max())
+    assert cbar_so == pytest.approx((-so_max, so_max), abs=1e-4)  # the colorbar ticks are rounded to 4 decimals
+
+
+def test_multilevel_polar_colorbar(trends_result, mocker):
+    """The colorbars of a polar map describe the trend contours, not the land drawn over them."""
+    trend, _ = trends_result
+    mocker.patch.object(PlotTrends, "save_plot")
+    colorbar = mocker.spy(plt.Figure, "colorbar")
+    data, _ = trend.select_region(data=trend.trend_coef, region="arc_o")
+    PlotTrends(data=data, loglevel=loglevel).plot_multilevel(levels=[10, 100], sym=True)
+
+    assert colorbar.call_count == 2
+    assert all(isinstance(call.args[1], ContourSet) for call in colorbar.call_args_list)
+
+
+def test_zonal_cmaps(trends_result, mocker):
+    """The zonal means use the colormap of their variable, as the multi-level maps do."""
+    trend, _ = trends_result
+    save_plot = mocker.patch.object(PlotTrends, "save_plot")
+    PlotTrends(data=trend.trend_coef.mean("lon", keep_attrs=True), loglevel=loglevel).plot_zonal()
+
+    fig = save_plot.call_args.args[0]
+    cmaps = [c.get_cmap().name for ax in fig.axes for c in ax.collections if isinstance(c, ContourSet)]
+    assert cmaps == ["RdBu_r", "BrBG"]
+
+
+@pytest.mark.parametrize("attrs", [{}, {"units": "NEMO model layers"}, {"units": "m"}])
+def test_vert_coord_units(attrs):
+    """Depths without units, or with the 'NEMO model layers' placeholder, are taken as metres."""
+    trend = Trends(model="FESOM", exp="hpz3", source="monthly-3d", loglevel=loglevel)
+    trend.data = xr.Dataset(coords={trend.vert_coord: (trend.vert_coord, [5.0, 10.0], attrs)})
+    trend._fix_vert_coord_units()
+    assert trend.data[trend.vert_coord].attrs["units"] == "m"
 
 
 def test_load_roundtrip(trends_result, trends_config):

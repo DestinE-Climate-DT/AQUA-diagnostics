@@ -160,3 +160,37 @@ class TestMainExecutionFlow:
 
         mock_hist_cls.return_value.run.assert_called_once()  # the dataset only, not the reference
         mock_plot_cls.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "output, runs, saves, loads",
+        [
+            ({}, True, True, True),  # compute, save and plot from the file just written
+            ({"save_netcdf": False}, True, False, False),  # compute and plot from memory only
+            ({"plot_only": True}, False, None, True),  # no evaluation, plot from a previous file
+        ],
+    )
+    def test_plot_only_and_save_netcdf(self, build_config, mock_cluster, mock_hist, output, runs, saves, loads):
+        """plot_only skips the evaluation, save_netcdf only decides whether the results are written."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        mock_hist_instance = mock_hist_cls.return_value
+        config_file = build_config({"histogram": BASE_HIST}, output_overrides=output)
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        # 1 dataset + 1 reference
+        assert mock_hist_instance.run.call_count == (2 if runs else 0)
+        for call in mock_hist_instance.run.call_args_list:
+            assert call.kwargs["save_netcdf"] is saves
+        # Loading unsaved results would replace them with an older file on disk
+        assert mock_hist_instance.load.call_count == (2 if loads else 0)
+        mock_plot_cls.assert_called_once()
+
+    def test_plot_only_without_results(self, build_config, mock_cluster, mock_hist):
+        """With no file to plot from, the plot is skipped instead of failing."""
+        mock_hist_cls, mock_plot_cls = mock_hist
+        mock_hist_cls.return_value.histogram_data = None
+        config_file = build_config({"histogram": BASE_HIST}, output_overrides={"plot_only": True})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_plot_cls.assert_not_called()
