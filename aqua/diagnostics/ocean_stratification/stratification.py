@@ -95,8 +95,8 @@ class Stratification(Diagnostic):
     ):
         """Run the stratification diagnostic workflow.
 
-        Retrieves data once, averages each region, then computes density
-        (and MLD) and the climatology on that field.
+        Retrieves data once, averages each region year by year, then computes
+        density (and MLD) and the climatology on that field.
 
         Args:
             outputdir (str, optional): Directory where the output NetCDF file will be saved.
@@ -144,8 +144,13 @@ class Stratification(Diagnostic):
         )
 
         data_whole_region = self.data
-        region_names = {}
-        lazy_means = []
+        regions_list = []
+        for reg, _ in pairs:
+            if reg not in regions_list:
+                regions_list.append(reg)
+        region_info = self._region_limits(regions_list)
+
+        pair_data = {}
         month_list = list(calendar.month_name)[1:]
         season_list = ["DJF", "MAM", "JJA", "SON"]
         for reg, clim in pairs:
@@ -154,38 +159,29 @@ class Stratification(Diagnostic):
                 data_for_mean = data_whole_region.sel(time=data_whole_region.time.dt.season == clim)
             elif clim in month_list:
                 data_for_mean = data_whole_region.sel(time=data_whole_region.time.dt.month == month_list.index(clim) + 1)
-
-            res_dict = super().select_region(data=data_for_mean, region=reg, drop=True)
-            self.region = res_dict["region"] if res_dict["region"] is not None else "global"
-            self.lat_limits = res_dict["lat_limits"]
-            self.lon_limits = res_dict["lon_limits"]
-            region_names[reg] = self.region
             if dim_mean:
-                self.logger.debug("Computing fldmean over dimension: %s", dim_mean)
-                region_object, region_sel, frac_threshold = self._resolve_regionmask_object(region=reg)
-                lazy_means.append(
-                    self.reader.fldmean(
-                        data_for_mean,
-                        dims=dim_mean,
-                        lat_limits=self.lat_limits,
-                        lon_limits=self.lon_limits,
-                        region=region_object,
-                        region_sel=region_sel,
-                        frac_threshold=frac_threshold,
-                    )
-                )
+                pair_data[(reg, clim)] = data_for_mean
             else:
-                lazy_means.append(res_dict["data"])
-        region_series = dict(zip(pairs, dask.compute(*lazy_means)))
+                pair_data[(reg, clim)] = super().select_region(data=data_for_mean, region=reg, drop=True)["data"]
+
+        region_series = self._fldmean_regions_by_year(
+            pair_data=pair_data,
+            pairs=pairs,
+            region_info=region_info,
+            dim_mean=dim_mean,
+        )
 
         for reg, clim in pairs:
+            info = region_info[reg]
+            self.region = info["region_name"]
+            self.lat_limits = info["lat_limits"]
+            self.lon_limits = info["lon_limits"]
             self.logger.info(
                 "Processing region: %s, climatology: %s for diagnostic '%s'.",
-                reg if reg is not None else "global",
+                self.region,
                 clim,
                 self.diagnostic_name,
             )
-            self.region = region_names[reg]
             self.data = region_series[(reg, clim)].copy()
             self.logger.info("Computing stratification.")
             self.compute_stratification()
@@ -275,6 +271,70 @@ class Stratification(Diagnostic):
                 f"regions ({len(regions_list)}) and climatology ({len(clim_list)}) must have the same length (paired 1:1)"
             )
         return list(zip(regions_list, clim_list))
+
+    def _region_limits(self, regions_list: list) -> dict:
+        """Look up each region's name, limits, and mask once."""
+        info = {}
+        for reg in regions_list:
+            long_name, lon_limits, lat_limits = self._set_region(region=reg)
+            region_object, region_sel, frac_threshold = self._resolve_regionmask_object(region=reg)
+            info[reg] = {
+                "region_name": long_name if long_name is not None else "global",
+                "lon_limits": lon_limits,
+                "lat_limits": lat_limits,
+                "region_object": region_object,
+                "region_sel": region_sel,
+                "frac_threshold": frac_threshold,
+            }
+        return info
+
+    def _fldmean_regions_by_year(self, pair_data: dict, pairs: list, region_info: dict, dim_mean) -> dict:
+        """Average every pair over one year at a time, in a single scheduler pass.
+
+        Each pair already holds only the months needed by its climatology.
+        The year slice stays lazy. All pair means share one ``dask.compute`` so
+        each chunk is read once and discarded after the reductions. Concatenating
+        the yearly means rebuilds the full time series without holding a year.
+        """
+        means = {pair: [] for pair in pairs}
+        years = sorted({int(year) for pair in pairs for year in pair_data[pair].time.dt.year.values})
+        for year in years:
+            self.logger.info("Computing year %s", year)
+            lazy_means = []
+            year_pairs = []
+            for reg, clim in pairs:
+                data = pair_data[(reg, clim)]
+                block = data.isel(time=(data.time.dt.year == year).values)
+                if block.sizes.get("time", 0) == 0:
+                    continue
+                year_pairs.append((reg, clim))
+                if dim_mean:
+                    info = region_info[reg]
+                    self.logger.debug(
+                        "Computing fldmean over %s for region %s, year %s",
+                        dim_mean,
+                        info["region_name"],
+                        year,
+                    )
+                    lazy_means.append(
+                        self.reader.fldmean(
+                            data=block,
+                            dims=dim_mean,
+                            lat_limits=info["lat_limits"],
+                            lon_limits=info["lon_limits"],
+                            region=info["region_object"],
+                            region_sel=info["region_sel"],
+                            frac_threshold=info["frac_threshold"],
+                        )
+                    )
+                else:
+                    lazy_means.append(block)
+            if not lazy_means:
+                continue
+            computed = dask.compute(*lazy_means)
+            for pair, result in zip(year_pairs, computed):
+                means[pair].append(result)
+        return {pair: xr.concat(parts, dim="time") for pair, parts in means.items()}
 
     def compute_stratification(self):
         """Compute the stratification by calculating the potential density.
