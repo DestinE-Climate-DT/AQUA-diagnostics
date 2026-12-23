@@ -96,7 +96,7 @@ class Stratification(Diagnostic):
         """Run the stratification diagnostic workflow.
 
         Retrieves data once, averages each region year by year, then computes
-        density (and MLD) and the climatology on that field.
+        density (and MLD), the temporal std, and the climatology on that field.
 
         Args:
             outputdir (str, optional): Directory where the output NetCDF file will be saved.
@@ -188,7 +188,12 @@ class Stratification(Diagnostic):
             if mld:
                 self.logger.info("Computing mixed layer depth (MLD).")
                 self.compute_mld()
+                std_data = None
+            else:
+                std_data = self.compute_uncertainty(climatology=clim)
             self.compute_climatology(climatology=clim)
+            if std_data is not None:
+                self.data = self.data.merge(std_data)
             self.data.attrs["AQUA_region"] = self.region
             self.processed_data[(reg, clim)] = self.data
             if save_netcdf:
@@ -389,6 +394,50 @@ class Stratification(Diagnostic):
             )
         self.data.attrs["AQUA_stratification_climatology"] = climatology
         self.logger.debug(f"{climatology.upper()} climatology computed successfully.")
+
+    def compute_uncertainty(self, climatology: str = "season"):
+        """Compute temporal std of thetao, so, and rho on the same months as the climatology.
+
+        Must run before compute_climatology, while the monthly series is still present.
+
+        Args:
+            climatology (str, optional): Same period type as compute_climatology. Defaults to "season".
+
+        Returns:
+            xarray.Dataset: ``thetao_std``, ``so_std``, and ``rho_std`` with the climatology time axis.
+
+        Raises:
+            ValueError: If ``climatology`` is none of the values accepted by compute_climatology.
+
+        """
+        self.logger.debug(f"Computing {climatology} uncertainty.")
+        month_list = list(calendar.month_name)[1:]
+        season_list = ["DJF", "MAM", "JJA", "SON"]
+        data = self.data[["thetao", "so", "rho"]]
+        if climatology in season_list:
+            std = data.sel(time=data.time.dt.season == climatology).std("time")
+            std = std.assign_coords(time=climatology)
+        elif climatology in month_list or climatology == "month":
+            std = data.groupby("time.month").std("time").rename({"month": "time"})
+            std = std.assign_coords(time=[calendar.month_name[m] for m in std["time"].values])
+            if climatology in month_list:
+                std = std.sel(time=climatology)
+        elif climatology in ["season", "year"]:
+            std = data.groupby(f"time.{climatology}").std("time").rename({climatology: "time"})
+        elif climatology == "total":
+            std = data.std("time", keep_attrs=True)
+        else:
+            raise ValueError(
+                f"Unknown climatology '{climatology}': expected a month name, one of {season_list}, "
+                "'month', 'season', 'year' or 'total'."
+            )
+        std_data = xr.Dataset()
+        for var in ["thetao", "so", "rho"]:
+            std_data[f"{var}_std"] = std[var]
+            std_data[f"{var}_std"].attrs["units"] = data[var].attrs.get("units", "")
+            std_data[f"{var}_std"].attrs["long_name"] = f"Temporal standard deviation of {var}"
+        self.logger.debug(f"{climatology.upper()} uncertainty computed successfully.")
+        return std_data
 
     @staticmethod
     def _rho_numpy(so, thetao):

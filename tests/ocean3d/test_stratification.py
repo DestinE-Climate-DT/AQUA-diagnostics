@@ -171,6 +171,18 @@ def test_rho_value(strat_dimean_result):
     assert strat.data["rho"].isel({strat.vert_coord: 1}).values == pytest.approx(EXPECTED_RHO, rel=approx_rel)
 
 
+def test_uncertainty_saved_with_profile(strat_dimean_result):
+    """Temporal std is stored next to the DJF profile, on the same vertical axis."""
+    strat, _ = strat_dimean_result
+    for var in ["thetao_std", "so_std", "rho_std"]:
+        assert var in strat.data
+        assert strat.vert_coord in strat.data[var].dims
+        values = strat.data[var].values
+        finite = values[np.isfinite(values)]
+        assert finite.size > 0
+        assert (finite >= 0).all()
+
+
 @pytest.mark.parametrize(
     "result_fixture, product, region",
     [
@@ -250,7 +262,7 @@ def test_compute_climatology_rejects_unknown_value(monthly_dataset):
 @pytest.mark.parametrize(
     "result_fixture, region_key, mld, variables",
     [
-        ("strat_dimean_result", "profile_region", False, ["thetao", "so", "rho"]),
+        ("strat_dimean_result", "profile_region", False, ["thetao", "so", "rho", "thetao_std", "so_std", "rho_std"]),
         ("strat_map_result", "map_region", True, ["mld"]),
     ],
 )
