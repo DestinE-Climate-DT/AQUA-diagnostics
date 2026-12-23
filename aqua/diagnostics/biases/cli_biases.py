@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from aqua.core.util import to_list
-from aqua.diagnostics import Climatology, PlotBias
+from aqua.diagnostics import Climatology, PlotBias, PlotClimatology
 from aqua.diagnostics.base import DiagnosticCLI, template_parse_arguments
 
 TOOLNAME = "Biases"
@@ -19,6 +19,13 @@ def parse_arguments(args):
     """
     parser = argparse.ArgumentParser(description=f"{TOOLNAME} CLI")
     parser = template_parse_arguments(parser)
+
+    # Add extra arguments
+    parser.add_argument(
+        "--climatology",
+        action="store_true",
+        help="compute and plot only the dataset climatology, without reference (default if no references are configured)",
+    )
     return parser.parse_args(args)
 
 
@@ -48,15 +55,17 @@ def main(argv=None):
             cli.logger.warning(
                 "Only the first entry in 'datasets' will be used.\nMultiple datasets are not supported by this diagnostic."
             )
-        if len(cli.config_dict["references"]) > 1:
+        # Climatology-only mode if requested or if no reference is available
+        climatology_only = args.climatology or not cli.config_dict.get("references")
+        if climatology_only:
+            cli.logger.info("Climatology-only mode: no reference will be used.")
+        elif len(cli.config_dict["references"]) > 1:
             cli.logger.warning(
                 "Only the first entry in 'references' will be used.\nMultiple references are not supported by this diagnostic."
             )
         diagnostic_name = tool_dict.get("diagnostic_name", TOOLNAME_KEY)
         dataset = cli.config_dict["datasets"][0]
-        reference = cli.config_dict["references"][0]
         dataset_args = cli.dataset_args(dataset)
-        reference_args = cli.reference_args(reference)
         region = tool_dict.get("region")
         regions_file_path = tool_dict.get("regions_file_path")
 
@@ -77,14 +86,24 @@ def main(argv=None):
             outputdir=cli.outputdir,
             loglevel=cli.loglevel,
         )
-        biases_reference = Climatology(
-            **reference_args,
-            region=region,
-            regions_file_path=regions_file_path,
-            diagnostic=diagnostic_name,
-            outputdir=cli.outputdir,
-            loglevel=cli.loglevel,
-        )
+        if climatology_only:
+            plot_clim = PlotClimatology(
+                diagnostic=diagnostic_name,
+                save_format=cli.save_format,
+                dpi=cli.dpi,
+                outputdir=cli.outputdir,
+                loglevel=cli.loglevel,
+            )
+        else:
+            reference = cli.config_dict["references"][0]
+            biases_reference = Climatology(
+                **cli.reference_args(reference),
+                region=region,
+                regions_file_path=regions_file_path,
+                diagnostic=diagnostic_name,
+                outputdir=cli.outputdir,
+                loglevel=cli.loglevel,
+            )
 
         all_vars = [(v, False) for v in variables] + [(f, True) for f in formulae]
 
@@ -119,14 +138,15 @@ def main(argv=None):
                     short_name=short_name,
                     reader_kwargs=dataset.get("reader_kwargs") or {},
                 )
-                biases_reference.retrieve(
-                    var=var,
-                    units=units,
-                    formula=is_formula,
-                    long_name=long_name,
-                    short_name=short_name,
-                    reader_kwargs=reference.get("reader_kwargs") or {},
-                )
+                if not climatology_only:
+                    biases_reference.retrieve(
+                        var=var,
+                        units=units,
+                        formula=is_formula,
+                        long_name=long_name,
+                        short_name=short_name,
+                        reader_kwargs=reference.get("reader_kwargs") or {},
+                    )
 
                 # Compute climatologies (seasonal if specified) and areas if stats are to be shown
                 biases_dataset.compute_climatology(
@@ -136,7 +156,8 @@ def main(argv=None):
                     # create_catalog_entry=cli.create_catalog_entry,
                     areas=bool(show_stats),
                 )
-                biases_reference.compute_climatology(seasonal=seasons, seasons_stat=seasons_stat, areas=bool(show_stats))
+                if not climatology_only:
+                    biases_reference.compute_climatology(seasonal=seasons, seasons_stat=seasons_stat, areas=bool(show_stats))
             except Exception as e:
                 cli.log_failure(e, "%s %s", "formula" if is_formula else "variable", var)
                 continue
@@ -154,6 +175,24 @@ def main(argv=None):
                 # None: chosen by PlotBias, plate_carree zoomed on a region, robinson for global or circumpolar data
                 proj = plot_params.get("projection")
                 proj_params = plot_params.get("projection_params", {})
+
+                # vmin/vmax/cmap in plot_params refer to biases, so climatology uses automatic ranges
+                if climatology_only:
+                    # PlotClimatology does not choose a projection by itself
+                    clim_kwargs = {"var": var, "proj": proj or "robinson", "proj_params": proj_params}
+                    for p in plev_list:
+                        try:
+                            plot_clim.plot_climatology(data=biases_dataset.climatology, plev=p, **clim_kwargs)
+                            if seasons:
+                                plot_clim.plot_seasonal_climatology(
+                                    data=biases_dataset.seasonal_climatology, plev=p, **clim_kwargs
+                                )
+                        except Exception as e:
+                            cli.log_failure(e, "climatology plots of %s at pressure level %s", var, p)
+                    if vertical and "plev" in biases_dataset.data.get(var, {}).dims:
+                        plot_clim.plot_vertical_climatology(data=biases_dataset.climatology, var=var)
+                    continue
+
                 cmap = plot_params.get("cmap", "RdBu_r")
 
                 cli.logger.debug("Using projection: %s for variable: %s", proj, var)
@@ -225,7 +264,7 @@ def main(argv=None):
                         vmax=vmax_v,
                     )
             except Exception as e:
-                cli.log_failure(e, "bias plots of %s", var)
+                cli.log_failure(e, "plots of %s", var)
 
     cli.close_dask_cluster()
 
