@@ -57,7 +57,7 @@ jobs:
     with:
       platform: ${{ matrix.platform }}
       container-image: ${{ matrix.container }}
-      python-version: '3.14'
+      python-version: '3.15'
       pytest-markers: 'aqua or diagnostics or ensemble'
       enable-parallel: true
       enable-coverage: false

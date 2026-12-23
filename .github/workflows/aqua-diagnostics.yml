@@ -1,7 +1,7 @@
 name: AQUA-diagnostics tests
-# Lean feature tests: ubuntu-latest, Python 3.14, FDB container (build environment only), conda-lock environment.
+# Lean feature tests: ubuntu-latest, Python 3.15, FDB container (build environment only), conda-lock environment.
 # Runs on PRs labelled 'run tests', on Dependabot PRs, in the merge queue, on push to main, or manually.
-# 'aqua-diagnostics-tests / aqua_test (3.14)' is a required check, so it must run (not be skipped) on every Dependabot PR.
+# 'aqua-diagnostics-tests / aqua_test (3.15)' is a required check, so it must run (not be skipped) on every Dependabot PR.
 # Dependency bumps are tested against environment.yml in aqua-diagnostics-nightly.yml, release checks live in aqua-diagnostics-release.yml.
 # This workflow uses pytest-xdist to run tests in parallel across 4 cores
 
@@ -41,7 +41,7 @@ jobs:
         github.event.sender.login == 'dependabot[bot]'))
     uses: ./.github/workflows/aqua-diagnostics-test-reusable.yml
     with:
-      python-version: '3.14'
+      python-version: '3.15'
       pytest-markers: 'aqua or diagnostics or ensemble'
       enable-parallel: true
       enable-coverage: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}

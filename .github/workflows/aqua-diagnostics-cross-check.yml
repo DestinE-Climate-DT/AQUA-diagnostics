@@ -33,7 +33,7 @@ jobs:
         startsWith(github.event.label.name, 'cross-check'))
     uses: ./.github/workflows/aqua-diagnostics-test-reusable.yml
     with:
-      python-version: '3.14'
+      python-version: '3.15'
       pytest-markers: 'aqua or diagnostics or ensemble'
       enable-parallel: true
       enable-coverage: false

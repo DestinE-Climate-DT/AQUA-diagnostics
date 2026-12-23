@@ -117,7 +117,7 @@ class Plot2DSeaIce:
             raise ValueError("Missing models or reference data")
 
         for region in self.regions_to_plot:
-            self.logger.info(f"Plotting region: {region}")
+            self.logger.info("Plotting region: %s", region)
 
             if not self._find_data_for_region(region):
                 continue
@@ -146,7 +146,9 @@ class Plot2DSeaIce:
         gridlines = kwargs.get("gridlines", True)
 
         if not self.reg_ref or not self.reg_models:
-            self.logger.error(f"Missing data to plot biases. Ensure both models and ref data are available. Skipping {region}")
+            self.logger.error(
+                "Missing data to plot biases. Ensure both models and ref data are available. Skipping %s", region
+            )
             return
 
         reg_ref = self.reg_ref[0]
@@ -340,7 +342,7 @@ class Plot2DSeaIce:
             data_type: 'reference' or 'model'
             **kwargs: Additional plotting arguments
         """
-        self.logger.info(f"Processing {data_type} data: {datarr.name}")
+        self.logger.info("Processing %s data: %s", data_type, datarr.name)
 
         nrows, ncols = plot_box(num_plots=len(self.months))
         fig = plt.figure(figsize=grid_figure_size(nrows, ncols, panel_ratio=0.9))
@@ -508,7 +510,7 @@ class Plot2DSeaIce:
         Returns:
             dict: A dictionary containing the colormap, norm, and boundaries.
         """
-        self.logger.debug(f"Using method '{self.method}' for colormap generation")
+        self.logger.debug("Using method '%s' for colormap generation", self.method)
 
         if self.method == "fraction":
             # Define a custom blue-to-white gradient colormap
@@ -555,12 +557,14 @@ class Plot2DSeaIce:
                     processed_projpars[key] = func(regdata)
                 else:
                     self.logger.error(
-                        f"Function '{fncall}' not found in registry, skipping projpars[{key}]. Consider updating projpars."
+                        "Function '%s' not found in registry, skipping projpars[%s]. Consider updating projpars.",
+                        fncall,
+                        key,
                     )
             elif isinstance(fncall, (int, float)):
                 processed_projpars[key] = fncall
             else:
-                self.logger.error(f"Unsupported type for projpars[{key}]: {type(fncall)}, skipping")
+                self.logger.error("Unsupported type for projpars[%s]: %s, skipping", key, type(fncall))
         return processed_projpars
 
     def _plot_reference_contour(self, ax, month, data_type, **kwargs):
@@ -580,7 +584,7 @@ class Plot2DSeaIce:
             ref_dat = self.reg_ref[0].sel(month=month)
 
             if ref_dat is not None:
-                self.logger.debug(f"Adding contour for reference data at {line_levels} for month: {month}")
+                self.logger.debug("Adding contour for reference data at %s for month: %s", line_levels, month)
                 ref_dat.plot.contour(
                     ax=ax,
                     transform=ccrs.PlateCarree(),
@@ -591,7 +595,7 @@ class Plot2DSeaIce:
                     add_colorbar=False,
                 )
         else:
-            self.logger.debug(f"No reference contours for data_type: {data_type}, month: {month}")
+            self.logger.debug("No reference contours for data_type: %s, month: %s", data_type, month)
 
     def _mask_ice_at_mid_lats(self, datarr):
         """
@@ -665,10 +669,10 @@ class Plot2DSeaIce:
                 if da is None:
                     continue
                 if not isinstance(da, xr.DataArray):
-                    self.logger.warning(f"Expected xarray.DataArray, got {type(da)}. Skipping")
+                    self.logger.warning("Expected xarray.DataArray, got %s. Skipping", type(da))
                     continue
                 if "AQUA_region" not in da.attrs:
-                    self.logger.warning(f"DataArray {da.name} does not have 'AQUA_region' attribute, skipping")
+                    self.logger.warning("DataArray %s does not have 'AQUA_region' attribute, skipping", da.name)
                     continue
 
                 region = da.attrs["AQUA_region"]
@@ -700,7 +704,7 @@ class Plot2DSeaIce:
         self.reg_models = _filter_by_region_in_list(self.models) if self.models else None
 
         if not self.reg_ref and not self.reg_models:
-            self.logger.error(f"No data found for region '{aqua_region}'. Skipping this region.")
+            self.logger.error("No data found for region '%s'. Skipping this region.", aqua_region)
             return False
         return True
 
