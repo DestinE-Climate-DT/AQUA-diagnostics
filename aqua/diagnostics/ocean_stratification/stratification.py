@@ -2,6 +2,7 @@
 
 import calendar
 
+import dask
 import xarray as xr
 
 from aqua.core.logger import log_configure
@@ -143,6 +144,33 @@ class Stratification(Diagnostic):
         )
 
         data_whole_region = self.data
+        unique_regions = list(dict.fromkeys(reg for reg, _ in pairs))
+        region_names = {}
+        lazy_means = []
+        for reg in unique_regions:
+            res_dict = super().select_region(data=data_whole_region, region=reg, drop=True)
+            self.region = res_dict["region"] if res_dict["region"] is not None else "global"
+            self.lat_limits = res_dict["lat_limits"]
+            self.lon_limits = res_dict["lon_limits"]
+            region_names[reg] = self.region
+            if dim_mean:
+                self.logger.debug("Computing fldmean over dimension: %s", dim_mean)
+                region_object, region_sel, frac_threshold = self._resolve_regionmask_object(region=reg)
+                lazy_means.append(
+                    self.reader.fldmean(
+                        data_whole_region,
+                        dims=dim_mean,
+                        lat_limits=self.lat_limits,
+                        lon_limits=self.lon_limits,
+                        region=region_object,
+                        region_sel=region_sel,
+                        frac_threshold=frac_threshold,
+                    )
+                )
+            else:
+                lazy_means.append(res_dict["data"])
+        region_series = dict(zip(unique_regions, dask.compute(*lazy_means)))
+
         for reg, clim in pairs:
             self.logger.info(
                 "Processing region: %s, climatology: %s for diagnostic '%s'.",
@@ -150,24 +178,8 @@ class Stratification(Diagnostic):
                 clim,
                 self.diagnostic_name,
             )
-            res_dict = super().select_region(data=data_whole_region, region=reg, drop=True)
-            self.region = res_dict["region"] if res_dict["region"] is not None else "global"
-            self.lat_limits = res_dict["lat_limits"]
-            self.lon_limits = res_dict["lon_limits"]
-            if dim_mean:
-                self.logger.debug("Computing fldmean over dimension: %s", dim_mean)
-                region_object, region_sel, frac_threshold = self._resolve_regionmask_object(region=reg)
-                self.data = self.reader.fldmean(
-                    data_whole_region,
-                    dims=dim_mean,
-                    lat_limits=self.lat_limits,
-                    lon_limits=self.lon_limits,
-                    region=region_object,
-                    region_sel=region_sel,
-                    frac_threshold=frac_threshold,
-                )
-            else:
-                self.data = res_dict["data"]
+            self.region = region_names[reg]
+            self.data = region_series[reg].copy()
             self.logger.info("Computing stratification.")
             self.compute_stratification()
             if mld:
@@ -175,9 +187,6 @@ class Stratification(Diagnostic):
                 self.compute_mld()
             self.compute_climatology(climatology=clim)
             self.data.attrs["AQUA_region"] = self.region
-            self.logger.debug("Loading data in memory.")
-            self.data
-            self.logger.debug("Loaded data in memory.")
             self.processed_data[(reg, clim)] = self.data
             if save_netcdf:
                 product = "mld" if mld else "stratification"
