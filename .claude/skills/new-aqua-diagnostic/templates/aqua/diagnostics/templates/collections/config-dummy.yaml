@@ -28,7 +28,7 @@ setup:
 
 output:
   outputdir: "./"
-  rebuild: true
+  overwrite: true
   save_netcdf: true
   plot_only: false # redo the figures from the saved NetCDF files, without recomputing
   save_format: ['png', 'pdf', 'svg']

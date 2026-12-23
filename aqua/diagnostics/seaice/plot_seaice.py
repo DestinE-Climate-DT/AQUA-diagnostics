@@ -39,7 +39,7 @@ class PlotSeaIce:
             List of region names to be plotted (e.g., ['arctic', 'antarctic']).
             If None, all available regions are plotted. Defaults to None.
         outputdir (str, optional): Directory to save output plots. Defaults to './'.
-        rebuild (bool, optional): Whether to rebuild (overwrite) figure outputs if they already exist. Defaults to True.
+        overwrite (bool, optional): Whether to overwrite figure outputs if they already exist. Defaults to True.
         (overwrite) figure outputs if exists. (list, optional):
             List of keys to include in the output filenames. If None, all keys are included. Defaults to None.
         dpi (int, optional): Resolution of saved figures (dots per inch). Defaults to 300.
@@ -60,7 +60,7 @@ class PlotSeaIce:
         catalog: str = None,
         regions_to_plot: list = ["Arctic", "Antarctic"],  # this is a list of strings with the region names to plot
         outputdir="./",
-        rebuild=True,
+        overwrite=True,
         filename_keys=None,  # List of keys to keep in the filename. Default is None, which includes all keys.
         dpi=300,
         loglevel="WARNING",
@@ -102,7 +102,7 @@ class PlotSeaIce:
         )
         # Output & saving settings
         self.outputdir = outputdir
-        self.rebuild = rebuild
+        self.overwrite = overwrite
         self.dpi = dpi
 
     def _check_as_datasets_list(self, datain) -> list[xr.Dataset | None]:
@@ -236,7 +236,7 @@ class PlotSeaIce:
         missing_attrs = [attr for attr in required_attrs if attr not in datain.attrs]
 
         if missing_attrs:
-            self.logger.warning(f"These dataset global attrs is missing: {', '.join(missing_attrs)}.")
+            self.logger.warning("These dataset global attrs is missing: %s.", ", ".join(missing_attrs))
 
         # join the strs to make label
         return " ".join(str(datain.attrs[attr]) for attr in required_attrs if attr in datain.attrs)
@@ -285,15 +285,15 @@ class PlotSeaIce:
             valid_values = [v for v in values if v is not None]
 
             if not valid_values:
-                self.logger.error(f"No valid DataArrays found for key: {dkey}")
+                self.logger.error("No valid DataArrays found for key: %s", dkey)
                 return None
 
             if all(isinstance(v, xr.DataArray) for v in valid_values):
                 return valid_values[0] if len(valid_values) == 1 else valid_values
 
-            self.logger.error(f"Some elements in {dkey} are not DataArrays")
+            self.logger.error("Some elements in %s are not DataArrays", dkey)
 
-        self.logger.info(f"Returning 'None' for key: {dkey}")
+        self.logger.info("Returning 'None' for key: %s", dkey)
         return None
 
     def _update_description(self, method, region, data_dict):
@@ -424,7 +424,7 @@ class PlotSeaIce:
         self.logger.debug("Start looping over sea ice regions")
 
         for region_idx, (ax, (region, data_dict)) in enumerate(zip(axes, region_dict.items())):
-            self.logger.info(f"Processing {self.plot_type} for region: {region}")
+            self.logger.info("Processing %s for region: %s", self.plot_type, region)
 
             monthly_models = self._getdata_fromdict(data_dict, "monthly_models")
             annual_models = self._getdata_fromdict(data_dict, "annual_models")
@@ -495,7 +495,7 @@ class PlotSeaIce:
             **kwargs: Additional keyword arguments passed to the region-specific plotting function.
         """
         self.plot_type = plot_type
-        self.logger.info(f"Plotting sea ice {self.plot_type}")
+        self.logger.info("Plotting sea ice %s", self.plot_type)
 
         valid_type_plots = ["timeseries", "seasonalcycle"]
 
@@ -504,16 +504,16 @@ class PlotSeaIce:
 
         for method, region_dict in self.repacked_dict.items():
             self.method = method
-            self.logger.info(f"Processing method: {self.method}")
+            self.logger.info("Processing method: %s", self.method)
 
             # plot per-region using loop on the same fig
             fig, axes = self.regions_type_plotter(region_dict, style, **kwargs)
 
             plt.tight_layout()
-            self.logger.info(f"Plotting of all regions for method '{self.method}' completed")
+            self.logger.info("Plotting of all regions for method '%s' completed", self.method)
 
             metadata = {"Description": self._description}
-            self.logger.debug(f"Description: {self._description}")
+            self.logger.debug("Description: %s", self._description)
 
             self.save_fig(fig, save_format, metadata=metadata, region_dict=region_dict)
 
@@ -547,7 +547,7 @@ class PlotSeaIce:
                 fig=fig,
                 diagnostic_product=diagnostic_product,
                 metadata=metadata,
-                rebuild=self.rebuild,
+                overwrite=self.overwrite,
                 extra_keys=extra_keys,
                 extension=save_format,
                 dpi=self.dpi,

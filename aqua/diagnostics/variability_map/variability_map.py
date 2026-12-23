@@ -109,13 +109,13 @@ class VariabilityMap(Diagnostic):
             selection = self.select_region(self.data, region=self.region)
             self.data, self.region_longname = selection["data"], selection["region"]
 
-    def run(self, outputdir: str = "./", rebuild: bool = True, save_netcdf: bool = True):
+    def run(self, outputdir: str = "./", overwrite: bool = True, save_netcdf: bool = True):
         """
         Retrieve the data (regridded if requested), compute the STD along time and optionally save it.
 
         Args:
             outputdir (str): output directory. Default is './'.
-            rebuild (bool): If True, overwrite an existing netcdf. Default is True.
+            overwrite (bool): If True, overwrite an existing netcdf. Default is True.
             save_netcdf (bool): If True, save the STD map as netcdf. Default is True.
         """
         self.retrieve()
@@ -126,15 +126,15 @@ class VariabilityMap(Diagnostic):
         self.data = None
 
         if save_netcdf:
-            self.save_netcdf(outputdir=outputdir, rebuild=rebuild)
+            self.save_netcdf(outputdir=outputdir, overwrite=overwrite)
 
-    def save_netcdf(self, outputdir: str = "./", rebuild: bool = True):
+    def save_netcdf(self, outputdir: str = "./", overwrite: bool = True):
         """
         Save self.data_std to a netcdf file.
 
         Args:
             outputdir (str): output directory. Default is './'.
-            rebuild (bool): If True, overwrite an existing file. Default is True.
+            overwrite (bool): If True, overwrite an existing file. Default is True.
         """
         extra_keys = {
             "var": self.data_std.name,
@@ -147,6 +147,6 @@ class VariabilityMap(Diagnostic):
             diagnostic=self.diagnostic_name,
             diagnostic_product="variability_map",
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
         )

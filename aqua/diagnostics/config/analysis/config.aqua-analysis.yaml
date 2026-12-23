@@ -22,7 +22,7 @@ job:
     loglevel: "WARNING" # DEBUG, INFO, WARNING, ERROR, CRITICAL
 
     # Run a check analysis to test the configuration and the presence of needed data
-    # This also rebuild the area files, to avoid error with corrupted files
+    # This also rebuilds the area files, to avoid error with corrupted files
     run_setup_checker: true
 
     # Default output directory for the analysis. Can be overridden by the command line arguments

@@ -75,7 +75,7 @@ class SeasonalCycles(BaseMixin):
         center_time: bool = True,
         box_brd: bool = True,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
         reader_kwargs: dict = {},
         # DEPRECATED
         # create_catalog_entry: bool = False,
@@ -95,7 +95,7 @@ class SeasonalCycles(BaseMixin):
             center_time (bool): If True, the time will be centered.
             box_brd (bool): choose if coordinates are comprised or not in area selection.
             outputdir (str): The directory to save the data.
-            rebuild (bool): If True, rebuild the data.
+            overwrite (bool): If True, overwrite the data.
             reader_kwargs (dict): Additional keyword arguments for the Reader. Default is an empty dictionary.
         """
         self.logger.info("Running SeasonalCycles for %s", var)
@@ -122,7 +122,7 @@ class SeasonalCycles(BaseMixin):
             diagnostic_product="seasonalcycles",
             freq="monthly",
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             # DEPRECATED
             # create_catalog_entry=create_catalog_entry,
         )

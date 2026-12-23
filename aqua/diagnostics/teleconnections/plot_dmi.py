@@ -20,7 +20,7 @@ class PlotDMI(PlotBaseMixin):
         indexes=None,
         ref_indexes=None,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
         loglevel: str = "WARNING",
     ):
         """
@@ -30,7 +30,7 @@ class PlotDMI(PlotBaseMixin):
             indexes (list): List of DMI index objects to plot.
             ref_indexes (list): List of reference DMI index objects to plot.
             outputdir (str): Directory to save the plot. Default is './'.
-            rebuild (bool): Whether to rebuild the plot if it already exists. Default is True.
+            overwrite (bool): Whether to overwrite the plot if it already exists. Default is True.
             loglevel (str): Logging level. Default is 'WARNING'.
         """
         super().__init__(
@@ -38,7 +38,7 @@ class PlotDMI(PlotBaseMixin):
             ref_indexes=ref_indexes,
             diagnostic="dmi",
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             loglevel=loglevel,
         )
         self.logger = log_configure(log_name="PlotDMI", log_level=loglevel)

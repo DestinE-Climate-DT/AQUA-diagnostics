@@ -62,7 +62,7 @@ The content of ``default`` is:
     Value of ``setup.loglevel`` in the jinja files.
 
 ``output``
-    Output settings shared by all the jinja files: ``rebuild``, ``save_netcdf``, ``save_format`` and ``dpi``.
+    Output settings shared by all the jinja files: ``overwrite``, ``save_netcdf``, ``save_format`` and ``dpi``.
     Only ``outputdir`` is written in each file. Each format will create a subfolder of the output directory.
 
 ``sources``
@@ -166,7 +166,7 @@ are replaced by jinja expressions reading the resolved kind, for instance:
 
     output:
       outputdir: "./"
-      rebuild: {{ output.rebuild }}
+      overwrite: {{ output.overwrite }}
       save_netcdf: {{ output.save_netcdf }}
       save_format: {{ output.save_format }}
       dpi: {{ output.dpi }}
@@ -305,7 +305,7 @@ and keep the sections of the CLIs you need. In jinja mode, the file is
 
     output:
       outputdir: "./"
-      rebuild: {{ output.rebuild }}
+      overwrite: {{ output.overwrite }}
       save_netcdf: {{ output.save_netcdf }}
       save_format: {{ output.save_format }}
       dpi: {{ output.dpi }}
@@ -406,7 +406,7 @@ Copy the jinja file and replace every ``{{ ... }}`` with the value it has in the
 
     output:
       outputdir: "./"
-      rebuild: true
+      overwrite: true
       save_netcdf: true
       save_format: ['png', 'pdf', 'svg']
       dpi: 300

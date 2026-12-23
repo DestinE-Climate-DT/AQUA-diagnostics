@@ -271,7 +271,7 @@ class PlotHistogram:
         self,
         fig,
         description: str = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         outputdir: str = "./",
         dpi: int = 300,
         format: Union[str, list] = SAVE_FORMAT,
@@ -282,7 +282,7 @@ class PlotHistogram:
         Args:
             fig (matplotlib.figure.Figure): Figure object.
             description (str): Description of the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             outputdir (str): Output directory to save the plot.
             dpi (int): Dots per inch for the plot.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
@@ -320,7 +320,7 @@ class PlotHistogram:
             diagnostic_product,
             extra_keys=extra_keys,
             metadata={"Description": description, "dpi": dpi},
-            rebuild=rebuild,
+            overwrite=overwrite,
             extension=format,
             dpi=dpi,
         )
@@ -328,7 +328,7 @@ class PlotHistogram:
     def run(
         self,
         outputdir="./",
-        rebuild=True,
+        overwrite=True,
         dpi=300,
         style=None,
         format: Union[str, list] = SAVE_FORMAT,
@@ -348,7 +348,7 @@ class PlotHistogram:
 
         Args:
             outputdir (str): Output directory to save the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             dpi (int): Dots per inch for the plot.
             style (str): Plotting style.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
@@ -385,7 +385,7 @@ class PlotHistogram:
             labelsize=labelsize,
         )
 
-        self.save_plot(fig, description=description, rebuild=rebuild, outputdir=outputdir, dpi=dpi, format=format)
+        self.save_plot(fig, description=description, overwrite=overwrite, outputdir=outputdir, dpi=dpi, format=format)
 
         if show:
             plt.show()

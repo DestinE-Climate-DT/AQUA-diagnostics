@@ -54,13 +54,13 @@ class PlotSeasonalCycles(PlotBaseMixin):
         # Filling them
         self.get_data_info()
 
-    def run(self, outputdir: str = "./", rebuild: bool = True, dpi: int = 300, format: Union[str, list] = SAVE_FORMAT):
+    def run(self, outputdir: str = "./", overwrite: bool = True, dpi: int = 300, format: Union[str, list] = SAVE_FORMAT):
         """
         Run the PlotTimeseries class.
 
         Args:
             outputdir (str): Output directory to save the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             dpi (int): Dots per inch for the plot.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
         """
@@ -71,7 +71,7 @@ class PlotSeasonalCycles(PlotBaseMixin):
         description = self.set_description()
         title = self.set_title()
         fig, _ = self.plot_seasonalcycles(data_labels=data_label, ref_label=ref_label, title=title)
-        self.save_plot(fig, description=description, rebuild=rebuild, outputdir=outputdir, dpi=dpi, format=format)
+        self.save_plot(fig, description=description, overwrite=overwrite, outputdir=outputdir, dpi=dpi, format=format)
         self.logger.info("PlotSeasonalCycles completed successfully")
 
     def get_data_info(self):
@@ -192,7 +192,7 @@ class PlotSeasonalCycles(PlotBaseMixin):
         self,
         fig,
         description: str | None = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         outputdir: str = "./",
         dpi: int = 300,
         format: Union[str, list] = SAVE_FORMAT,
@@ -203,7 +203,7 @@ class PlotSeasonalCycles(PlotBaseMixin):
         Args:
             fig (matplotlib.figure.Figure): Figure object.
             description (str, optional): Description of the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             outputdir (str): Output directory to save the plot.
             dpi (int): Dots per inch for the plot.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
@@ -211,7 +211,7 @@ class PlotSeasonalCycles(PlotBaseMixin):
         super().save_plot(
             fig,
             description=description,
-            rebuild=rebuild,
+            overwrite=overwrite,
             outputdir=outputdir,
             dpi=dpi,
             format=format,

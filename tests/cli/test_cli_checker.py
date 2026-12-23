@@ -126,7 +126,7 @@ def test_checker_config_uses_effective_operational_arguments():
             "reader_kwargs": None,
         }
     ]
-    assert config["output"] == {"outputdir": "/tmp/output", "rebuild": False}
+    assert config["output"] == {"outputdir": "/tmp/output"}
 
 
 @pytest.mark.parametrize("rebuild_flags, rebuild", [([], True), (["--no-rebuild"], False)])

@@ -196,7 +196,7 @@ class Climatology(Diagnostic):
         self,
         data: xr.Dataset,
         diagnostic_product: str,
-        rebuild: bool = True,
+        overwrite: bool = True,
         # DEPRECATED
         # create_catalog_entry: bool = False,
         extra_keys=None,
@@ -207,7 +207,7 @@ class Climatology(Diagnostic):
         Args:
             data (xr.Dataset): Input dataset.
             diagnostic_product (str): The product name to be used in the filename (e.g., 'annual_climatology').
-            rebuild (bool): If True, rebuild the data from the original files.
+            overwrite (bool): If True, overwrite existing output files.
             extra_keys (dict): Extra keys for filename generation.
             dict_catalog_entry (dict): A dictionary with catalog entry information.
                 Default is {'jinjalist': ['freq', 'region', 'realization'], 'wildcardlist': ['var']}.
@@ -216,7 +216,7 @@ class Climatology(Diagnostic):
             data=data,
             diagnostic=self.diagnostic,
             diagnostic_product=diagnostic_product,
-            rebuild=rebuild,
+            overwrite=overwrite,
             outputdir=self.outputdir,
             # DEPRECATED
             # create_catalog_entry=create_catalog_entry,
