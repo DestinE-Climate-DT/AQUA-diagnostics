@@ -15,7 +15,7 @@ Complete list:
 - SeaIce: simplify regional sea ice extent and volume calculations (#629)
 - SeaIce: simplify regional fraction and thickness maps (#645)
 - SeaIce: avoid repeated regional integration when computing seasonal cycles with standard deviations (#643)
-- The CLI skips only the part that fails, for Histogram (#637), LatLonProfiles (#640) and Trends (#646)
+- The CLI skips only the part that fails, for Histogram (#637), LatLonProfiles (#640), Trends (#646) and Ocean Trends (#660)
 - Ocean trends: graphical improvements for multi-level (polar projections, colormaps, layout, description) and zonal plots (units, depth label, per-region CLI execution) (#610)
 - Histogram: `load` method and `plot_only` to plot from saved netCDF; `save_netcdf: false` now respected (#642)
 - Teleconnections: simplification of the cli to avoid code redundancy; a failing teleconnection no longer stops the others (#181)
