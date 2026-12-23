@@ -35,4 +35,4 @@ dependencies:
     - pyfdb
     - polytope-client
     - gsv-interface>=2.18.0
-    - z3fdb>=5.25.0.33
+    - z3fdb>=5.26.0.38
