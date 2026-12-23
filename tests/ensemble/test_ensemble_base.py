@@ -245,7 +245,7 @@ class TestBaseMixin:
         plt.close("all")
 
     def test_save_figure_variable_key(self, tmp_path):
-        """Sea ice writes its variable as "method", as the diagnostic does."""
+        """Sea ice writes its variable as "method", as the diagnostic does, and its region in the description."""
         base = BaseMixin(
             diagnostic_name="seaice",
             diagnostic_product="bias",
@@ -256,20 +256,24 @@ class TestBaseMixin:
             outputdir=str(tmp_path),
         )
         base.var_key = "method"
+        base.climatology_product = "climatology"
         fig, _ = plt.subplots()
         base.save_figure(var="fraction", fig=fig, data_name="ensemble_mean", format="png", dpi=50)
 
         (path,) = (tmp_path / "png").glob("*.png")
-        assert path.name == "seaice.bias.cat1.mod1.exp1.ensemble.mean.fraction.arctic.png"
+        assert path.name == "seaice.climatology.cat1.mod1.exp1.ensemble.mean.fraction.arctic.png"
         info = Image.open(path).info
         assert info["method"] == "fraction"
         assert info["region"] == "Arctic"
         assert "var" not in info
+        assert info["Description"] == (
+            "Ensemble mean of the climatology of fraction in the Arctic region. Model mod1, experiment exp1."
+        )
 
         plt.close("all")
 
     def test_save_figure_climatology_product(self, tmp_path):
-        """The maps of the ensemble mean and standard deviation are named as climatologies, not as biases."""
+        """The maps of the ensemble mean and standard deviation are named and described as climatologies, not as biases."""
         base = BaseMixin(
             diagnostic_name="atmosphere2d",
             diagnostic_product="bias",
@@ -293,5 +297,11 @@ class TestBaseMixin:
         ]
         info = Image.open(tmp_path / "png" / names[0]).info
         assert info["diagnostic_product"] == "annual_climatology"
+        descriptions = [Image.open(tmp_path / "png" / name).info["Description"] for name in names]
+        assert descriptions == [
+            "Ensemble mean of the annual climatology of 2t. Model mod1, experiment exp1.",
+            "Ensemble standard deviation of the annual climatology of 2t. Model mod1, experiment exp1.",
+            "atmosphere2d bias for cat1 and mod1 with exp1",
+        ]
 
         plt.close("all")
