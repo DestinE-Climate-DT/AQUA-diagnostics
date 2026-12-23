@@ -10,6 +10,7 @@ Main changes:
 1. Output option `rebuild` renamed `overwrite`: `output.rebuild` is still read with a deprecation warning, the Python keyword `rebuild=` is removed and custom experiment kind files must rename it (#649)
 
 Complete list:
+- VariabilityMap: `anomalies` and `detrend` options, to compute the standard deviation without the seasonal cycle and the trend (#PR)
 - CI: `environment.yml` lists `python` again so that the conda lock is solved for the latest supported Python, and the test runner fails when the environment has another Python than the requested one (#654)
 - Diagnostics: output option `rebuild` renamed `overwrite` in the configuration files and the Python API (#649)
 - SeaIce: simplify regional sea ice extent and volume calculations (#629)

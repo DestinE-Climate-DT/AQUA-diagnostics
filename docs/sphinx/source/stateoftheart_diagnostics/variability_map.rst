@@ -28,6 +28,10 @@ There are two main classes in this diagnotic namely, **VariabilityMap** and **Pl
   using the ``AQUA`` ``OutputSaver`` class and reused by the plots.
   At least 2 time steps are required, whatever the frequency of the data
   (e.g. 2 months of monthly data, or 2 days of daily data): with fewer, a ``NotEnoughDataError`` is raised.
+  Without options the standard deviation of monthly data is dominated by the seasonal cycle. With ``anomalies=True``
+  it is computed on the anomalies with respect to the monthly climatology of the period, which removes the seasonal cycle:
+  every calendar month must then be present at least twice (e.g. 2 years of monthly data).
+  With ``detrend=True`` the linear trend (e.g. of the warming or of a model drift) is removed first.
 
 * **PlotVariabilityMap**: class to plot the variability map, based on ``PlotBase``.
   ``plot()`` draws the standard deviation of a dataset and ``plot_diff()`` the model minus the reference, where the reference has data.
@@ -173,6 +177,19 @@ Here we describe only the specific settings for the **VariabilityMap** diagnosti
        diagnostic_name: 'ocean2d'
        variables: ['zos']
 
+* ``params``: the series on which the standard deviation is computed, the same for the dataset and the reference.
+  The settings of a variable can be changed with a block named after it (e.g. ``tos``), the others are taken from ``default``.
+
+    * ``anomalies``: if ``true``, the anomalies with respect to the monthly climatology of the period, without the seasonal cycle.
+    * ``detrend``: if ``true``, the linear trend is removed.
+
+.. code-block:: yaml
+
+   params:
+       default:
+           anomalies: true
+           detrend: true
+
 * ``plot_params``: defines colorbar palette and limits and projection parameters.
   The settings of a variable can be changed with a block named after it (e.g. ``tos``), the others are taken from ``default``.
   The default parameters are used if not specified.
@@ -207,6 +224,8 @@ The CLI produces the following plots, the differences only with a reference and 
 
 If the reference fails, the maps of the model are still produced.
 Plots are saved in PNG, PDF and SVG format by default.
+With ``anomalies`` or ``detrend``, the titles name the series (e.g. "detrended anomalies") and the filenames end with
+``anomalies``, ``detrended`` or ``detrended_anomalies``, so that they do not overwrite the maps of the data.
 
 Observations
 ------------

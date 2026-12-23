@@ -68,6 +68,23 @@ class TestMain:
         differences = mock_plot_cls.return_value.plot_diff.call_args_list
         assert [call.kwargs["contour"] for call in differences] == [True, False]
 
+    def test_preprocessing_of_each_variable(self, build_config, mock_cluster, mocks):
+        """params.<var> updates params.default, and the reference is processed as the dataset."""
+        mock_diag_cls, _ = mocks
+        params = {"default": {"anomalies": True, "detrend": True}, "tos": {"detrend": False}}
+        config = {**BASE_VM, "variables": ["zos", "tos", "sos"], "params": params}
+        main(["--config", build_config({"variabilitymap": config})])
+
+        # Dataset and reference of zos, of tos, then of sos
+        options = [(call.kwargs["anomalies"], call.kwargs["detrend"]) for call in mock_diag_cls.call_args_list]
+        assert options == [(True, True)] * 2 + [(True, False)] * 2 + [(True, True)] * 2
+
+    def test_no_preprocessing_by_default(self, build_config, mock_cluster, mocks):
+        mock_diag_cls, _ = mocks
+        main(["--config", build_config({"variabilitymap": BASE_VM})])
+        options = {(call.kwargs["anomalies"], call.kwargs["detrend"]) for call in mock_diag_cls.call_args_list}
+        assert options == {(False, False)}
+
     def test_failure_skips_the_variable(self, build_config, mock_cluster, mocks):
         mock_diag_cls, mock_plot_cls = mocks
         mock_diag_cls.return_value.run.side_effect = NoDataError("missing")
