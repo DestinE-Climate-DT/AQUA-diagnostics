@@ -278,8 +278,10 @@ class SeaIce(Diagnostic):
         target_data = self.data if data is None else data
 
         if target_data is None:
-            self.logger.error(f"Variable {self.var} not found in dataset {self.model}, {self.exp}, {self.source}")
+            self.logger.error("Variable %s not found in dataset %s, %s, %s", self.var, self.model, self.exp, self.source)
             raise NoDataError("Variable not found in dataset")
+
+        self.logger.debug("Masking data for %s with method %s", self.var, self.method)
 
         field = target_data[self.var]
         if self.method == "extent":
@@ -335,18 +337,18 @@ class SeaIce(Diagnostic):
             xarray.DataArray: A DataArray containing the computed time statistic.
         """
         if freq not in ["monthly", "annual"]:
-            self.logger.warning(f"Frequency str: '{freq}' not recognized. Set to 'monthly' by default.")
+            self.logger.warning("Frequency str: '%s' not recognized. Set to 'monthly' by default.", freq)
             freq = "monthly"
 
         if stat not in ["std", "mean"]:
-            self.logger.warning(f"Statistic '{stat}' not recognized. Set to 'mean' by default.")
+            self.logger.warning("Statistic '%s' not recognized. Set to 'mean' by default.", stat)
             stat = "mean"
 
         freq_dict = {"monthly": "time.month", "annual": "time.year"}
 
         ensure_istype(computed_data, xr.DataArray, logger=self.logger)
 
-        self.logger.debug(f"Computing '{stat}' for '{freq}' frequency")
+        self.logger.debug("Computing '%s' for '%s' frequency", stat, freq)
 
         if "time" not in computed_data.dims:
             raise ValueError(f"Cannot compute '{stat}' as 'time' dimension not present in data.")

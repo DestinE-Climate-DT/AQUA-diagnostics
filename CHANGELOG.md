@@ -12,10 +12,12 @@ Main changes:
 Complete list:
 - Ensemble: `aqua analysis ensemble` writes the `experiment.yaml` of the ensemble folder (#652)
 - The CLI skips only the part that fails, for Histogram (#637) and LatLonProfiles (#640)
+- CI: `environment.yml` lists `python` again so that the conda lock is solved for the latest supported Python, and the test runner fails when the environment has another Python than the requested one (#654)
 - Diagnostics: output option `rebuild` renamed `overwrite` in the configuration files and the Python API (#649)
 - SeaIce: simplify regional sea ice extent and volume calculations (#629)
 - SeaIce: simplify regional fraction and thickness maps (#645)
 - SeaIce: avoid repeated regional integration when computing seasonal cycles with standard deviations (#643)
+- SeaIce: the CLI honours `save_netcdf` and `dpi`, and a failing dataset, reference or figure no longer stops the others (#647)
 - The CLI skips only the part that fails, for Histogram (#637), LatLonProfiles (#640) and Trends (#646)
 - Ocean trends: graphical improvements for multi-level (polar projections, colormaps, layout, description) and zonal plots (units, depth label, per-region CLI execution) (#610)
 - Histogram: `load` method and `plot_only` to plot from saved netCDF; `save_netcdf: false` now respected (#642)
