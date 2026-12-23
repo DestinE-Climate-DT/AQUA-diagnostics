@@ -144,3 +144,15 @@ class TestMainExecutionFlow:
         main(["--config", config_file, "--loglevel", "WARNING"])
 
         mock_plot_cls.assert_not_called()
+
+    @pytest.mark.parametrize("plot", ["plot_multilevel", "plot_zonal"])
+    def test_failing_region_is_skipped(self, build_config, mock_cluster, mock_ot, plot):
+        """A failing plot skips only its region: the other region and the other plot type are still drawn."""
+        _, mock_plot_cls = mock_ot
+        getattr(mock_plot_cls.return_value, plot).side_effect = [RuntimeError("boom"), None]
+        config_file = build_config({"ocean_trends": BASE_OT})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        assert mock_plot_cls.return_value.plot_multilevel.call_count == 2
+        assert mock_plot_cls.return_value.plot_zonal.call_count == 2
