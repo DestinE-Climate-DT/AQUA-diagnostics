@@ -45,6 +45,24 @@ def test_trends_region_dim_mean():
 
 
 @pytest.mark.diagnostics
+# A region with a space in its name, which the filename turns into an underscore
+@pytest.mark.parametrize("region, dim_mean", [(None, None), ("io", "lon")])
+def test_save_load_round_trip(tmp_path, region, dim_mean):
+    """load finds the file saved by run without any retrieve, unless it was computed over another period."""
+    fesom = {"catalog": "ci", "model": "FESOM", "exp": "hpz3", "source": "monthly-3d", "loglevel": loglevel}
+    trend = Trends(**fesom, regrid="r100")
+    trend.run(var="thetao", region=region, dim_mean=dim_mean, outputdir=tmp_path)
+
+    fresh = Trends(**fesom, startdate=trend.startdate, enddate=trend.enddate)
+    fresh.load(outputdir=tmp_path, region=region, dim_mean=dim_mean)
+    xr.testing.assert_allclose(fresh.trend_coef, trend.trend_coef)
+
+    other = Trends(**fesom, startdate="1991-01-01", enddate="1991-12-31")
+    other.load(outputdir=tmp_path, region=region, dim_mean=dim_mean)
+    assert other.trend_coef is None
+
+
+@pytest.mark.diagnostics
 def test_trends_units_conversion():
     """Units requested at retrieval are converted before the fit."""
     trend = Trends(catalog="ci", model="FESOM", exp="hpz3", source="monthly-2d", regrid="r100", loglevel=loglevel)
