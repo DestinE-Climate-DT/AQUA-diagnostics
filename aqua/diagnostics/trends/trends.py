@@ -4,7 +4,7 @@ import xarray as xr
 
 from aqua.core.logger import log_configure, log_history
 from aqua.core.reader import Trender
-from aqua.core.util import to_list
+from aqua.core.util import DEFAULT_REALIZATION, to_list
 from aqua.diagnostics.base import Diagnostic
 
 # Nanoseconds in a Julian year. The polynomial fit returns the slope per nanosecond of the
@@ -210,6 +210,7 @@ class Trends(Diagnostic):
             self.logger.error("No trend data to save; call run() or pass data explicitly.")
             return
 
+        # load builds the same keys
         extra_keys = {}
         region = data.attrs.get("AQUA_region")
         if region is not None:
@@ -227,6 +228,48 @@ class Trends(Diagnostic):
             overwrite=overwrite,
             extra_keys=extra_keys,
         )
+
+    def load(
+        self,
+        diagnostic_product: str = "trend",
+        outputdir: str = ".",
+        region: str = None,
+        dim_mean=None,
+        reader_kwargs: dict = None,
+    ):
+        """Populate the trend coefficients from the netcdf file written by a previous run.
+
+        A missing file leaves the result untouched, so that load can be called both before run,
+        to keep a previous result, and after it, or alone to plot without recomputing anything.
+        If startdate or enddate is set, a file computed over a different period is not loaded.
+
+        Args:
+            diagnostic_product (str, optional): Product type for filenames. Defaults to 'trend'.
+            outputdir (str, optional): Directory where the data was saved. Defaults to the current directory.
+            region (str, optional): Region of the saved trend. Defaults to None, the global domain.
+            dim_mean (str or list, optional): Dimension(s) averaged before the fit, if any.
+            reader_kwargs (dict, optional): The Reader keyword arguments of the run, to match its realization.
+        """
+        self.realization = (reader_kwargs or {}).get("realization", DEFAULT_REALIZATION)
+        # Same keys as save_netcdf, otherwise the file is not found: the region is named after its
+        # long name, which is resolved here without any data access
+        extra_keys = {}
+        region = self._set_region(region=region)[0]
+        if region is not None:
+            extra_keys["region"] = region
+        if dim_mean is not None:
+            extra_keys["dim_mean"] = "_".join(to_list(dim_mean))
+
+        data = self.load_netcdf(
+            diagnostic=self.diagnostic_name,
+            diagnostic_product=diagnostic_product,
+            outputdir=outputdir,
+            extra_keys=extra_keys,
+            startdate=self.startdate,
+            enddate=self.enddate,
+        )
+        if data is not None:
+            self.trend_coef = data
 
     def run(
         self,
