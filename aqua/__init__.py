@@ -21,3 +21,10 @@ from .core import (  # noqa: E402
     plot_lat_lon_profiles, plot_maps, plot_seasonal_lat_lon_profiles, plot_single_map, plot_single_map_diff,
     plot_timeseries, show_catalog_content,
 )
+
+
+def __getattr__(name):
+    """Public names of an aqua-core newer than the list above (temporary: until aqua-diagnostics stops shipping this file)."""
+    if name in __all__:
+        return getattr(_core, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
