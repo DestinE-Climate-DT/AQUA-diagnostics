@@ -10,6 +10,8 @@ Main changes:
 1. Output option `rebuild` renamed `overwrite`: `output.rebuild` is still read with a deprecation warning, the Python keyword `rebuild=` is removed and custom experiment kind files must rename it (#649)
 
 Complete list:
+- Packaging: `aqua/__init__.py` is no longer shipped, it belongs to aqua-core alone and is shared with the other AQUA packages (#639); editable installs use `--config-settings editable_mode=compat` so that aqua-core is not hidden
+- Histogram: the CLI skips only the part that fails (#637)
 - CI: `environment.yml` lists `python` again so that the conda lock is solved for the latest supported Python, and the test runner fails when the environment has another Python than the requested one (#654)
 - Diagnostics: output option `rebuild` renamed `overwrite` in the configuration files and the Python API (#649)
 - SeaIce: simplify regional sea ice extent and volume calculations (#629)
