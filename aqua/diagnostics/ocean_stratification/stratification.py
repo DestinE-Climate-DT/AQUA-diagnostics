@@ -144,11 +144,18 @@ class Stratification(Diagnostic):
         )
 
         data_whole_region = self.data
-        unique_regions = list(dict.fromkeys(reg for reg, _ in pairs))
         region_names = {}
         lazy_means = []
-        for reg in unique_regions:
-            res_dict = super().select_region(data=data_whole_region, region=reg, drop=True)
+        month_list = list(calendar.month_name)[1:]
+        season_list = ["DJF", "MAM", "JJA", "SON"]
+        for reg, clim in pairs:
+            data_for_mean = data_whole_region
+            if clim in season_list:
+                data_for_mean = data_whole_region.sel(time=data_whole_region.time.dt.season == clim)
+            elif clim in month_list:
+                data_for_mean = data_whole_region.sel(time=data_whole_region.time.dt.month == month_list.index(clim) + 1)
+
+            res_dict = super().select_region(data=data_for_mean, region=reg, drop=True)
             self.region = res_dict["region"] if res_dict["region"] is not None else "global"
             self.lat_limits = res_dict["lat_limits"]
             self.lon_limits = res_dict["lon_limits"]
@@ -158,7 +165,7 @@ class Stratification(Diagnostic):
                 region_object, region_sel, frac_threshold = self._resolve_regionmask_object(region=reg)
                 lazy_means.append(
                     self.reader.fldmean(
-                        data_whole_region,
+                        data_for_mean,
                         dims=dim_mean,
                         lat_limits=self.lat_limits,
                         lon_limits=self.lon_limits,
@@ -169,7 +176,7 @@ class Stratification(Diagnostic):
                 )
             else:
                 lazy_means.append(res_dict["data"])
-        region_series = dict(zip(unique_regions, dask.compute(*lazy_means)))
+        region_series = dict(zip(pairs, dask.compute(*lazy_means)))
 
         for reg, clim in pairs:
             self.logger.info(
@@ -179,7 +186,7 @@ class Stratification(Diagnostic):
                 self.diagnostic_name,
             )
             self.region = region_names[reg]
-            self.data = region_series[reg].copy()
+            self.data = region_series[(reg, clim)].copy()
             self.logger.info("Computing stratification.")
             self.compute_stratification()
             if mld:
