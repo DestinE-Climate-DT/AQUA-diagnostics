@@ -9,6 +9,7 @@ single or multiple experiments.
 import argparse
 import sys
 
+from aqua.core.exceptions import NoDataError
 from aqua.core.util import to_list
 from aqua.diagnostics.base import DiagnosticCLI, template_parse_arguments
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
@@ -92,7 +93,7 @@ def main(argv=None):
                 trend_coef = data_trends.trend_coef
                 if trend_coef is None:
                     reason = ", and plot_only is true so nothing was computed" if cli.plot_only else ""
-                    cli.logger.warning("No trend results found in %s%s, skipping the plots", outputdir, reason)
+                    raise NoDataError(f"No trend results found in {outputdir}{reason}")
             except Exception as e:
                 cli.log_failure(
                     e, "dataset %s/%s/%s for %s", dataset["model"], dataset["exp"], dataset["source"], ", ".join(to_list(var))
