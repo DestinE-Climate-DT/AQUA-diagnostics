@@ -71,6 +71,40 @@ class TestVariabilityMap:
         with pytest.raises(NotEnoughDataError):
             vm.run(save_netcdf=False)
 
+    @pytest.mark.parametrize(
+        "anomalies, detrend, preprocessing",
+        [(True, False, "anomalies"), (False, True, "detrended"), (True, True, "detrended_anomalies")],
+    )
+    def test_preprocessing(self, computed_map, tmp_path, anomalies, detrend, preprocessing):
+        """STD of the anomalies and of the detrended data, in their own file."""
+        vm = VariabilityMap(**DATASET, regrid="r100", anomalies=anomalies, detrend=detrend)
+        vm.retrieve()
+        data = vm.data
+        if anomalies:
+            data = data.groupby("time.month") - data.groupby("time.month").mean("time")
+        if detrend:
+            fit = data.polyfit("time", 1, skipna=True)
+            data = data - xr.polyval(data["time"], fit.polyfit_coefficients)
+        expected = data.std(dim="time").compute()
+        vm.compute_std()
+        vm.save_netcdf(outputdir=str(tmp_path))
+
+        xr.testing.assert_allclose(vm.data_std, expected)
+        attrs = vm.data_std.attrs
+        assert attrs["AQUA_preprocessing"] == preprocessing
+        assert attrs["AQUA_startdate"] == computed_map.data_std.attrs["AQUA_startdate"]
+        assert len(glob.glob(os.path.join(str(tmp_path), "netcdf", f"*.global.{preprocessing}.nc"))) == 1
+        if anomalies:
+            # Without the seasonal cycle the 2 metre temperature varies much less
+            assert float(vm.data_std.mean()) < float(computed_map.data_std.mean())
+
+    def test_anomalies_need_every_month_twice(self, computed_map):
+        """With a single year every anomaly would be zero."""
+        year = pd.Timestamp(computed_map.startdate).year
+        vm = VariabilityMap(**DATASET, startdate=f"{year}-01-01", enddate=f"{year}-12-31", anomalies=True)
+        with pytest.raises(NotEnoughDataError):
+            vm.run(save_netcdf=False)
+
     def test_units_conversion(self):
         """Units given to the class are applied at retrieve."""
         vm = VariabilityMap(**DATASET, units="degC")
@@ -127,6 +161,22 @@ class TestPlotVariabilityMap:
         assert plot.call_args.kwargs["figsize"] is None
         assert self.png_names(tmp_path) == [
             "variability_map.variability_map_difference.ci.IFS.exp.r3.ci.AVISO.exp.zos.global.png"
+        ]
+
+    def test_plot_preprocessing(self, plotvm, tmp_path, mocker):
+        """The preprocessing of the maps is in the titles and in the filenames."""
+        plot = mocker.patch(f"{PLOT_MODULE}.plot_single_map", return_value=plt.subplots())
+        plot_diff = mocker.patch(f"{PLOT_MODULE}.plot_single_map_diff", return_value=plt.subplots())
+        attrs = {"AQUA_preprocessing": "detrended_anomalies"}
+        plotvm.plot(self.std_map(**attrs))
+        plotvm.plot_diff(self.std_map(2.0, **attrs), self.std_map(model="AVISO", **attrs))
+
+        # The title builder writes the variable in lower case
+        assert "ssh detrended anomalies" in plot.call_args.kwargs["title"].lower()
+        assert "ssh detrended anomalies" in plot_diff.call_args.kwargs["title"].lower()
+        assert sorted(self.png_names(tmp_path)) == [
+            "variability_map.variability_map.ci.IFS.exp.r3.zos.global.detrended_anomalies.png",
+            "variability_map.variability_map_difference.ci.IFS.exp.r3.ci.AVISO.exp.zos.global.detrended_anomalies.png",
         ]
 
     def test_plot_diff_where_the_reference_has_data(self, plotvm, mocker):

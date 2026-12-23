@@ -56,7 +56,7 @@ class PlotVariabilityMap(PlotBase):
             tuple: The matplotlib Figure (already closed) and Axes.
         """
         self.get_data_info(dataset_std)
-        long_name = dataset_std.attrs.get("long_name", dataset_std.name)
+        long_name = self._variable(dataset_std)
         self.logger.info("Plotting variability (STD) map of %s for %s %s", long_name, self.models[0], self.exps[0])
 
         vmin = float(dataset_std.min()) if vmin is None else vmin
@@ -89,7 +89,7 @@ class PlotVariabilityMap(PlotBase):
         description = (
             f"Variability map of {long_name} for {self.models[0]} {self.exps[0]} ({self.startdates[0]} to {self.enddates[0]})"
         )
-        self._save(fig, dataset_std.name, "variability_map", description)
+        self._save(fig, dataset_std, "variability_map", description)
         return fig, ax
 
     def plot_diff(
@@ -127,7 +127,7 @@ class PlotVariabilityMap(PlotBase):
             ValueError: If the two maps are not on the same grid.
         """
         self.get_data_info(dataset_std, dataset_std_ref)
-        long_name = dataset_std.attrs.get("long_name", dataset_std.name)
+        long_name = self._variable(dataset_std)
 
         # Different grids would silently be reduced to their common points
         dataset_std, dataset_std_ref = xr.align(dataset_std, dataset_std_ref, join="exact")
@@ -167,16 +167,27 @@ class PlotVariabilityMap(PlotBase):
             f"({self.startdates[0]} to {self.enddates[0]}) and the reference {self.ref_models[0]} {self.ref_exps[0]} "
             f"({self.ref_startdates[0]} to {self.ref_enddates[0]})"
         )
-        self._save(fig, dataset_std.name, "variability_map_difference", description)
+        self._save(fig, dataset_std, "variability_map_difference", description)
         return fig, ax
+
+    @staticmethod
+    def _variable(data):
+        """Name of the variable in titles and descriptions, with its preprocessing (e.g. 'detrended anomalies')."""
+        long_name = data.attrs.get("long_name", data.name)
+        preprocessing = data.attrs.get("AQUA_preprocessing")
+        return f"{long_name} {preprocessing.replace('_', ' ')}" if preprocessing else long_name
 
     def _cyclic_lon(self, data):
         """Whether the map goes around the globe: closing a regional one would add a wrong column at its eastern edge."""
         return self.region is None or float(data.lon.max() - data.lon.min()) >= 350
 
-    def _save(self, fig, var, diagnostic_product, description):
+    def _save(self, fig, data, diagnostic_product, description):
         """Save a figure, with a region key even in the global case to have a stable filename."""
         if self.region is not None:
             description += f" for {self.region}"
         region = self.region.replace(" ", "").lower() if self.region is not None else "global"
-        self.save_plot(fig, diagnostic_product, extra_keys={"var": var, "region": region}, description=description)
+        extra_keys = {"var": data.name, "region": region}
+        # The STD of the anomalies or of the detrended data must not overwrite the one of the data
+        if "AQUA_preprocessing" in data.attrs:
+            extra_keys["preprocessing"] = data.attrs["AQUA_preprocessing"]
+        self.save_plot(fig, diagnostic_product, extra_keys=extra_keys, description=description)

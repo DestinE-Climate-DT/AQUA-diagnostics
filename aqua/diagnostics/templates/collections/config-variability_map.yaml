@@ -37,6 +37,11 @@ diagnostics:
     run: true
     diagnostic_name: 'variability_map'
     variables: ['tos']
+    # The settings of a variable can be changed with a block named after it (e.g. tos), the others are taken from default
+    params:
+      default:
+        anomalies: true  # STD of the anomalies with respect to the monthly climatology, without the seasonal cycle
+        detrend: true    # remove the linear trend before computing the STD
     plot_params:
       default:
         contour: true

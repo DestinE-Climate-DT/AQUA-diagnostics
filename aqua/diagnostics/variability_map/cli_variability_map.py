@@ -8,7 +8,7 @@ defined in a yaml configuration file for single model and reference dataset.
 import argparse
 import sys
 
-from aqua.diagnostics.base import DiagnosticCLI, template_parse_arguments
+from aqua.diagnostics.base import DiagnosticCLI, load_var_config, template_parse_arguments
 from aqua.diagnostics.variability_map import PlotVariabilityMap, VariabilityMap
 
 # Default config, in aqua/diagnostics/templates/collections/
@@ -65,8 +65,11 @@ def main(argv=None):
 
         for var in tool_dict.get("variables") or []:
             cli.logger.info("VariabilityMap diagnostic for %s", var)
+            # params.default updated by params.<var>: the dataset and the reference are processed in the same way
+            var_config, _ = load_var_config(cli.config_dict, var, diagnostic=TOOLNAME)
+            options = {key: var_config.get(key, False) for key in ("anomalies", "detrend")}
             try:
-                model_map = _compute(cli, cli.dataset_args(dataset), dataset, var, diagnostic_name)
+                model_map = _compute(cli, cli.dataset_args(dataset), dataset, var, diagnostic_name, options)
             except Exception as e:
                 cli.log_failure(e, "variable %s", var)
                 continue
@@ -74,7 +77,7 @@ def main(argv=None):
             ref_map = None
             if reference is not None:
                 try:
-                    ref_map = _compute(cli, cli.reference_args(reference), reference, var, diagnostic_name)
+                    ref_map = _compute(cli, cli.reference_args(reference), reference, var, diagnostic_name, options)
                 except Exception as e:
                     cli.log_failure(e, "reference of variable %s", var)
 
@@ -124,11 +127,12 @@ def _region_plot_args(plot_params, var):
     return region_args
 
 
-def _compute(cli, dataset_args, entry, var, diagnostic_name):
-    """Compute (and save) the STD map of one dataset or reference."""
+def _compute(cli, dataset_args, entry, var, diagnostic_name, options):
+    """Compute (and save) the STD map of one dataset or reference, with the anomalies and detrend options."""
     std_map = VariabilityMap(
         **dataset_args,
         var=var,
+        **options,
         reader_kwargs=entry.get("reader_kwargs") or {},
         diagnostic_name=diagnostic_name,
         loglevel=cli.loglevel,

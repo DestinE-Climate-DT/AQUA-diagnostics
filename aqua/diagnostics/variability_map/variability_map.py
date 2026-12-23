@@ -27,6 +27,8 @@ class VariabilityMap(Diagnostic):
         long_name: str = None,
         short_name: str = None,
         units: str = None,
+        anomalies: bool = False,
+        detrend: bool = False,
         reader_kwargs: dict = None,
         diagnostic_name: str = "variability_map",
         loglevel: str = "WARNING",
@@ -49,6 +51,10 @@ class VariabilityMap(Diagnostic):
             long_name (str): If not given extracted from the data.
             short_name (str): If not given extracted from the data.
             units (str): If given, the data is converted to these units.
+            anomalies (bool): If True, the STD is computed on the anomalies with respect to the monthly climatology
+                of the period, i.e. without the seasonal cycle. Every calendar month must then be present at least twice.
+                Default is False.
+            detrend (bool): If True, the linear trend is removed before computing the STD. Default is False.
             reader_kwargs (dict, optional): Additional keyword arguments for the Reader (e.g. fix, realization).
             diagnostic_name (str): Name used for the output files, usually the collection name.
                 Default is 'variability_map'.
@@ -73,6 +79,8 @@ class VariabilityMap(Diagnostic):
         self.long_name = long_name
         self.short_name = short_name
         self.units = units
+        self.anomalies = anomalies
+        self.detrend = detrend
         self.reader_kwargs = reader_kwargs or {}
 
         # To be assigned after STD computation in run()
@@ -119,14 +127,42 @@ class VariabilityMap(Diagnostic):
             save_netcdf (bool): If True, save the STD map as netcdf. Default is True.
         """
         self.retrieve()
-        # STD over the whole period at every grid point, computed once: the netcdf and the plots reuse it
-        self.data_std = self.reader.timstd(self.data).load()
+        self.compute_std()
         self.logger.info("Variability Map computation complete")
         # The time series is no longer needed, release it
         self.data = None
 
         if save_netcdf:
             self.save_netcdf(outputdir=outputdir, overwrite=overwrite)
+
+    def compute_std(self):
+        """
+        Compute the STD along time of the retrieved data, or of their anomalies and detrended if requested.
+
+        The STD is computed once over the whole period at every grid point: the netcdf and the plots reuse it.
+        With anomalies or detrend, the map has the attribute ``AQUA_preprocessing`` ('anomalies', 'detrended'
+        or 'detrended_anomalies'), used in the titles and filenames.
+
+        Raises:
+            NotEnoughDataError: If the anomalies are requested and a calendar month is present only once.
+        """
+        data = self.data
+        if self.anomalies:
+            # A calendar month present only once would have zero anomalies, hence a zero STD
+            if int(data["time"].groupby("time.month").count().min()) < 2:
+                raise NotEnoughDataError(
+                    f"Not enough data for the anomalies of {self.model} {self.exp} {self.source}: "
+                    "every calendar month must be present at least twice."
+                )
+            data = data.groupby("time.month") - data.groupby("time.month").mean("time")
+        if self.detrend:
+            # skipna: with Dask, the fit fails on the points with missing values (e.g. land)
+            data = self.reader.detrend(data, dim="time", skipna=True)
+        self.data_std = self.reader.timstd(data).load()
+
+        preprocessing = "_".join(name for name, done in (("detrended", self.detrend), ("anomalies", self.anomalies)) if done)
+        if preprocessing:
+            self.data_std.attrs["AQUA_preprocessing"] = preprocessing
 
     def save_netcdf(self, outputdir: str = "./", overwrite: bool = True):
         """
@@ -141,6 +177,9 @@ class VariabilityMap(Diagnostic):
             # A region key even in the global case, to have a stable filename
             "region": self.region_longname.replace(" ", "").lower() if self.region_longname is not None else "global",
         }
+        # The STD of the anomalies or of the detrended data must not overwrite the one of the data
+        if "AQUA_preprocessing" in self.data_std.attrs:
+            extra_keys["preprocessing"] = self.data_std.attrs["AQUA_preprocessing"]
         self.logger.info("Saving the variability map to netcdf in %s", outputdir)
         super().save_netcdf(
             data=self.data_std,

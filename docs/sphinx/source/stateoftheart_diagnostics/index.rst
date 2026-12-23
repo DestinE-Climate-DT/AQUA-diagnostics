@@ -316,7 +316,7 @@ Here you can find the minimum requirements for each diagnostic.
    * - Histogram
      - 12 months (1 year)
    * - VariabilityMap
-     - 2 time steps, at any frequency
+     - 2 time steps, at any frequency (each calendar month twice for the anomalies)
    * - Ocean Stratification
      - 12 months (1 year)
    * - Trends
