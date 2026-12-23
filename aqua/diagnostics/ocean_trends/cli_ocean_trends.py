@@ -9,6 +9,8 @@ single or multiple experiments.
 import argparse
 import sys
 
+from aqua.core.exceptions import NoDataError
+from aqua.core.util import to_list
 from aqua.diagnostics.base import DiagnosticCLI, template_parse_arguments
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 from aqua.diagnostics.ocean_trends import PlotTrends, Trends
@@ -66,31 +68,43 @@ def main(argv=None):
 
             # Calculating Trend on whole dataset
 
-            data_trends = Trends(**dataset_args, diagnostic_name=diagnostic_name, vert_coord=vert_coord, loglevel=cli.loglevel)
-            if not cli.plot_only:
-                data_trends.run(
-                    # region=region,
-                    var=var,
-                    # dim_mean=dim_mean,
-                    outputdir=outputdir,
-                    overwrite=overwrite,
-                    reader_kwargs=reader_kwargs,
-                    save_netcdf=cli.save_netcdf,
+            # A failing dataset leaves nothing to plot: all its variables are retrieved and saved together
+            trend_coef = None
+            try:
+                data_trends = Trends(
+                    **dataset_args, diagnostic_name=diagnostic_name, vert_coord=vert_coord, loglevel=cli.loglevel
+                )
+                if not cli.plot_only:
+                    data_trends.run(
+                        # region=region,
+                        var=var,
+                        # dim_mean=dim_mean,
+                        outputdir=outputdir,
+                        overwrite=overwrite,
+                        reader_kwargs=reader_kwargs,
+                        save_netcdf=cli.save_netcdf,
+                    )
+
+                # Populate from the netcdf file, written just now or by a previous run. Results computed
+                # without saving them are already in memory, and an older file must not replace them.
+                if cli.plot_only or cli.save_netcdf:
+                    data_trends.load(outputdir=outputdir, reader_kwargs=reader_kwargs)
+
+                trend_coef = data_trends.trend_coef
+                if trend_coef is None:
+                    reason = ", and plot_only is true so nothing was computed" if cli.plot_only else ""
+                    raise NoDataError(f"No trend results found in {outputdir}{reason}")
+            except Exception as e:
+                cli.log_failure(
+                    e, "dataset %s/%s/%s for %s", dataset["model"], dataset["exp"], dataset["source"], ", ".join(to_list(var))
                 )
 
-            # Populate from the netcdf file, written just now or by a previous run. Results computed
-            # without saving them are already in memory, and an older file must not replace them.
-            if cli.plot_only or cli.save_netcdf:
-                data_trends.load(outputdir=outputdir, reader_kwargs=reader_kwargs)
-
-            if data_trends.trend_coef is None:
-                reason = ", and plot_only is true so nothing was computed" if cli.plot_only else ""
-                cli.logger.warning("No trend results found in %s%s, skipping the plots", outputdir, reason)
-            else:
+            # Plots: the netCDF are already saved, so a failure here only skips that figure
+            if trend_coef is not None:
                 for region in multilevel_config.get("regions", [None]) if multilevel_config.get("run", False) else []:
                     try:
                         cli.logger.info("Processing region: %s", region)
-                        data_trends_region, region = data_trends.select_region(data=data_trends.trend_coef, region=region)
+                        data_trends_region, region = data_trends.select_region(data=trend_coef, region=region)
 
                         trends_plot = PlotTrends(
                             data=data_trends_region,
@@ -118,13 +132,13 @@ def main(argv=None):
                             dpi=dpi,
                         )
                     except Exception as e:
-                        cli.logger.error("Error processing region %s: %s", region, e)
+                        cli.log_failure(e, "multilevel trend plot in region %s", region or "global")
 
                 zonal_regions = zonal_config.get("regions", [None]) if zonal_config.get("run", False) else []
                 for region in zonal_regions:
                     try:
                         cli.logger.info("Processing zonal region: %s", region)
-                        data_trends_region, region = data_trends.select_region(data=data_trends.trend_coef, region=region)
+                        data_trends_region, region = data_trends.select_region(data=trend_coef, region=region)
 
                         zonal_trend_plot = PlotTrends(
                             data=data_trends_region.mean("lon", keep_attrs=True),
@@ -136,7 +150,7 @@ def main(argv=None):
                         )
                         zonal_trend_plot.plot_zonal(save_format=save_format, dpi=dpi)
                     except Exception as e:
-                        cli.logger.error("Error processing zonal region %s: %s", region, e)
+                        cli.log_failure(e, "zonal trend plot in region %s", region or "global")
 
     cli.close_dask_cluster()
 

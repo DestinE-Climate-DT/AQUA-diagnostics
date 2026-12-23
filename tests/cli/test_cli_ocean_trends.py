@@ -2,6 +2,7 @@
 
 import pytest
 
+from aqua.core.exceptions import NoDataError
 from aqua.diagnostics.ocean_trends.cli_ocean_trends import main, parse_arguments
 
 CLI_MODULE = "aqua.diagnostics.ocean_trends.cli_ocean_trends"
@@ -130,3 +131,28 @@ class TestMainExecutionFlow:
 
         mock_trends_cls.return_value.select_region.assert_not_called()
         mock_plot_cls.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "method, error", [("run", NoDataError("No data found")), ("load", RuntimeError("boom"))], ids=["run", "load"]
+    )
+    def test_failing_dataset_skips_the_plots(self, build_config, mock_cluster, mock_ot, method, error):
+        """A failing dataset, whatever the error, is logged and skipped instead of stopping the CLI."""
+        mock_trends_cls, mock_plot_cls = mock_ot
+        getattr(mock_trends_cls.return_value, method).side_effect = error
+        config_file = build_config({"ocean_trends": BASE_OT})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_plot_cls.assert_not_called()
+
+    @pytest.mark.parametrize("plot", ["plot_multilevel", "plot_zonal"])
+    def test_failing_region_is_skipped(self, build_config, mock_cluster, mock_ot, plot):
+        """A failing plot skips only its region: the other region and the other plot type are still drawn."""
+        _, mock_plot_cls = mock_ot
+        getattr(mock_plot_cls.return_value, plot).side_effect = [RuntimeError("boom"), None]
+        config_file = build_config({"ocean_trends": BASE_OT})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        assert mock_plot_cls.return_value.plot_multilevel.call_count == 2
+        assert mock_plot_cls.return_value.plot_zonal.call_count == 2
