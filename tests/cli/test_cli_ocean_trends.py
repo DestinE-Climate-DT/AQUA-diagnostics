@@ -2,6 +2,7 @@
 
 import pytest
 
+from aqua.core.exceptions import NoDataError
 from aqua.diagnostics.ocean_trends.cli_ocean_trends import main, parse_arguments
 
 CLI_MODULE = "aqua.diagnostics.ocean_trends.cli_ocean_trends"
@@ -129,4 +130,15 @@ class TestMainExecutionFlow:
         main(["--config", config_file, "--loglevel", "WARNING"])
 
         mock_trends_cls.return_value.select_region.assert_not_called()
+        mock_plot_cls.assert_not_called()
+
+    @pytest.mark.parametrize("method", ["run", "load"])
+    def test_failing_dataset_skips_the_plots(self, build_config, mock_cluster, mock_ot, method):
+        """A failing dataset is logged and skipped instead of stopping the CLI."""
+        mock_trends_cls, mock_plot_cls = mock_ot
+        getattr(mock_trends_cls.return_value, method).side_effect = NoDataError("No data found")
+        config_file = build_config({"ocean_trends": BASE_OT})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
         mock_plot_cls.assert_not_called()
