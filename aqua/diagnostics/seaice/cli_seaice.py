@@ -126,7 +126,7 @@ def _run_timeseries(cli, config, regions_dict, product):
         # The netCDF are already saved, so a failure here only skips the figure
         try:
             plot = PlotSeaIce(
-                catalog=datasets[0]["model"],
+                catalog=datasets[0].get("catalog"),
                 model=datasets[0]["model"],
                 exp=datasets[0]["exp"],
                 source=datasets[0]["source"],

@@ -123,6 +123,7 @@ class TestMainExecutionFlow:
         assert [c.kwargs.get("get_seasonal_cycle", False) for c in calls[:4]] == [False, False, True, True]
         assert [calls[i].kwargs["calc_std_freq"] for i in (1, 3)] == ["monthly", "annual"]
         assert [c.kwargs["dpi"] for c in plot_cls.call_args_list] == [123, 123]
+        assert [c.kwargs["catalog"] for c in plot_cls.call_args_list] == ["test-catalog"] * 2
         assert [c.kwargs["monthly_std_ref"] for c in plot_cls.call_args_list] == [["std"], ["cycle_std"]]
         assert map_cls.call_args.kwargs["dpi"] == 123
         assert plot_cls.return_value.plot_seaice.call_count == 2
