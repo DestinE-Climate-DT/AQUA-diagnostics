@@ -103,3 +103,19 @@ diagnostics:
     variables:
       - name: 'tos'
         regions: [null]  #
+
+  variabilitymap:
+    run: true
+    diagnostic_name: 'ocean2d'
+    variables: ['tos']
+    plot_params:
+      default:
+        projection: 'robinson'
+        projection_params: {}
+        contour: true
+        vmin: null  # null for auto
+        vmax: null
+        cmap: 'viridis'  # a standard deviation is never negative; the difference maps keep 'RdBu_r'
+      tos:
+        vmin: 0
+        vmax: 5.5  # 0.5 K steps with the 11 levels of the maps: only marginal seas and western boundary currents go beyond
