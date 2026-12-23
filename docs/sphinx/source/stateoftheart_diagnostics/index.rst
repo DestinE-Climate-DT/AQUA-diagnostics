@@ -31,6 +31,7 @@ Currently implemented diagnostics are:
    teleconnections
    lat_lon_profiles
    histogram
+   variability_map
 
 .. _diagnostics-configuration-files:
 
@@ -84,7 +85,7 @@ See :ref:`configuration-file-guidelines` for an example of diagnostic specific b
 * ``output``: a block describing the details of the output. It contains:
 
     * ``outputdir``: the output directory for the plots.
-    * ``rebuild``: a boolean that enables the rebuilding of the plots.
+    * ``overwrite``: a boolean that enables overwriting of existing plots.
     * ``save_format``: a list (or single string) that selects the image formats to save plots. Default is SAVE_FORMAT.
     * ``save_netcdf``: a boolean that enables the writing of the NetCDF files of the diagnostic.
     * ``plot_only``: a boolean that skips the evaluation of the diagnostic, producing the plots from the NetCDF files
@@ -96,7 +97,7 @@ See :ref:`configuration-file-guidelines` for an example of diagnostic specific b
 
     output:
       outputdir: "/path/to/output"
-      rebuild: true
+      overwrite: true
       save_format: ['png', 'svg'] # default is SAVE_FORMAT (['png', 'pdf', 'svg'])
       save_netcdf: true
       plot_only: false
@@ -259,10 +260,10 @@ so that the plot classes are used in the same way. Results with no file on disk 
 because they take part in the filenames.
 
 This is currently supported by the following diagnostics, whose pages describe the arguments their ``load()`` needs:
-See the individual diagnostic documentation for usage details.
 
 .. Keep the list in alphabetical order
 
+* :doc:`histogram`
 * :doc:`lat_lon_profiles`
 * :doc:`ocean_drift`
 * :doc:`ocean_stratification`
@@ -314,6 +315,8 @@ Here you can find the minimum requirements for each diagnostic.
      - 12 months (1 year)
    * - Histogram
      - 12 months (1 year)
+   * - VariabilityMap
+     - 2 time steps, at any frequency
    * - Ocean Stratification
      - 12 months (1 year)
    * - Trends

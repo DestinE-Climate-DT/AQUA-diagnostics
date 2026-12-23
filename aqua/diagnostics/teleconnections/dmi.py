@@ -72,14 +72,14 @@ class DMI(BaseMixin):
 
         self.data = self.reader.timmean(self.data, freq="MS")
 
-    def compute_index(self, rebuild: bool = False) -> None:
+    def compute_index(self, overwrite: bool = False) -> None:
         """
         Compute the DMI index.
 
         Args:
-            rebuild (bool): Whether to rebuild the index if it already exists. Default is False.
+            overwrite (bool): Whether to overwrite the index if it already exists. Default is False.
         """
-        if self.index is not None and not rebuild:
+        if self.index is not None and not overwrite:
             self.logger.info("DMI index already calculated, skipping.")
             return
         if self.data is None:

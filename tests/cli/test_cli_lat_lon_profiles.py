@@ -217,6 +217,34 @@ class TestMainExecutionFlow:
         assert mock_plot_cls.call_args.kwargs["ref_data"] is None
         assert mock_plot_cls.call_args.kwargs["ref_std_data"] is None
 
+    def test_failing_load_skips_only_that_dataset(self, build_config, mock_cluster, mock_llp):
+        """A dataset whose netCDF cannot be loaded is skipped: the other dataset and the reference are still plotted."""
+        mock_llp_cls, mock_plot_cls = mock_llp
+        # first dataset, second dataset, reference
+        mock_llp_cls.return_value.load.side_effect = [RuntimeError("boom"), None, None]
+        config_file = build_config(
+            {"lat_lon_profiles": {**BASE_LLP, "seasonal": False}},
+            datasets=[
+                {"catalog": "c1", "model": "M1", "exp": "e1", "source": "s1"},
+                {"catalog": "c2", "model": "M2", "exp": "e2", "source": "s2"},
+            ],
+        )
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        assert len(mock_plot_cls.call_args.kwargs["data"]) == 1
+        assert mock_plot_cls.call_args.kwargs["ref_data"] is not None
+
+    def test_failing_longterm_plot_still_plots_seasonal(self, build_config, mock_cluster, mock_llp):
+        """The longterm and seasonal plots are independent: one failing does not skip the other."""
+        _, mock_plot_cls = mock_llp
+        mock_plot_cls.return_value.run.side_effect = [RuntimeError("boom"), None]
+        config_file = build_config({"lat_lon_profiles": BASE_LLP})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        assert [c.kwargs["data_type"] for c in mock_plot_cls.call_args_list] == ["longterm", "seasonal"]
+
     # ------------------------------------------------------------------
     # Data plumbing / core transformations
     # ------------------------------------------------------------------

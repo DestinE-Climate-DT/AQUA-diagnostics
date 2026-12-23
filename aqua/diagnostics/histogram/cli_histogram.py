@@ -17,7 +17,7 @@ def parse_arguments(args):
 
 def process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_reference=False):
     """
-    Process a single dataset for histogram computation.
+    Run (or just load, in plot-only mode) the histogram of a single dataset.
 
     Args:
         cli: DiagnosticCLI instance with configuration
@@ -58,19 +58,30 @@ def process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_
         loglevel=cli.loglevel,
     )
 
-    # Run the diagnostic
-    histogram.run(
-        var=var_name,
-        formula=var_config.get("is_formula", False),
-        long_name=long_name,
-        units=units,
-        standard_name=standard_name,
-        box_brd=diag_config.get("box_brd", True),
-        density=diag_config.get("density", True),
-        outputdir=cli.outputdir,
-        rebuild=cli.rebuild,
-        reader_kwargs=dataset.get("reader_kwargs") or {},
-    )
+    if not cli.plot_only:
+        histogram.run(
+            var=var_name,
+            formula=var_config.get("is_formula", False),
+            long_name=long_name,
+            units=units,
+            standard_name=standard_name,
+            box_brd=diag_config.get("box_brd", True),
+            density=diag_config.get("density", True),
+            outputdir=cli.outputdir,
+            overwrite=cli.overwrite,
+            save_netcdf=cli.save_netcdf,
+            reader_kwargs=dataset.get("reader_kwargs") or {},
+        )
+
+    # Populate from the netcdf file, written just now or by a previous run. Results computed
+    # without saving them are already in memory, and an older file must not replace them.
+    if cli.plot_only or cli.save_netcdf:
+        histogram.load(
+            var=var_name,
+            standard_name=standard_name,
+            outputdir=cli.outputdir,
+            reader_kwargs=dataset.get("reader_kwargs") or {},
+        )
 
     return histogram
 
@@ -91,6 +102,17 @@ def create_and_save_plots(cli, histograms, histogram_ref, diag_config):
 
     cli.logger.info("Creating histogram plots")
 
+    # A plot only run reads the results from disk, where some of them may be missing:
+    # keep the datasets that have one.
+    histograms = [h for h in histograms if h.histogram_data is not None]
+    if not histograms:
+        reason = ", and plot_only is true so nothing was computed" if cli.plot_only else ""
+        cli.logger.warning("No histogram results found in %s%s, skipping the plot", cli.outputdir, reason)
+        return
+    if histogram_ref is not None and histogram_ref.histogram_data is None:
+        cli.logger.warning("No histogram results available for the reference, plotting without it")
+        histogram_ref = None
+
     data_list = [h.histogram_data for h in histograms]
     ref_data = histogram_ref.histogram_data if histogram_ref else None
 
@@ -104,7 +126,7 @@ def create_and_save_plots(cli, histograms, histogram_ref, diag_config):
 
     plot_params = {
         "outputdir": cli.outputdir,
-        "rebuild": cli.rebuild,
+        "overwrite": cli.overwrite,
         "dpi": cli.dpi,
         "xlogscale": diag_config.get("xlogscale", False),
         "ylogscale": diag_config.get("ylogscale", True),

@@ -64,7 +64,7 @@ class Trends(Diagnostic):
     def run(
         self,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         region: str = None,
         var: list = ["thetao", "so"],
         dim_mean: type = None,
@@ -75,7 +75,7 @@ class Trends(Diagnostic):
 
         Args:
             outputdir (str, optional): Directory to save output files. Default is current directory.
-            rebuild (bool, optional): If True, rebuild existing files. Default is True.
+            overwrite (bool, optional): If True, overwrite existing files. Default is True.
             region (str, optional): Geographical region for analysis.
             var (list, optional): List of variable names to analyze. Default is ['thetao', 'so'].
             dim_mean (str or list, optional): Dimension(s) over which to compute the mean. Default is None.
@@ -85,13 +85,14 @@ class Trends(Diagnostic):
         """
         self.logger.info("Starting trend analysis workflow")
         super().retrieve(var=var, reader_kwargs=reader_kwargs, months_required=self.MINIMUM_MONTHS_REQUIRED)
+        self._fix_vert_coord_units()
         # self.data = self.data.chunk(chunks={"time": 12, "level": 1})  # this is needed to avoid a too large graph
 
         self.data, self.region = self.select_region(data=self.data, region=region, dim_mean=dim_mean)
         self.logger.info("Computing trend coefficients")
         self.trend_coef = self.compute_trend(data=self.data)
         if save_netcdf:
-            self.save_netcdf(outputdir=outputdir, rebuild=rebuild)
+            self.save_netcdf(outputdir=outputdir, overwrite=overwrite)
 
     def load(
         self,
@@ -233,11 +234,22 @@ class Trends(Diagnostic):
         trend_data.load()
         return trend_data
 
+    def _fix_vert_coord_units(self):
+        """Normalize vertical coordinate units and validate they are in metres."""
+        units = self.data[self.vert_coord].attrs.get("units")
+        if not units:
+            self.logger.warning("No units found for %s, assuming metres", self.vert_coord)
+        # HACK: some LRA datasets have levels in 'NEMO model layers' (also non NEMO models due to multi-IO)
+        if not units or units == "NEMO model layers":
+            self.data[self.vert_coord].attrs["units"] = "m"
+        super()._check_data(data=self.data[self.vert_coord], var=self.vert_coord, units="m")
+        self.logger.debug("Data retrieved successfully")
+
     def save_netcdf(
         self,
         diagnostic_product: str = "trend",
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
     ):
         """Save trend coefficients to a NetCDF file.
 
@@ -246,7 +258,7 @@ class Trends(Diagnostic):
             diagnostic_product (str, optional): Product type for filenames. Default is "spatial_trend".
             region (str, optional): Geographical region for analysis.
             outputdir (str, optional): Directory to save output files. Default is current directory.
-            rebuild (bool, optional): If True, rebuild existing files. Default is True.
+            overwrite (bool, optional): If True, overwrite existing files. Default is True.
 
         """
         self.logger.info("Saving trend coefficients to NetCDF file")
@@ -254,7 +266,7 @@ class Trends(Diagnostic):
             diagnostic=self.diagnostic_name,
             diagnostic_product=diagnostic_product,
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             data=self.trend_coef,
             # load builds the same keys
             extra_keys={"region": self.region},

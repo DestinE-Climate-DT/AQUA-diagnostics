@@ -13,6 +13,10 @@ from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 from .multiple_maps import plot_maps
 from .multivar_vertical_profiles import plot_multivars_vertical_profile
 
+# Diverging colormaps, one per variable, matching the ocean-drift anomaly maps
+TREND_CMAPS = {"thetao": "RdBu_r", "so": "BrBG"}
+DEFAULT_TREND_CMAP = "PuOr_r"
+
 
 class PlotTrends:
     """Class for plotting ocean trend diagnostics from xarray Datasets."""
@@ -23,7 +27,7 @@ class PlotTrends:
         diagnostic_name: str = "trends",
         vert_coord: str = DEFAULT_OCEAN_VERT_COORD,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         loglevel: str = "WARNING",
     ):
         """Class to plot trends from xarray Dataset.
@@ -33,7 +37,7 @@ class PlotTrends:
             diagnostic_name (str, optional): Name of the diagnostic for filenames. Defaults to "trends".
             vert_coord (str, optional): Name of the vertical dimension coordinate. Defaults to DEFAULT_OCEAN_VERT_COORD.
             outputdir (str, optional): Directory to save output plots. Defaults to ".".
-            rebuild (bool, optional): Whether to rebuild output files. Defaults to True.
+            overwrite (bool, optional): Whether to overwrite output files. Defaults to True.
             loglevel (str, optional): Logging level. Default is "WARNING".
 
         """
@@ -44,7 +48,7 @@ class PlotTrends:
         self.diagnostic_name = diagnostic_name
         self.vert_coord = vert_coord
         self.outputdir = outputdir
-        self.rebuild = rebuild
+        self.overwrite = overwrite
 
         self.vars = list(self.data.data_vars)
         self.logger.debug("Variables in data: %s", self.vars)
@@ -65,7 +69,7 @@ class PlotTrends:
     def plot_multilevel(
         self,
         levels: list = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         cbar_limits: dict = None,
         sym: bool = False,
         save_format: Union[str, list] = SAVE_FORMAT,
@@ -75,8 +79,9 @@ class PlotTrends:
 
         Args:
             levels (list, optional): List of depth levels to plot. Defaults to None.
-            rebuild (bool, optional): If True, rebuild existing output files. Defaults to True.
-            cbar_limits (dict, optional): Per-variable colorbar limits as {var: {'vmin': v, 'vmax': v}}. Defaults to None.
+            overwrite (bool, optional): If True, overwrite existing output files. Defaults to True.
+            cbar_limits (dict, optional): Per-variable colorbar limits as {var: {'vmin': v, 'vmax': v}}.
+                Variables without limits are scaled on their data. Defaults to None.
             sym (bool, optional): If True, use symmetric colorbar limits. Defaults to False.
             save_format (str or list, optional): Format(s) to save the figure in. Defaults to SAVE_FORMAT.
             dpi (int, optional): Resolution of the saved figure. Defaults to 300.
@@ -89,23 +94,24 @@ class PlotTrends:
             self.levels = [10, 100, 500, 1000, 3000, 5000]
         self.logger.debug(f"Levels set to: {self.levels}")
         self.cbar_limits = cbar_limits
-        self.vmin = None
-        self.vmax = None
         self.sym = sym
+        self.set_vmin_vmax()
         self.set_central_longitude()
+        self.set_proj()
         self.set_data_list()
         self.set_suptitle(plot_type="Multi-level Trends")
         self.set_title()
-        self.set_description(content="Multi-level Trends")
+        self.set_description(content="Linear trends per year at different depths, one per row,")
         self.set_ytext()
         self.set_cbar_labels()
+        self.set_cmaps()
         self.set_nrowcol()
         self.set_extent()
         fig = plot_maps(
             maps=self.data_list,
             nrows=self.nrows,
             ncols=self.ncols,
-            proj=ccrs.PlateCarree(central_longitude=self.central_longitude),
+            proj=self.proj,
             title=self.suptitle,
             col_vmin=self.vmin,
             col_vmax=self.vmax,
@@ -114,6 +120,7 @@ class PlotTrends:
             extent=self.extent,
             cbar_labels=self.cbar_labels,
             ytext=self.ytext,
+            cmap=self.cmap,
             return_fig=True,
             loglevel=self.loglevel,
         )
@@ -122,17 +129,17 @@ class PlotTrends:
             fig,
             diagnostic_product=self.diagnostic_product,
             metadata={"description": self.description},
-            rebuild=rebuild,
+            overwrite=overwrite,
             format=save_format,
             dpi=dpi,
             extra_keys={"region": self.region},
         )
 
-    def plot_zonal(self, rebuild: bool = True, save_format: Union[str, list] = SAVE_FORMAT, dpi: int = 300):
+    def plot_zonal(self, overwrite: bool = True, save_format: Union[str, list] = SAVE_FORMAT, dpi: int = 300):
         """Plot zonal mean vertical profiles of trends.
 
         Args:
-            rebuild (bool, optional): If True, rebuild existing output files. Defaults to True.
+            overwrite (bool, optional): If True, overwrite existing output files. Defaults to True.
             save_format (str or list, optional): Format(s) to save the figure in. Defaults to SAVE_FORMAT.
             dpi (int, optional): Resolution of the saved figure. Defaults to 300.
 
@@ -143,7 +150,8 @@ class PlotTrends:
         self.set_title()
         self.set_description(content="Trends of zonal mean of temperature (left) and salinity (right)")
         self.set_ytext()
-        self.set_cbar_labels()
+        self.set_cbar_labels(units_only=True)
+        self.set_cmaps()
         self.set_nrowcol()
         fig = plot_multivars_vertical_profile(
             maps=self.data_list,
@@ -154,6 +162,7 @@ class PlotTrends:
             titles=self.title_list,
             cbar_labels=self.cbar_labels,
             ytext=self.ytext,
+            cmap=self.cmap,
             return_fig=True,
             sym=True,
             loglevel=self.loglevel,
@@ -163,19 +172,18 @@ class PlotTrends:
             fig,
             diagnostic_product=self.diagnostic_product,
             metadata={"description": self.description},
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys={"region": self.region},
             format=save_format,
             dpi=dpi,
         )
 
     def set_vmin_vmax(self):
-        """Set per-variable colorbar min/max from cbar_limits if provided."""
-        self.vmin = []
-        self.vmax = []
-        if self.cbar_limits:
-            self.vmin = [self.cbar_limits[var]["vmin"] for var in self.vars]
-            self.vmax = [self.cbar_limits[var]["vmax"] for var in self.vars]
+        """Set per-variable colorbar min/max from cbar_limits, None for the variables without limits."""
+        limits = self.cbar_limits or {}
+        self.vmin = [limits.get(var, {}).get("vmin") for var in self.vars]
+        self.vmax = [limits.get(var, {}).get("vmax") for var in self.vars]
+        self.logger.debug("Colorbar limits set to: vmin %s, vmax %s", self.vmin, self.vmax)
 
     def set_nrowcol(self):
         """Set the number of rows and columns for the subplot grid."""
@@ -187,13 +195,17 @@ class PlotTrends:
 
     def set_extent(self):
         """Set the extent for the plot."""
-        self.extent = [
-            self.data_list[0].lon.min().values,
-            self.data_list[0].lon.max().values,
-            self.data_list[0].lat.min().values,
-            self.data_list[0].lat.max().values,
-        ]
-        self.logger.debug(f"Extent set to: {self.extent}")
+        region = (self.region or "").lower()
+        lonmin = self.data_list[0].lon.min().values
+        lonmax = self.data_list[0].lon.max().values
+        latmin = self.data_list[0].lat.min().values
+        latmax = self.data_list[0].lat.max().values
+        if region in ("arctic ocean", "arctic"):
+            latmax = 90
+        elif region in ("southern ocean", "antarctic"):
+            latmin = -90
+        self.extent = [lonmin, lonmax, latmin, latmax]
+        self.logger.debug("Extent set to: %s", self.extent)
 
     def set_ytext(self):
         """Set the y-axis text for the multi-level plots."""
@@ -209,7 +221,18 @@ class PlotTrends:
     def set_central_longitude(self):
         """Set the central longitude for the map projection from the data."""
         self.central_longitude = self.data.lon.mean().values
-        self.logger.debug(f"Central longitude set to: {self.central_longitude}")
+        self.logger.debug("Central longitude set to: %s", self.central_longitude)
+
+    def set_proj(self):
+        """Set the map projection based on the region."""
+        region = (self.region or "").lower()
+        if region in ("arctic ocean", "arctic"):
+            self.proj = ccrs.Orthographic(central_longitude=0, central_latitude=90)
+        elif region in ("southern ocean", "antarctic"):
+            self.proj = ccrs.Orthographic(central_longitude=0, central_latitude=-90)
+        else:
+            self.proj = ccrs.PlateCarree(central_longitude=self.central_longitude)
+        self.logger.debug("Projection set to: %s", self.proj)
 
     def set_data_list(self):
         """Prepare the list of data arrays to plot."""
@@ -252,33 +275,45 @@ class PlotTrends:
                     self.title_list.append(" ")
         self.logger.debug("Title list set to: %s", self.title_list)
 
-    def set_cbar_labels(self):
-        """Set the colorbar labels for each subplot from variable units."""
+    def set_cbar_labels(self, units_only: bool = False):
+        """Set the colorbar labels for each subplot from variable units.
+
+        Args:
+            units_only (bool, optional): If True, the label is only the units in square brackets.
+                The multi-level maps keep the short name as well. Defaults to False.
+        """
         self.cbar_labels = []
         for _ in range(len(self.data_list)):
             for var in self.vars:
                 units = self.data[var].attrs.get("units", "")
                 units_latex = unit_to_latex(units) if units else ""
-                cbar_label = f"{self.data[var].attrs.get('short_name', var)} ({units_latex})"
+                if units_only:
+                    cbar_label = f"[{units_latex}]" if units_latex else ""
+                else:
+                    cbar_label = f"{self.data[var].attrs.get('short_name', var)} ({units_latex})"
                 self.cbar_labels.append(cbar_label)
         self.logger.debug("Colorbar labels set to: %s", self.cbar_labels)
 
+    def set_cmaps(self):
+        """One colormap per column. Every depth row of a variable uses the same map."""
+        self.cmap = [TREND_CMAPS.get(var, DEFAULT_TREND_CMAP) for var in self.vars]
+        self.logger.debug("Colormaps set to: %s", self.cmap)
+
     def set_description(self, content=None):
         """Set the description metadata for the plot."""
-        model_startdate = self.data.attrs.get("AQUA_startdate", None)
-        model_enddate = self.data.attrs.get("AQUA_enddate", None)
-        self.description = f"{content} in the {self.region} region of {self.model} {self.exp}."
-        if model_startdate and model_enddate:
-            self.description += (
-                f" ({time_to_string(model_startdate, format='%Y-%m')} to {time_to_string(model_enddate, format='%Y-%m')})"
-            )
+        startdate = self.data.attrs.get("AQUA_startdate")
+        enddate = self.data.attrs.get("AQUA_enddate")
+        period = ""
+        if startdate and enddate:
+            period = f" between {time_to_string(startdate, format='%Y-%m')} and {time_to_string(enddate, format='%Y-%m')}"
+        self.description = f"{content} in the {self.region} region from {self.catalog} {self.model} {self.exp}{period}."
 
     def save_plot(
         self,
         fig,
         diagnostic_product: str,
         extra_keys: dict = {},
-        rebuild: bool = True,
+        overwrite: bool = True,
         dpi: int = 300,
         format: Union[str, list] = SAVE_FORMAT,
         metadata: dict = None,
@@ -289,7 +324,7 @@ class PlotTrends:
             fig (matplotlib.figure.Figure): The figure to be saved.
             diagnostic_product (str): The name of the diagnostic product. Default is None.
             extra_keys (dict): Extra keys to be used for the filename (e.g. season). Default is None.
-            rebuild (bool): If True, the output files will be rebuilt. Default is True.
+            overwrite (bool): If True, existing output files will be overwritten. Default is True.
             dpi (int): The dpi of the figure. Default is 300.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
             metadata (dict): The metadata to be used for the figure. Default is None.
@@ -302,7 +337,7 @@ class PlotTrends:
         self.outputsaver.save_figure(
             fig,
             diagnostic_product=diagnostic_product,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
             metadata=metadata,
             extension=format,

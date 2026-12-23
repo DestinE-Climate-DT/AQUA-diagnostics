@@ -29,7 +29,7 @@ setup:
 
 output:
   outputdir: "./"
-  rebuild: {{ output.rebuild }}
+  overwrite: {{ output.overwrite }}
   save_netcdf: {{ output.save_netcdf }}
   save_format: {{ output.save_format }}
   dpi: {{ output.dpi }}
@@ -72,6 +72,10 @@ diagnostics:
         std_enddate: '{{ period.timeseries.std_enddate }}'
       2t:
         regions: ['nh', 'sh']
+    # Settings of the time series of aqua analysis ensemble
+    ensemble_plot:
+      default:
+        plot_ensemble_members: true
 
   seasonalcycles:
     run: true

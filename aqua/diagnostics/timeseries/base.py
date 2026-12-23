@@ -262,7 +262,7 @@ class BaseMixin(Diagnostic):
         diagnostic_product: str,
         freq: str,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
         # DEPRECATED
         # create_catalog_entry: bool = False,
         dict_catalog_entry: dict = {"jinjalist": ["freq", "realization", "region"], "wildcardlist": ["var"]},
@@ -274,7 +274,7 @@ class BaseMixin(Diagnostic):
             diagnostic_product (str): The product name to be used in the filename (e.g., 'timeseries or 'seasonalcycles').
             freq (str): The frequency of the data.
             outputdir (str): The directory to save the data.
-            rebuild (bool): If True, rebuild the data from the original files.
+            overwrite (bool): If True, overwrite existing output files.
             dict_catalog_entry (dict): A dictionary with catalog entry information.
                 Default is {'jinjalist': ['freq', 'region', 'realization'], 'wildcardlist': ['var']}.
         """
@@ -314,7 +314,7 @@ class BaseMixin(Diagnostic):
             diagnostic=self.diagnostic_name,
             diagnostic_product=diagnostic_product,
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
             # DEPRECATED
             # create_catalog_entry=create_catalog_entry,
@@ -329,7 +329,7 @@ class BaseMixin(Diagnostic):
                 diagnostic=self.diagnostic_name,
                 diagnostic_product=diagnostic_product,
                 outputdir=outputdir,
-                rebuild=rebuild,
+                overwrite=overwrite,
                 extra_keys=extra_keys,
             )
 
@@ -497,7 +497,7 @@ class PlotBaseMixin:
         self,
         fig,
         description: str | None = None,
-        rebuild: bool = True,
+        overwrite: bool = True,
         outputdir: str = "./",
         dpi: int = 300,
         format: Union[str, list] = SAVE_FORMAT,
@@ -509,7 +509,7 @@ class PlotBaseMixin:
         Args:
             fig (matplotlib.figure.Figure): Figure object.
             description (str, optional): Description of the plot.
-            rebuild (bool): If True, rebuild the plot even if it already exists.
+            overwrite (bool): If True, overwrite the plot even if it already exists.
             outputdir (str): Output directory to save the plot.
             dpi (int): Dots per inch for the plot.
             format (str or list): Format(s) to save the figure. Default is SAVE_FORMAT.
@@ -539,5 +539,5 @@ class PlotBaseMixin:
             extra_keys.update({"region": self.region})
 
         outputsaver.save_figure(
-            fig, diagnostic_product, extra_keys=extra_keys, metadata=metadata, extension=format, rebuild=rebuild, dpi=dpi
+            fig, diagnostic_product, extra_keys=extra_keys, metadata=metadata, extension=format, overwrite=overwrite, dpi=dpi
         )

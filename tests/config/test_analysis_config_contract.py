@@ -279,24 +279,6 @@ def test_boxplots_skip_duplicate_reference(collection):
         assert references[0]["exp"] == "era5", kind_name
 
 
-@pytest.mark.parametrize(
-    "ensemble_template, analysis_template",
-    [
-        ("atmosphere2d/config-atmosphere2d-berkeley-ensemble.j2", "atmosphere2d/config-atmosphere2d-temperature.j2"),
-        ("atmosphere3d/config-atmosphere3d-ensemble.j2", "atmosphere3d/config-atmosphere3d-plev.j2"),
-        ("ocean2d/config-ocean2d-ensemble.j2", "ocean2d/config-ocean2d-sst.j2"),
-        ("water_cycle/config-water_cycle-ensemble.j2", "water_cycle/config-water_cycle-precipitation.j2"),
-    ],
-)
-def test_ensemble_reference_matches_analysis_reference(ensemble_template, analysis_template):
-    """The ensemble finds the reference files by name: a different reference than the analysis would skip it."""
-    for kind_name, resolved in _resolved_experiment_kinds().items():
-        ensemble_ref = _render_template_strict(JINJA_COLLECTIONS_DIR / ensemble_template, resolved)["references"][0]
-        analysis_ref = _render_template_strict(JINJA_COLLECTIONS_DIR / analysis_template, resolved)["references"][0]
-        for key in ("catalog", "model", "exp"):
-            assert ensemble_ref[key] == analysis_ref[key], f"{ensemble_template} [{kind_name}]: {key}"
-
-
 def test_legacy_collections_match_default_jinja_rendering():
     """Every jinja template has a legacy file with the same name that is its rendering with the ``default`` kind.
 
@@ -319,7 +301,7 @@ def test_legacy_collections_match_default_jinja_rendering():
 def test_output_settings_are_centralised():
     """Every template reads the shared output settings from the kind, only ``outputdir`` is local."""
     output_keys = load_yaml(str(EXPERIMENT_KIND_CONFIG))["default"]["output"]
-    assert set(output_keys) == {"rebuild", "save_netcdf", "save_format", "dpi"}
+    assert set(output_keys) == {"overwrite", "save_netcdf", "save_format", "dpi"}
     missing = [
         f"{template.name}: output.{key}"
         for template in sorted(JINJA_COLLECTIONS_DIR.glob("**/*.j2"))

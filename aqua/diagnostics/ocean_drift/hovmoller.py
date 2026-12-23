@@ -74,7 +74,7 @@ class Hovmoller(Diagnostic):
     def run(
         self,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         regions: str | list = None,
         var: list = ["thetao", "so"],
         dim_mean=["lat", "lon"],
@@ -90,7 +90,7 @@ class Hovmoller(Diagnostic):
 
         Args:
             outputdir (str, optional): Directory to save the output files. Defaults to ".".
-            rebuild (bool, optional): Whether to rebuild the netCDF file. Defaults to True.
+            overwrite (bool, optional): Whether to overwrite the netCDF file. Defaults to True.
             regions (str, list, or None, optional): Region(s) for area selection.
                 None means global evaluation. A list processes each region with a single retrieve.
             var (list, optional): List of variables to process. Defaults to ["thetao", "so"].
@@ -147,7 +147,7 @@ class Hovmoller(Diagnostic):
                 region_name=self.region,
             )
             if save_netcdf:
-                self.save_netcdf(outputdir=outputdir, rebuild=rebuild, region=reg)
+                self.save_netcdf(outputdir=outputdir, overwrite=overwrite, region=reg)
 
         self.logger.info("Hovmoller diagram computation completed")
 
@@ -407,7 +407,7 @@ class Hovmoller(Diagnostic):
         diagnostic_product: str = "hovmoller",
         region: str = None,
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         save_all: bool = False,
     ):
         """Save processed data to netCDF files.
@@ -417,7 +417,7 @@ class Hovmoller(Diagnostic):
             region: Key in ``self.processed_data`` (same as config region id, or
                 ``None`` for global). Ignored when ``save_all`` is True.
             outputdir (str): Directory to save the output files. Defaults to '.'.
-            rebuild (bool, optional): Whether to rebuild the netCDF file. Defaults to True.
+            overwrite (bool, optional): Whether to overwrite the netCDF file. Defaults to True.
             save_all (bool): If True, save every entry in ``self.processed_data``.
                 Needed because ``region=None`` is a valid dict key for global.
 
@@ -436,7 +436,7 @@ class Hovmoller(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=f"{diagnostic_product}",
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     # load builds the same keys
                     extra_keys={
                         "region": file_region,

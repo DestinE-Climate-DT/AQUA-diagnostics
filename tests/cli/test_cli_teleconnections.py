@@ -175,6 +175,8 @@ class TestMainExecutionFlow:
 
         dmi_instance = mock_tc["DMI"].return_value
         assert mock_tc["DMI"].call_count == 2
+        # DMI does not accept months_window: it is not passed when missing from the config
+        dmi_instance.compute_index.assert_called_with(overwrite=ANY)
         # 2 variables * 1 season * 2 (dataset + reference)
         assert dmi_instance.compute_regression.call_count == 4
         assert dmi_instance.compute_correlation.call_count == 4
@@ -185,7 +187,7 @@ class TestMainExecutionFlow:
             diagnostic="dmi",
             diagnostic_product="regression",
             outputdir=ANY,
-            rebuild=ANY,
+            overwrite=ANY,
             extra_keys={"var": "tprate", "season": "JJA"},
         )
 
@@ -199,3 +201,26 @@ class TestMainExecutionFlow:
         assert (tprate_reg["vmin"], tprate_reg["vmax"]) == (-2, 2)
         mock_tc["NAO"].assert_not_called()
         mock_tc["ENSO"].assert_not_called()
+
+    def test_failing_teleconnection_does_not_stop_the_others(self, build_config, mock_cluster, mock_tc):
+        """When NAO fails, it is skipped and ENSO is still computed and plotted."""
+        mock_tc["NAO"].return_value.retrieve.side_effect = RuntimeError("boom")
+        config_file = build_config({"teleconnections": {"NAO": BASE_TC["NAO"], "ENSO": BASE_TC["ENSO"]}})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        mock_tc["PlotNAO"].assert_not_called()
+        mock_tc["PlotENSO"].return_value.plot_index.assert_called_once()
+
+    def test_no_save_format_saves_netcdf_only(self, build_config, mock_cluster, mock_tc):
+        """With an empty save_format, index and maps are still saved as NetCDF but no figure is produced."""
+        config_file = build_config({"teleconnections": {"NAO": BASE_TC["NAO"]}}, output_overrides={"save_format": []})
+
+        main(["--config", config_file, "--loglevel", "WARNING"])
+
+        nao_instance = mock_tc["NAO"].return_value
+        # months_window from the config is passed to compute_index
+        nao_instance.compute_index.assert_called_with(overwrite=ANY, months_window=3)
+        # 2 (dataset + reference) * (index + regression + correlation)
+        assert nao_instance.save_netcdf.call_count == 6
+        mock_tc["PlotNAO"].assert_not_called()

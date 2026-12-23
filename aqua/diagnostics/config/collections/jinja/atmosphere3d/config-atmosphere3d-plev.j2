@@ -23,7 +23,7 @@ setup:
 
 output:
   outputdir: "./"
-  rebuild: {{ output.rebuild }}
+  overwrite: {{ output.overwrite }}
   save_netcdf: {{ output.save_netcdf }}
   save_format: {{ output.save_format }}
   dpi: {{ output.dpi }}
@@ -69,3 +69,10 @@ diagnostics:
       #  vmin_v: -0.002
       #  vmax_v: 0.002
       #  cmap: 'BrBG'
+    # Settings of the zonal means of aqua analysis ensemble
+    ensemble_plot:
+      default:
+        ylim: [100000, 100]
+        ylabel: 'Pressure (Pa)'
+        cmap: 'RdBu_r'
+        cmap_std: 'viridis'

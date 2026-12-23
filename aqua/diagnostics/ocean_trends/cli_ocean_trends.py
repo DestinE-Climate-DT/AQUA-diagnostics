@@ -41,15 +41,21 @@ def main(argv=None):
     # Output options (from cli_base)
     reader_kwargs = dataset.get("reader_kwargs") or {}
     outputdir = cli.outputdir
-    rebuild = cli.rebuild
+    overwrite = cli.overwrite
     save_format = cli.save_format
     dpi = cli.dpi
 
-    if "multilevel" in config_dict["diagnostics"]["ocean_trends"]:
-        trends_config = config_dict["diagnostics"]["ocean_trends"]["multilevel"]
-        cli.logger.info("Ocean Trends diagnostic is set to %s", trends_config["run"])
-        if trends_config["run"]:
-            regions = trends_config.get("regions", [None])
+    ocean_trends_cfg = config_dict["diagnostics"].get("ocean_trends", {})
+    if "multilevel" in ocean_trends_cfg or "zonal" in ocean_trends_cfg:
+        multilevel_config = ocean_trends_cfg.get("multilevel", {})
+        zonal_config = ocean_trends_cfg.get("zonal", {})
+        trends_config = multilevel_config if multilevel_config.get("run") else zonal_config
+        cli.logger.info(
+            "Ocean Trends diagnostic: multilevel=%s, zonal=%s",
+            multilevel_config.get("run", False),
+            zonal_config.get("run", False),
+        )
+        if multilevel_config.get("run", False) or zonal_config.get("run", False):
             diagnostic_name = trends_config.get("diagnostic_name", "ocean_trends")
             var = trends_config.get("var", None)
             # dim_mean = trends_config.get("dim_mean", None)
@@ -67,7 +73,7 @@ def main(argv=None):
                     var=var,
                     # dim_mean=dim_mean,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     reader_kwargs=reader_kwargs,
                     save_netcdf=cli.save_netcdf,
                 )
@@ -81,7 +87,7 @@ def main(argv=None):
                 reason = ", and plot_only is true so nothing was computed" if cli.plot_only else ""
                 cli.logger.warning("No trend results found in %s%s, skipping the plots", outputdir, reason)
             else:
-                for region in regions:
+                for region in multilevel_config.get("regions", [None]) if multilevel_config.get("run", False) else []:
                     try:
                         cli.logger.info("Processing region: %s", region)
                         data_trends_region, region = data_trends.select_region(data=data_trends.trend_coef, region=region)
@@ -91,7 +97,7 @@ def main(argv=None):
                             diagnostic_name=diagnostic_name,
                             vert_coord=vert_coord,
                             outputdir=outputdir,
-                            rebuild=rebuild,
+                            overwrite=overwrite,
                             loglevel=cli.loglevel,
                         )
 
@@ -99,30 +105,38 @@ def main(argv=None):
                             levels=[10, 100, 500, 1000],
                             cbar_limits={
                                 "thetao": {
-                                    "vmin": -0.7,
-                                    "vmax": 0.7,
+                                    "vmin": -0.1,
+                                    "vmax": 0.1,
                                 },
                                 "so": {
-                                    "vmin": -0.12,
-                                    "vmax": 0.12,
+                                    "vmin": -0.05,
+                                    "vmax": 0.05,
                                 },
                             },
                             sym=True,
                             save_format=save_format,
                             dpi=dpi,
                         )
+                    except Exception as e:
+                        cli.logger.error("Error processing region %s: %s", region, e)
+
+                zonal_regions = zonal_config.get("regions", [None]) if zonal_config.get("run", False) else []
+                for region in zonal_regions:
+                    try:
+                        cli.logger.info("Processing zonal region: %s", region)
+                        data_trends_region, region = data_trends.select_region(data=data_trends.trend_coef, region=region)
 
                         zonal_trend_plot = PlotTrends(
-                            data=data_trends_region.mean("lon"),
-                            diagnostic_name=diagnostic_name,
-                            vert_coord=vert_coord,
+                            data=data_trends_region.mean("lon", keep_attrs=True),
+                            diagnostic_name=zonal_config.get("diagnostic_name", diagnostic_name),
+                            vert_coord=zonal_config.get("vert_coord", vert_coord),
                             outputdir=outputdir,
-                            rebuild=rebuild,
+                            overwrite=overwrite,
                             loglevel=cli.loglevel,
                         )
                         zonal_trend_plot.plot_zonal(save_format=save_format, dpi=dpi)
                     except Exception as e:
-                        cli.logger.error("Error processing region %s: %s", region, e)
+                        cli.logger.error("Error processing zonal region %s: %s", region, e)
 
     cli.close_dask_cluster()
 

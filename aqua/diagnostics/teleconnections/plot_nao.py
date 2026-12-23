@@ -11,7 +11,9 @@ from .base import PlotBaseMixin, _homogeneize_maps
 
 
 class PlotNAO(PlotBaseMixin):
-    def __init__(self, indexes=None, ref_indexes=None, outputdir: str = "./", rebuild: bool = True, loglevel: str = "WARNING"):
+    def __init__(
+        self, indexes=None, ref_indexes=None, outputdir: str = "./", overwrite: bool = True, loglevel: str = "WARNING"
+    ):
         """
         Plot the NAO products.
 
@@ -19,11 +21,16 @@ class PlotNAO(PlotBaseMixin):
             indexes (list): List of indexes to plot.
             ref_indexes (list): List of reference indexes to plot.
             outputdir (str): Directory to save the plots. Default is './'.
-            rebuild (bool): If True, rebuild the plots. Default is True.
+            overwrite (bool): If True, overwrite the plots. Default is True.
             loglevel (str): Log level for the logger. Default is 'WARNING'.
         """
         super().__init__(
-            indexes=indexes, ref_indexes=ref_indexes, diagnostic="nao", outputdir=outputdir, rebuild=rebuild, loglevel=loglevel
+            indexes=indexes,
+            ref_indexes=ref_indexes,
+            diagnostic="nao",
+            outputdir=outputdir,
+            overwrite=overwrite,
+            loglevel=loglevel,
         )
         self.logger = log_configure(log_name="PlotNAO", log_level=loglevel)
 

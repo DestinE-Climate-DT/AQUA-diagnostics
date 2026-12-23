@@ -79,7 +79,7 @@ def main(argv=None):
                             "short_name": var_config.get("short_name"),
                             "freq": var_config.get("freq"),
                             "outputdir": cli.outputdir,
-                            "rebuild": cli.rebuild,
+                            "overwrite": cli.overwrite,
                             "center_time": center_time,
                             "exclude_incomplete": exclude_incomplete,
                         }
@@ -193,7 +193,7 @@ def main(argv=None):
                                 fig,
                                 description=description,
                                 outputdir=cli.outputdir,
-                                rebuild=cli.rebuild,
+                                overwrite=cli.overwrite,
                                 format=cli.save_format,
                                 dpi=cli.dpi,
                             )
@@ -230,7 +230,7 @@ def main(argv=None):
                             "short_name": var_config.get("short_name"),
                             "freq": var_config.get("freq"),
                             "outputdir": cli.outputdir,
-                            "rebuild": cli.rebuild,
+                            "overwrite": cli.overwrite,
                             "center_time": center_time,
                             "exclude_incomplete": exclude_incomplete,
                         }
@@ -341,7 +341,7 @@ def main(argv=None):
                                 fig,
                                 description=description,
                                 outputdir=cli.outputdir,
-                                rebuild=cli.rebuild,
+                                overwrite=cli.overwrite,
                                 format=cli.save_format,
                                 dpi=cli.dpi,
                             )
@@ -382,7 +382,7 @@ def main(argv=None):
                             "units": var_config.get("units"),
                             "short_name": var_config.get("short_name"),
                             "outputdir": cli.outputdir,
-                            "rebuild": cli.rebuild,
+                            "overwrite": cli.overwrite,
                             "center_time": center_time,
                             "exclude_incomplete": exclude_incomplete,
                         }
@@ -484,7 +484,7 @@ def main(argv=None):
                                 description=description,
                                 outputdir=cli.outputdir,
                                 dpi=cli.dpi,
-                                rebuild=cli.rebuild,
+                                overwrite=cli.overwrite,
                                 format=cli.save_format,
                             )
                 except Exception as e:
@@ -512,7 +512,7 @@ def main(argv=None):
                     "net_toa_name": cli.config_dict["diagnostics"]["gregory"].get("net_toa_name", "tnlwrf+tnswrf"),
                     "exclude_incomplete": cli.config_dict["diagnostics"]["gregory"].get("exclude_incomplete", True),
                     "outputdir": cli.outputdir,
-                    "rebuild": cli.rebuild,
+                    "overwrite": cli.overwrite,
                 }
 
                 # Initialize a list of len from the number of datasets
@@ -576,7 +576,7 @@ def main(argv=None):
                         fig,
                         description=description,
                         outputdir=cli.outputdir,
-                        rebuild=cli.rebuild,
+                        overwrite=cli.overwrite,
                         format=cli.save_format,
                         diagnostic_product="gregory",
                         dpi=cli.dpi,

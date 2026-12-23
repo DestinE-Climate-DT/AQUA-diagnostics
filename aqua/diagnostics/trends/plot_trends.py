@@ -25,7 +25,7 @@ class PlotTrends(PlotBase):
         data: xr.Dataset,
         diagnostic_name: str = "trends",
         outputdir: str = ".",
-        rebuild: bool = True,
+        overwrite: bool = True,
         loglevel: str = "WARNING",
     ):
         """
@@ -36,10 +36,10 @@ class PlotTrends(PlotBase):
             diagnostic_name (str, optional): Diagnostic name used in output filenames.
                 Defaults to ``'trends'``.
             outputdir (str, optional): Output directory. Defaults to ``'.'``.
-            rebuild (bool, optional): Overwrite existing files. Defaults to True.
+            overwrite (bool, optional): Overwrite existing files. Defaults to True.
             loglevel (str, optional): Logging level. Defaults to ``'WARNING'``.
         """
-        super().__init__(diagnostic_name=diagnostic_name, outputdir=outputdir, rebuild=rebuild, loglevel=loglevel)
+        super().__init__(diagnostic_name=diagnostic_name, outputdir=outputdir, overwrite=overwrite, loglevel=loglevel)
 
         if not isinstance(data, xr.Dataset):
             raise TypeError("PlotTrends expects an xarray.Dataset of trend coefficients.")
@@ -85,7 +85,7 @@ class PlotTrends(PlotBase):
         vmax: float = None,
         cmap: str = "RdBu_r",
         sym: bool = None,
-        rebuild: bool = None,
+        overwrite: bool = None,
         save_format: Union[str, list] = SAVE_FORMAT,
         dpi: int = 300,
         show: bool = False,
@@ -100,7 +100,7 @@ class PlotTrends(PlotBase):
             cmap (str, optional): Colormap. Defaults to ``'RdBu_r'``.
             sym (bool, optional): Symmetric limits around zero. If None, True when no
                 explicit ``vmin``/``vmax`` are given.
-            rebuild (bool, optional): Overwrite existing files. Defaults to ``self.rebuild``.
+            overwrite (bool, optional): Overwrite existing files. Defaults to ``self.overwrite``.
             save_format (str or list, optional): Output format(s). Defaults to ``SAVE_FORMAT``.
             dpi (int, optional): Output DPI. Defaults to 300.
             show (bool, optional): If True, display each figure interactively
@@ -153,7 +153,7 @@ class PlotTrends(PlotBase):
                 diagnostic_product="map_trend",
                 extra_keys=extra_keys,
                 description=description,
-                rebuild=rebuild,
+                overwrite=overwrite,
                 save_format=save_format,
                 dpi=dpi,
                 close=not show,

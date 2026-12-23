@@ -32,7 +32,7 @@ setup:
 
 output:
   outputdir: "./"
-  rebuild: true
+  overwrite: true
   save_netcdf: true
   save_format: ['png', 'pdf', 'svg']
   dpi: 300
@@ -75,6 +75,10 @@ diagnostics:
         std_enddate: '2014-12-31'
       2t:
         regions: ['nh', 'sh']
+    # Settings of the time series of aqua analysis ensemble
+    ensemble_plot:
+      default:
+        plot_ensemble_members: true
   seasonalcycles:
     run: true
     diagnostic_name: 'atmosphere2d'
