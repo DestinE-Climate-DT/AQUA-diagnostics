@@ -94,8 +94,8 @@ class Stratification(Diagnostic):
     ):
         """Run the stratification diagnostic workflow.
 
-        Retrieves data once, computes density (and MLD) on that field, then
-        applies each region/climatology pair.
+        Retrieves data once, averages each region, then computes density
+        (and MLD) and the climatology on that field.
 
         Args:
             outputdir (str, optional): Directory where the output NetCDF file will be saved.
@@ -142,14 +142,7 @@ class Stratification(Diagnostic):
             dim_mean,
         )
 
-        self.logger.info("Computing stratification.")
-        self.compute_stratification()
-        if mld:
-            self.logger.info("Computing mixed layer depth (MLD).")
-            self.compute_mld()
-
         data_whole_region = self.data
-        clim_cache = {}
         for reg, clim in pairs:
             self.logger.info(
                 "Processing region: %s, climatology: %s for diagnostic '%s'.",
@@ -157,16 +150,7 @@ class Stratification(Diagnostic):
                 clim,
                 self.diagnostic_name,
             )
-            if clim not in clim_cache:
-                self.data = data_whole_region
-                self.compute_climatology(climatology=clim)
-                self.logger.info("Loading %s climatology into memory.", clim)
-                clim_cache[clim] = self.data.load()
-                self.logger.info("Loaded %s climatology into memory.", clim)
-            else:
-                self.logger.info("Reusing %s climatology already in memory.", clim)
-            self.data = clim_cache[clim]
-            res_dict = super().select_region(data=self.data, region=reg, drop=True)
+            res_dict = super().select_region(data=data_whole_region, region=reg, drop=True)
             self.region = res_dict["region"] if res_dict["region"] is not None else "global"
             self.lat_limits = res_dict["lat_limits"]
             self.lon_limits = res_dict["lon_limits"]
@@ -174,7 +158,7 @@ class Stratification(Diagnostic):
                 self.logger.debug("Computing fldmean over dimension: %s", dim_mean)
                 region_object, region_sel, frac_threshold = self._resolve_regionmask_object(region=reg)
                 self.data = self.reader.fldmean(
-                    self.data,
+                    data_whole_region,
                     dims=dim_mean,
                     lat_limits=self.lat_limits,
                     lon_limits=self.lon_limits,
@@ -184,9 +168,15 @@ class Stratification(Diagnostic):
                 )
             else:
                 self.data = res_dict["data"]
+            self.logger.info("Computing stratification.")
+            self.compute_stratification()
+            if mld:
+                self.logger.info("Computing mixed layer depth (MLD).")
+                self.compute_mld()
+            self.compute_climatology(climatology=clim)
             self.data.attrs["AQUA_region"] = self.region
             self.logger.debug("Loading data in memory.")
-            self.data.load()
+            self.data
             self.logger.debug("Loaded data in memory.")
             self.processed_data[(reg, clim)] = self.data
             if save_netcdf:
