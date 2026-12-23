@@ -72,7 +72,7 @@ def main(argv=None):
                         anomaly_ref=anomaly_ref,
                         outputdir=cli.outputdir,
                         reader_kwargs=reader_kwargs,
-                        rebuild=cli.rebuild,
+                        overwrite=cli.overwrite,
                         save_netcdf=cli.save_netcdf,
                     )
 
@@ -104,8 +104,8 @@ def main(argv=None):
                             continue
                         logger.info("Saving Hovmoller plots for region %s with formats: %s", region, save_format)
 
-                        hov_plot.plot_hovmoller(rebuild=cli.rebuild, save_format=save_format, dpi=cli.dpi)
-                        hov_plot.plot_timeseries(rebuild=cli.rebuild, save_format=save_format, dpi=cli.dpi)
+                        hov_plot.plot_hovmoller(overwrite=cli.overwrite, save_format=save_format, dpi=cli.dpi)
+                        hov_plot.plot_timeseries(overwrite=cli.overwrite, save_format=save_format, dpi=cli.dpi)
                     except Exception as e:
                         logger.error("Error plotting region %s: %s", region, e)
 

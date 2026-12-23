@@ -39,7 +39,7 @@ class PlotSeaIce:
             List of region names to be plotted (e.g., ['arctic', 'antarctic']).
             If None, all available regions are plotted. Defaults to None.
         outputdir (str, optional): Directory to save output plots. Defaults to './'.
-        rebuild (bool, optional): Whether to rebuild (overwrite) figure outputs if they already exist. Defaults to True.
+        overwrite (bool, optional): Whether to overwrite figure outputs if they already exist. Defaults to True.
         (overwrite) figure outputs if exists. (list, optional):
             List of keys to include in the output filenames. If None, all keys are included. Defaults to None.
         dpi (int, optional): Resolution of saved figures (dots per inch). Defaults to 300.
@@ -60,7 +60,7 @@ class PlotSeaIce:
         catalog: str = None,
         regions_to_plot: list = ["Arctic", "Antarctic"],  # this is a list of strings with the region names to plot
         outputdir="./",
-        rebuild=True,
+        overwrite=True,
         filename_keys=None,  # List of keys to keep in the filename. Default is None, which includes all keys.
         dpi=300,
         loglevel="WARNING",
@@ -102,7 +102,7 @@ class PlotSeaIce:
         )
         # Output & saving settings
         self.outputdir = outputdir
-        self.rebuild = rebuild
+        self.overwrite = overwrite
         self.dpi = dpi
 
     def _check_as_datasets_list(self, datain) -> list[xr.Dataset | None]:
@@ -547,7 +547,7 @@ class PlotSeaIce:
                 fig=fig,
                 diagnostic_product=diagnostic_product,
                 metadata=metadata,
-                rebuild=self.rebuild,
+                overwrite=self.overwrite,
                 extra_keys=extra_keys,
                 extension=save_format,
                 dpi=self.dpi,

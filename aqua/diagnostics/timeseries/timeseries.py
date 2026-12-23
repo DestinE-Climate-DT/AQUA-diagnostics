@@ -78,7 +78,7 @@ class Timeseries(BaseMixin):
         center_time: bool = True,
         box_brd: bool = True,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
         reader_kwargs: dict = {},
         # DEPRECATED
         # create_catalog_entry: bool = False,
@@ -101,7 +101,7 @@ class Timeseries(BaseMixin):
             center_time (bool): If True, the time will be centered.
             box_brd (bool): choose if coordinates are comprised or not in area selection.
             outputdir (str): The directory to save the data.
-            rebuild (bool): If True, rebuild the data from the original files.
+            overwrite (bool): If True, overwrite existing output files.
             reader_kwargs (dict): Additional keyword arguments for the Reader. Default is an empty dictionary.
         """
         self.logger.info("Running Timeseries for %s", var)
@@ -123,7 +123,7 @@ class Timeseries(BaseMixin):
                 diagnostic_product="timeseries",
                 freq=f,
                 outputdir=outputdir,
-                rebuild=rebuild,
+                overwrite=overwrite,
                 # DEPRECATED
                 # create_catalog_entry=create_catalog_entry,
             )

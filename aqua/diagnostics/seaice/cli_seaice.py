@@ -132,7 +132,7 @@ def _run_timeseries(cli, config, regions_dict, product):
                 source=datasets[0]["source"],
                 loglevel=cli.loglevel,
                 outputdir=cli.outputdir,
-                rebuild=cli.rebuild,
+                overwrite=cli.overwrite,
                 dpi=cli.dpi,
                 monthly_models=monthly_models,
                 monthly_ref=monthly_ref or None,
@@ -320,7 +320,7 @@ def main(argv=None):
                     models=plot_bias_seaice.get("models"),
                     regions_to_plot=longregs_indomain,
                     outputdir=cli.outputdir,
-                    rebuild=cli.rebuild,
+                    overwrite=cli.overwrite,
                     dpi=cli.dpi,
                     loglevel=cli.config_dict["setup"]["loglevel"],
                 )

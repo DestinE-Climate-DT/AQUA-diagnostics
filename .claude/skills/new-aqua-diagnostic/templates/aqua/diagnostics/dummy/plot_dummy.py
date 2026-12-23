@@ -109,7 +109,7 @@ class PlotDummy:
             loglevel=self.loglevel,
         )
 
-    def save_plot(self, fig, save_format=SAVE_FORMAT, dpi: int = 300, rebuild: bool = True):
+    def save_plot(self, fig, save_format=SAVE_FORMAT, dpi: int = 300, overwrite: bool = True):
         """
         Save the figure through OutputSaver.
 
@@ -117,7 +117,7 @@ class PlotDummy:
             fig (matplotlib.figure.Figure): The figure to save.
             save_format (str or list, optional): The format(s) of the figure. Default is SAVE_FORMAT.
             dpi (int, optional): The resolution of raster formats. Default is 300.
-            rebuild (bool, optional): If True, overwrite existing files. Default is True.
+            overwrite (bool, optional): If True, overwrite existing files. Default is True.
         """
         # All the plotted models and references go to the OutputSaver
         saver_kwargs = {
@@ -144,24 +144,24 @@ class PlotDummy:
             metadata={"description": self.set_description()},
             extension=save_format,
             dpi=dpi,
-            rebuild=rebuild,
+            overwrite=overwrite,
         )
 
-    def plot(self, save_format=SAVE_FORMAT, dpi: int = 300, rebuild: bool = True, show: bool = False):
+    def plot(self, save_format=SAVE_FORMAT, dpi: int = 300, overwrite: bool = True, show: bool = False):
         """
         Draw and save the figure.
 
         Args:
             save_format (str or list, optional): The format(s) of the figure. Default is SAVE_FORMAT.
             dpi (int, optional): The resolution of raster formats. Default is 300.
-            rebuild (bool, optional): If True, overwrite existing files. Default is True.
+            overwrite (bool, optional): If True, overwrite existing files. Default is True.
             show (bool, optional): If True, keep the figure open for the caller. Default is False.
 
         Returns:
             tuple: The matplotlib figure and axes.
         """
         fig, ax = self.create_figure()
-        self.save_plot(fig, save_format=save_format, dpi=dpi, rebuild=rebuild)
+        self.save_plot(fig, save_format=save_format, dpi=dpi, overwrite=overwrite)
         if not show:
             plt.close(fig)
         return fig, ax

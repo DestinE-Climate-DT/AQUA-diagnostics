@@ -123,7 +123,7 @@ class TestLatLonProfilesZonal:
         if with_std:
             self.diagnostic.compute_std(freq=freq)
 
-        self.diagnostic.save_netcdf(freq=freq, outputdir=str(tmp_path), rebuild=True)
+        self.diagnostic.save_netcdf(freq=freq, outputdir=str(tmp_path), overwrite=True)
 
         # Verify files were created
         self._assert_files_created(tmp_path)
@@ -137,7 +137,7 @@ class TestLatLonProfilesZonal:
     def test_run(self, tmp_path, freq):
         """Test full run method with different frequency options"""
         self.diagnostic.run(
-            var="skt", freq=freq if isinstance(freq, list) else [freq], std=True, outputdir=str(tmp_path), rebuild=True
+            var="skt", freq=freq if isinstance(freq, list) else [freq], std=True, outputdir=str(tmp_path), overwrite=True
         )
 
         # Check that appropriate data was computed
@@ -194,7 +194,7 @@ class TestLatLonProfilesMeridional:
 
     def test_run_meridional(self, tmp_path):
         """Test full run method with meridional mean"""
-        self.diagnostic.run(var="skt", freq=["seasonal", "longterm"], std=False, outputdir=str(tmp_path), rebuild=True)
+        self.diagnostic.run(var="skt", freq=["seasonal", "longterm"], std=False, outputdir=str(tmp_path), overwrite=True)
 
         assert self.diagnostic.seasonal is not None
         assert self.diagnostic.longterm is not None
@@ -279,7 +279,7 @@ class TestLatLonProfilesWithRegion:
         if with_std:
             diagnostic.compute_std(freq=freq)
 
-        diagnostic.save_netcdf(freq=freq, outputdir=str(tmp_path), rebuild=True)
+        diagnostic.save_netcdf(freq=freq, outputdir=str(tmp_path), overwrite=True)
         self._assert_files_created(tmp_path)
 
 
@@ -366,7 +366,7 @@ class TestLatLonProfilesRealization:
         assert diagnostic.realization == "r5"
 
         diagnostic.compute_dim_mean(freq="longterm")
-        diagnostic.save_netcdf(freq="longterm", outputdir=str(tmp_path), rebuild=True)
+        diagnostic.save_netcdf(freq="longterm", outputdir=str(tmp_path), overwrite=True)
 
         files = list(tmp_path.rglob("*.nc"))
         assert len(files) > 0

@@ -74,7 +74,7 @@ class Gregory(Diagnostic):
         t2m_units: str = "degC",
         exclude_incomplete: bool = True,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
         reader_kwargs: dict = {},
     ):
         """
@@ -90,7 +90,7 @@ class Gregory(Diagnostic):
                 t2m_units (str): The units of the 2m temperature data. Default is 'degC'.
                 exclude_incomplete (bool): Whether to exclude incomplete timespans. Default is True.
                 outputdir (str): The output directory to save the netcdf file. Default is './'.
-                rebuild (bool): Whether to rebuild the netcdf file. Default is True.
+                overwrite (bool): Whether to overwrite the netcdf file. Default is True.
                 reader_kwargs (dict): Additional keyword arguments for the Reader. Default is an empty dictionary.
         """
         self.retrieve(t2m=t2m, net_toa=net_toa, t2m_name=t2m_name, net_toa_name=net_toa_name, reader_kwargs=reader_kwargs)
@@ -102,7 +102,7 @@ class Gregory(Diagnostic):
             # TODO: If needed add the units conversion for net_toa
             self.compute_net_toa(freq=freq, std=std, exclude_incomplete=exclude_incomplete)
 
-        self.save_netcdf(freq=freq, std=std, t2m=t2m, net_toa=net_toa, outputdir=outputdir, rebuild=rebuild)
+        self.save_netcdf(freq=freq, std=std, t2m=t2m, net_toa=net_toa, outputdir=outputdir, overwrite=overwrite)
 
     def retrieve(
         self,
@@ -213,7 +213,7 @@ class Gregory(Diagnostic):
         t2m: bool = True,
         net_toa: bool = True,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
     ):
         """
         Save the computed data to a netcdf file.
@@ -224,7 +224,7 @@ class Gregory(Diagnostic):
             t2m (bool): Whether to save the 2m temperature data. Default is True.
             net_toa (bool): Whether to save the net TOA radiation data. Default is True.
             outputdir (str): The output directory to save the netcdf file. Default is './'.
-            rebuild (bool): Whether to rebuild the netcdf file. Default is True.
+            overwrite (bool): Whether to overwrite the netcdf file. Default is True.
         """
         diagnostic_product = "gregory"
 
@@ -235,7 +235,7 @@ class Gregory(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     extra_keys={"var": "2t", "freq": "annual", "std": "std"},
                 )
             if "monthly" in freq and self.t2m_monthly is not None:
@@ -244,7 +244,7 @@ class Gregory(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     extra_keys={"var": "2t", "freq": "monthly"},
                 )
             if "annual" in freq and self.t2m_annual is not None:
@@ -253,7 +253,7 @@ class Gregory(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     extra_keys={"var": "2t", "freq": "annual"},
                 )
         if net_toa:
@@ -263,7 +263,7 @@ class Gregory(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     extra_keys={"var": "net_toa", "freq": "annual", "std": "std"},
                 )
             if "monthly" in freq and self.net_toa_monthly is not None:
@@ -272,7 +272,7 @@ class Gregory(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     extra_keys={"var": "net_toa", "freq": "monthly"},
                 )
             if "annual" in freq and self.net_toa_annual is not None:
@@ -281,6 +281,6 @@ class Gregory(Diagnostic):
                     diagnostic=self.diagnostic_name,
                     diagnostic_product=diagnostic_product,
                     outputdir=outputdir,
-                    rebuild=rebuild,
+                    overwrite=overwrite,
                     extra_keys={"var": "net_toa", "freq": "annual"},
                 )

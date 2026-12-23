@@ -67,7 +67,7 @@ def main(argv=None):
 
     # Output parameters
     outputdir = cli.config_dict.get("output", {}).get("outputdir", "./")
-    cli.config_dict.get("output", {}).get("rebuild", True)
+    cli.config_dict.get("output", {}).get("overwrite", True)
     cli.config_dict.get("output", {}).get("save_netcdf", True)
     save_format = cli.config_dict.get("output", {}).get("save_format", SAVE_FORMAT)
     cli.config_dict.get("output", {}).get("dpi", 300)

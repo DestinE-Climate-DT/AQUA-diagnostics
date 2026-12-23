@@ -195,13 +195,13 @@ class Histogram(Diagnostic):
 
         self.histogram_data = hist_data
 
-    def save_netcdf(self, outputdir: str = "./", rebuild: bool = True):
+    def save_netcdf(self, outputdir: str = "./", overwrite: bool = True):
         """
         Save histogram data to netcdf file.
 
         Args:
             outputdir (str): Output directory.
-            rebuild (bool): Rebuild if file exists.
+            overwrite (bool): Rebuild if file exists.
         """
         if self.histogram_data is None:
             self.logger.error("No histogram data available")
@@ -219,7 +219,7 @@ class Histogram(Diagnostic):
             diagnostic=self.diagnostic_name,
             diagnostic_product="histogram",
             outputdir=outputdir,
-            rebuild=rebuild,
+            overwrite=overwrite,
             extra_keys=extra_keys,
         )
 
@@ -267,7 +267,7 @@ class Histogram(Diagnostic):
         box_brd: bool = True,
         density: bool = True,
         outputdir: str = "./",
-        rebuild: bool = True,
+        overwrite: bool = True,
         save_netcdf: bool = True,
         reader_kwargs: dict = {},
     ):
@@ -283,7 +283,7 @@ class Histogram(Diagnostic):
             box_brd (bool): Include box boundaries.
             density (bool): Return PDF (normalized) instead of counts.
             outputdir (str): Output directory.
-            rebuild (bool): Rebuild existing files.
+            overwrite (bool): Rebuild existing files.
             save_netcdf (bool): Whether to save the histogram as a netcdf file. Default is True.
             reader_kwargs (dict): Additional Reader kwargs.
         """
@@ -305,6 +305,6 @@ class Histogram(Diagnostic):
 
         if save_netcdf:
             self.logger.info("Saving histogram to netcdf")
-            self.save_netcdf(outputdir=outputdir, rebuild=rebuild)
+            self.save_netcdf(outputdir=outputdir, overwrite=overwrite)
 
         self.logger.info("Histogram diagnostic computation completed")

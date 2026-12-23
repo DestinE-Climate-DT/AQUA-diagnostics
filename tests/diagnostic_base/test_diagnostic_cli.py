@@ -37,7 +37,7 @@ def mock_config_yaml(tmp_path):
         ],
         "output": {
             "outputdir": os.path.join(str(tmp_path), "output"),
-            "rebuild": False,
+            "overwrite": False,
             "save_format": ["pdf"],
             "save_netcdf": True,
             "dpi": 150,
@@ -121,7 +121,7 @@ class TestDiagnosticCLI:
 
         # Verify extracted options match the mock config
         assert cli.outputdir == str(tmp_path / "output")
-        assert cli.rebuild is False
+        assert cli.overwrite is False
         assert cli.save_format == ["pdf"]
         assert cli.save_netcdf is True
         assert cli.dpi == 150
@@ -406,3 +406,13 @@ class TestDiagnosticCLI:
         output = stream.getvalue()
         assert f"{'ERROR':<8} -> Skipping variable 2t in region global: {type(error).__name__}: {error}" in output
         assert ("Traceback (most recent call last):" in output) is traceback
+
+
+def test_deprecated_rebuild_output_option():
+    """`output.rebuild` is still read as `overwrite`, unless `overwrite` is set."""
+    from aqua.diagnostics.base.util import get_overwrite
+
+    assert get_overwrite({}) is True
+    assert get_overwrite({"overwrite": False}) is False
+    assert get_overwrite({"rebuild": False}) is False
+    assert get_overwrite({"rebuild": False, "overwrite": True}) is True

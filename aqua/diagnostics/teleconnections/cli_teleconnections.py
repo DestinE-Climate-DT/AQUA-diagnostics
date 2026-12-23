@@ -60,9 +60,9 @@ def run_teleconnection(cli, tc_name: str, tc_class, plot_class, default_var: str
 
             tc = tc_class(**args, loglevel=cli.loglevel)
             tc.retrieve(reader_kwargs=entry.get("reader_kwargs") or {})
-            tc.compute_index(rebuild=cli.rebuild, **index_kwargs)
+            tc.compute_index(overwrite=cli.overwrite, **index_kwargs)
             tc.save_netcdf(
-                tc.index, diagnostic=diagnostic, diagnostic_product="index", outputdir=cli.outputdir, rebuild=cli.rebuild
+                tc.index, diagnostic=diagnostic, diagnostic_product="index", outputdir=cli.outputdir, overwrite=cli.overwrite
             )
 
             maps = {}
@@ -78,7 +78,7 @@ def run_teleconnection(cli, tc_name: str, tc_class, plot_class, default_var: str
                             diagnostic=diagnostic,
                             diagnostic_product=statistic,
                             outputdir=cli.outputdir,
-                            rebuild=cli.rebuild,
+                            overwrite=cli.overwrite,
                             extra_keys=get_extra_keys(var, season),
                         )
             results[kind].append((tc, maps))
@@ -91,7 +91,7 @@ def run_teleconnection(cli, tc_name: str, tc_class, plot_class, default_var: str
         indexes=[tc.index for tc, _ in results["datasets"]],
         ref_indexes=[tc.index for tc, _ in results["references"]],
         outputdir=cli.outputdir,
-        rebuild=cli.rebuild,
+        overwrite=cli.overwrite,
         loglevel=cli.loglevel,
     )
 
