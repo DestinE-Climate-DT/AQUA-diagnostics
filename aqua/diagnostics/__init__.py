@@ -1,6 +1,16 @@
 """AQUA Diagnostics Package"""
 
 from .version import __version__
+
+# PEP 810: the public names are bound when first used (ignored by Python < 3.15)
+__lazy_modules__ = [
+    "aqua.diagnostics.teleconnections", "aqua.diagnostics.timeseries", "aqua.diagnostics.lat_lon_profiles",
+    "aqua.diagnostics.histogram", "aqua.diagnostics.biases", "aqua.diagnostics.boxplots", "aqua.diagnostics.ensemble",
+    "aqua.diagnostics.ecmean", "aqua.diagnostics.seaice", "aqua.diagnostics.variability_map",
+    "aqua.diagnostics.ocean_drift", "aqua.diagnostics.ocean_stratification", "aqua.diagnostics.ocean_trends",
+    "aqua.diagnostics.trends",
+]
+
 from .teleconnections import NAO, ENSO, MJO
 from .teleconnections import PlotNAO, PlotENSO, PlotMJO
 from .timeseries import Gregory, SeasonalCycles, Timeseries, PlotTimeseries, PlotSeasonalCycles, PlotGregory

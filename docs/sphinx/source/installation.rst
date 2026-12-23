@@ -4,7 +4,7 @@ Installation
 ============
 
 In this section we will provide a step-by-step guide to install the Python package ``aqua-diagnostics``.
-AQUA-diagnostics is developed and tested with Python 3.14 and it supports Python 3.12,<3.15.
+AQUA-diagnostics is developed and tested with Python 3.15 and it supports Python>=3.12,<3.16.
 
 AQUA-diagnostics extends the AQUA-core package (https://github.com/DestinE-Climate-DT/AQUA), which provides
 the core functionalities required for running diagnostics. In the Conda/Mamba installations below AQUA-core is installed
@@ -33,7 +33,7 @@ This can be achieved with:
 
 .. code-block:: bash
 
-    mamba create -n aquarium -c conda-forge python=3.14 aqua-core esmpy
+    mamba create -n aquarium -c conda-forge python=3.15 aqua-core esmpy
     mamba activate aquarium
     pip install aqua-diagnostics[core]
 
