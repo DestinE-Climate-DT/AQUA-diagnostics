@@ -45,10 +45,12 @@ def filter_region_list(regions_dict, regions_list, domain, logger, valid_domains
                 filtered_regions.append(r)
             else:
                 logger.debug(
-                    f"Region '{r}' doesn't meet the data domain criteria for {domain}, not including in regions_list."
+                    "Region '%s' doesn't meet the data domain criteria for %s, not including in regions_list.",
+                    r,
+                    domain,
                 )
         else:
-            logger.error(f"No region '{r}' defined in regions_dict from yaml. Check this mismatch.")
+            logger.error("No region '%s' defined in regions_dict from yaml. Check this mismatch.", r)
 
     return filtered_regions
 

@@ -283,7 +283,8 @@ The diagnostic produces four types of outputs:
 * Bias maps showing spatial differences between model and reference data
 
 Plots are saved in PDF, PNG, and SVG format by default (see ``SAVE_FORMAT``).
-Data outputs are saved as NetCDF files.
+The CLI saves results as NetCDF files by default. Set ``output.save_netcdf`` to ``false`` to produce figures
+without writing NetCDF files. Set ``output.dpi`` to control the resolution of PNG figures.
 
 Observations
 ------------

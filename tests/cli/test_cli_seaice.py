@@ -93,6 +93,120 @@ class TestMainExecutionFlow:
         mock_plot_cls.assert_not_called()
         mock_plot_2d_cls.assert_not_called()
 
+    @pytest.mark.parametrize("save_netcdf", [True, False])
+    def test_output_options_for_all_products(self, build_config, mock_cluster, mock_si, mocker, save_netcdf):
+        """NetCDF output is optional for models, references and spreads. All plots use the configured DPI."""
+        seaice_cls, plot_cls, map_cls = mock_si
+        seaice = seaice_cls.return_value
+        mocker.patch(f"{CLI_MODULE}.filter_region_list", return_value=["arctic"])
+        seaice.compute_seaice.side_effect = ["ts", ("ref", "std"), "cycle", ("cycle_ref", "cycle_std"), "map", "map_ref"]
+        series = {
+            **BASE_SET,
+            "methods": ["extent"],
+            "varname": {"extent": "siconc"},
+            "references": [{**REFERENCES_TWO[0], "use_for_method": "extent"}],
+            "calc_ref_std": True,
+            "ref_std_freq": "monthly",
+        }
+        config_file = build_config(
+            {
+                "seaice_timeseries": series,
+                "seaice_seasonal_cycle": {**series, "ref_std_freq": "annual"},
+                "seaice_2d_bias": {**BASE_2D_SET, "references": REFERENCES_TWO},
+            },
+            output_overrides={"save_netcdf": save_netcdf, "dpi": 123},
+        )
+
+        main(["--config", config_file])
+
+        calls = seaice.compute_seaice.call_args_list
+        assert [c.kwargs.get("get_seasonal_cycle", False) for c in calls[:4]] == [False, False, True, True]
+        assert [calls[i].kwargs["calc_std_freq"] for i in (1, 3)] == ["monthly", "annual"]
+        assert [c.kwargs["dpi"] for c in plot_cls.call_args_list] == [123, 123]
+        assert [c.kwargs["catalog"] for c in plot_cls.call_args_list] == ["test-catalog"] * 2
+        assert [c.kwargs["monthly_std_ref"] for c in plot_cls.call_args_list] == [["std"], ["cycle_std"]]
+        assert map_cls.call_args.kwargs["dpi"] == 123
+        assert plot_cls.return_value.plot_seaice.call_count == 2
+        map_cls.return_value.plot_2d_seaice.assert_called_once()
+        saved = [(c.args[0], c.kwargs["diagnostic_product"]) for c in seaice.save_netcdf.call_args_list]
+        expected = [
+            ("ts", "timeseries"),
+            ("std", "timeseries_std"),
+            ("ref", "timeseries"),
+            ("cycle", "seasonalcycle"),
+            ("cycle_std", "seasonalcycle_std"),
+            ("cycle_ref", "seasonalcycle"),
+            ("map", "bias"),
+            ("map_ref", "bias"),
+        ]
+        assert saved == (expected if save_netcdf else [])
+
+    def test_failing_dataset_and_reference_are_left_out(self, build_config, mock_cluster, mock_si, mocker):
+        """A failing dataset or reference is left out of the plot, and the others are still plotted."""
+        seaice_cls, plot_cls, map_cls = mock_si
+        mocker.patch(f"{CLI_MODULE}.filter_region_list", return_value=["arctic"])
+        boom = RuntimeError("boom")
+        # timeseries: dataset 1, dataset 2, reference; bias maps: dataset 1, dataset 2, reference
+        seaice_cls.return_value.compute_seaice.side_effect = [boom, "ts", boom, boom, "map", "map_ref"]
+        config_file = build_config(
+            {
+                "seaice_timeseries": {**BASE_SET, "references": REFERENCES_TWO, "calc_ref_std": False},
+                "seaice_2d_bias": {**BASE_2D_SET, "references": REFERENCES_TWO},
+            },
+            datasets=[
+                {"catalog": "c1", "model": "M1", "exp": "e1", "source": "s1"},
+                {"catalog": "c2", "model": "M2", "exp": "e2", "source": "s2"},
+            ],
+        )
+
+        main(["--config", config_file])
+
+        assert plot_cls.call_args.kwargs["monthly_models"] == ["ts"]
+        assert plot_cls.call_args.kwargs["monthly_ref"] == [None, None]
+        plot_cls.return_value.plot_seaice.assert_called_once()
+        assert map_cls.call_args.kwargs["models"] == ["map"]
+        assert map_cls.call_args.kwargs["ref"] == ["map_ref", None]
+        map_cls.return_value.plot_2d_seaice.assert_called_once()
+
+    def test_all_datasets_failing_skip_the_plot(self, build_config, mock_cluster, mock_si):
+        """When every dataset fails, the references are not computed and nothing is plotted."""
+        seaice_cls, plot_cls, map_cls = mock_si
+        seaice_cls.return_value.compute_seaice.side_effect = RuntimeError("boom")
+        config_file = build_config(
+            {
+                "seaice_timeseries": {**BASE_SET, "references": REFERENCES_TWO, "calc_ref_std": False},
+                "seaice_2d_bias": {**BASE_2D_SET, "references": REFERENCES_TWO},
+            }
+        )
+
+        main(["--config", config_file])
+
+        assert seaice_cls.return_value.compute_seaice.call_count == 2  # one dataset per product, no reference
+        plot_cls.assert_not_called()
+        map_cls.assert_not_called()
+
+    def test_failing_plot_does_not_stop_the_next_one(self, build_config, mock_cluster, mock_si):
+        """A failing figure is skipped: the next products are still computed and plotted."""
+        _, plot_cls, map_cls = mock_si
+        plot_cls.return_value.plot_seaice.side_effect = RuntimeError("boom")
+        map_cls.return_value.plot_2d_seaice.side_effect = RuntimeError("boom")
+        config_file = build_config(
+            {
+                "seaice_timeseries": BASE_SET,
+                "seaice_seasonal_cycle": BASE_SET,
+                "seaice_2d_bias": {
+                    **BASE_2D_SET,
+                    "methods": ["fraction", "thickness"],
+                    "varname": {"fraction": "siconc", "thickness": "sithick"},
+                },
+            }
+        )
+
+        main(["--config", config_file])
+
+        assert plot_cls.return_value.plot_seaice.call_count == 2
+        assert map_cls.return_value.plot_2d_seaice.call_count == 2
+
     def test_timeseries_full_pipeline(self, build_config, mock_cluster, mock_si):
         """
         With seaice_timeseries enabled, verify the full execution flow:
