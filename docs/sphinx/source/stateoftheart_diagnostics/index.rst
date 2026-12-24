@@ -254,6 +254,7 @@ Plotting from previous results
 
 Some diagnostics can produce their plots from the NetCDF files written by a previous run, without retrieving or computing anything.
 From the CLI, this is enabled by ``plot_only: true`` in the ``output`` block of the configuration file.
+A missing file is logged as an error, and the plots are made with the results that are available.
 From Python, the diagnostic class provides a ``load()`` method, which populates from the NetCDF files the same attributes as ``run()``,
 so that the plot classes are used in the same way. Results with no file on disk are left untouched.
 ``load()`` must be given the same arguments used to produce the files, such as the variable and the ``reader_kwargs``,
