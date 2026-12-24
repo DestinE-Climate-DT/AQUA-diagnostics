@@ -198,8 +198,8 @@ For example, save the following configuration as ``config-trends.yaml``:
 To plot previously saved coefficients, set ``plot_only: true`` in ``output`` and
 use the same output directory, dataset identity, realization, analysis dates,
 regions and ``dim_mean`` settings as the original run. The CLI loads the saved
-coefficients without retrieving the source data or fitting again. A region
-without a coefficient file is skipped with a warning.
+coefficients without retrieving the source data or fitting again. A missing
+coefficient file is logged as an error and only its region is skipped.
 
 Output
 ------

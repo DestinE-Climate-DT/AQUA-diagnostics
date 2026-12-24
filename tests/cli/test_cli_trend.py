@@ -190,7 +190,7 @@ def test_failing_region_is_skipped(build_config, mock_cluster, mock_trend, dim_m
     instance.save_netcdf.assert_called_once()
 
 
-def test_missing_plot_only_output_skips_only_its_region(build_config, mock_cluster, mock_trend):
+def test_missing_plot_only_output_skips_only_its_region(build_config, mock_cluster, mock_trend, caplog):
     config = build_config({"trends": BASE_CONFIG}, output_overrides={"plot_only": True})
     trend_cls, plot_cls = mock_trend
     instance = trend_cls.return_value
@@ -203,6 +203,8 @@ def test_missing_plot_only_output_skips_only_its_region(build_config, mock_clust
     instance.load.side_effect = load
     main(["--config", config])
     plot_cls.return_value.plot_trend.assert_called_once()
+    # Reported as an error, which the aqua analysis report collects
+    assert "in region tropics: NoDataError: No trend results found" in caplog.text
 
 
 def test_failing_plot_skips_only_its_variable(build_config, mock_cluster, mock_trend):
