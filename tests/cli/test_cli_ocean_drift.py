@@ -95,6 +95,8 @@ class TestMainExecutionFlow:
         for call in mock_hov_instance.load.call_args_list:
             assert call.kwargs["regions"] == ["global_ocean"]
             assert call.kwargs["anomaly_ref"] == "t0"
+            # Only a plot only run expects the files: after a run the results are in memory anyway
+            assert call.kwargs["expect_netcdf"] is output.get("plot_only", False)
         mock_plot_cls.assert_called_once()
 
     def test_plot_only_without_results(self, build_config, mock_cluster, mock_od):

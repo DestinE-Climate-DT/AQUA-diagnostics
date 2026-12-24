@@ -242,11 +242,12 @@ def test_load_other_period(hovmoller_result, hovmoller_config):
     assert consumer.processed_data == {}
 
 
-def test_load_nothing_on_disk(tmp_path):
+def test_load_nothing_on_disk(tmp_path, caplog):
     """With no files to read, the results are left as they are instead of being wiped."""
     consumer = _consumer()
-    consumer.load(outputdir=tmp_path, regions=["sss"], anomaly_ref="t0")
+    consumer.load(outputdir=tmp_path, regions=["sss"], anomaly_ref="t0", expect_netcdf=True)
     assert consumer.processed_data == {}
+    assert "ERROR" in [record.levelname for record in caplog.records]
 
     # A load that finds nothing must not destroy what a run has just computed
     computed = [xr.Dataset()]

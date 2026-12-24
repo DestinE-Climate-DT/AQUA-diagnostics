@@ -254,7 +254,7 @@ def test_compute_climatology_rejects_unknown_value(monthly_dataset):
         ("strat_map_result", "map_region", True, ["mld"]),
     ],
 )
-def test_load_roundtrip(request, strat_config, result_fixture, region_key, mld, variables):
+def test_load_roundtrip(request, strat_config, result_fixture, region_key, mld, variables, caplog):
     """A run that only plots finds on disk exactly what the CLI hands to the plots after a run.
 
     The consumer never retrieves: catalog, realization and region name are rebuilt without data access.
@@ -280,5 +280,6 @@ def test_load_roundtrip(request, strat_config, result_fixture, region_key, mld, 
     # A file written for another period is not loaded, and does not wipe what is already in memory
     other = Stratification(**consumer_init, startdate=producer.startdate, enddate="1991-12-01")
     other.processed_data[key] = produced
-    other.load(**load_args)
+    other.load(**load_args, expect_netcdf=True)
     assert other.processed_data[key] is produced
+    assert "ERROR" in [record.levelname for record in caplog.records]
