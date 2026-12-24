@@ -16,6 +16,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from aqua.core.exceptions import NoDataError
 from aqua.core.util import to_list
 from aqua.diagnostics.base import DiagnosticCLI, get_diagnostic_configpath, load_var_config, template_parse_arguments
 from aqua.diagnostics.trends import PlotTrends, Trends
@@ -124,16 +125,7 @@ def _process_dataset(cli, dataset, config, variables, dim_mean):
 
             if diagnostic.trend_coef is None:
                 reason = ", and plot_only is true so nothing was computed" if cli.plot_only else ""
-                cli.logger.warning(
-                    "No trend results found in %s for dataset %s/%s/%s in region %s%s, skipping the plots",
-                    cli.outputdir,
-                    dataset["model"],
-                    dataset["exp"],
-                    dataset["source"],
-                    region or "global",
-                    reason,
-                )
-                continue
+                raise NoDataError(f"No trend results found in {cli.outputdir}{reason}")
             _plot(cli, diagnostic, diagnostic.trend_coef, config, variables, region)
         except Exception as e:
             cli.log_failure(
