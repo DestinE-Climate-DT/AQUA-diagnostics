@@ -81,6 +81,7 @@ def process_dataset(cli, dataset, var_name, var_config, diag_config, region, is_
             standard_name=standard_name,
             outputdir=cli.outputdir,
             reader_kwargs=dataset.get("reader_kwargs") or {},
+            expect_netcdf=cli.plot_only,
         )
 
     return histogram
