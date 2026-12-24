@@ -183,6 +183,9 @@ class TestMainExecutionFlow:
             assert call.kwargs["save_netcdf"] is saves
         # Loading unsaved results would replace them with an older file on disk
         assert mock_hist_instance.load.call_count == (2 if loads else 0)
+        for call in mock_hist_instance.load.call_args_list:
+            # Only a plot only run expects the files: after a run the results are in memory anyway
+            assert call.kwargs["expect_netcdf"] is output.get("plot_only", False)
         mock_plot_cls.assert_called_once()
 
     def test_plot_only_without_results(self, build_config, mock_cluster, mock_hist):

@@ -102,6 +102,8 @@ class TestMainExecutionFlow:
         # load needs the climatologies too, to address the files run writes
         for call in inst.load.call_args_list:
             assert call.kwargs["climatology"] == ["annual"]
+            # Only a plot only run expects the files: after a run the results are in memory anyway
+            assert call.kwargs["expect_netcdf"] is output.get("plot_only", False)
         mock_os["PlotStratification"].return_value.plot_stratification.assert_called_once()
         mock_os["PlotMLD"].return_value.plot_mld.assert_called_once()
 

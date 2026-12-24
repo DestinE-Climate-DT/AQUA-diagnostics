@@ -66,7 +66,7 @@ class TestHistogram:
 
     # "io" resolves to "Indian Ocean", whose space the filename drops
     @pytest.mark.parametrize("region, standard_name", [(None, None), ("io", "skin_temperature")])
-    def test_save_load_round_trip(self, tmp_path, region, standard_name):
+    def test_save_load_round_trip(self, tmp_path, region, standard_name, caplog):
         """A fresh instance that never retrieved anything gets back the saved histogram (plot-only runs)."""
         dates = {"startdate": "1990-01-01", "enddate": "1991-12-31"}
         hist = Histogram(**MODEL, **dates, region=region, bins=50, loglevel=loglevel)
@@ -78,8 +78,9 @@ class TestHistogram:
 
         # A histogram computed over another period is not loaded
         other = Histogram(**MODEL, startdate="1991-01-01", enddate="1991-12-31", region=region, loglevel=loglevel)
-        other.load(var="skt", standard_name=standard_name, outputdir=tmp_path)
+        other.load(var="skt", standard_name=standard_name, outputdir=tmp_path, expect_netcdf=True)
         assert other.histogram_data is None
+        assert "ERROR" in [record.levelname for record in caplog.records]
 
         # As in the CLI with overwrite=False: the existing file is kept and loaded back over a rerun of the same period...
         rerun = Histogram(**MODEL, **dates, region=region, bins=10, loglevel=loglevel)

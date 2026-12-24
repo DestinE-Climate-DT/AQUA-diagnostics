@@ -92,6 +92,7 @@ def main(argv=None):
                     mld=False,
                     outputdir=cli.outputdir,
                     reader_kwargs=dataset.get("reader_kwargs") or {},
+                    expect_netcdf=cli.plot_only,
                 )
             if "references" in config_dict:
                 logger.info("Processing reference data")
@@ -120,6 +121,7 @@ def main(argv=None):
                         mld=False,
                         outputdir=cli.outputdir,
                         reader_kwargs=reference.get("reader_kwargs") or {},
+                        expect_netcdf=cli.plot_only,
                     )
             else:
                 obs_stratification = None
@@ -180,6 +182,7 @@ def main(argv=None):
                     mld=True,
                     outputdir=cli.outputdir,
                     reader_kwargs=dataset.get("reader_kwargs") or {},
+                    expect_netcdf=cli.plot_only,
                 )
             if "references" in config_dict:
                 logger.info("Processing reference data")
@@ -207,6 +210,7 @@ def main(argv=None):
                         mld=True,
                         outputdir=cli.outputdir,
                         reader_kwargs=reference.get("reader_kwargs") or {},
+                        expect_netcdf=cli.plot_only,
                     )
             else:
                 obs_stratification = None

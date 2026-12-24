@@ -80,7 +80,11 @@ def main(argv=None):
                 # without saving them are already in memory, and older files must not replace them.
                 if cli.plot_only or cli.save_netcdf:
                     data_hovmoller.load(
-                        regions=regions, anomaly_ref=anomaly_ref, outputdir=cli.outputdir, reader_kwargs=reader_kwargs
+                        regions=regions,
+                        anomaly_ref=anomaly_ref,
+                        outputdir=cli.outputdir,
+                        reader_kwargs=reader_kwargs,
+                        expect_netcdf=cli.plot_only,
                     )
             except Exception as e:
                 logger.error("Error processing regions %s: %s", regions, e)
