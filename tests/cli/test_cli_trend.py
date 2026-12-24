@@ -148,7 +148,7 @@ def test_plot_only_plots_the_configured_variables(build_config, mock_cluster, mo
 def test_plot_only_locates_regional_mean_files(build_config, mock_cluster, mock_trend, mocker):
     # Real horizontal-file plotting is covered by test_plot_only_reads_real_coefficients.
     config = build_config(
-        {"trends": {**BASE_CONFIG, "dim_mean": "lon", "plot": False}},
+        {"trends": {**BASE_CONFIG, "dim_mean": "lon"}},
         output_overrides={"plot_only": True},
     )
     main(["--config", config, "--realization", "r3"])
@@ -222,6 +222,7 @@ def test_non_horizontal_output_can_be_saved_without_plotting(build_config, mock_
     config = build_config({"trends": {**BASE_CONFIG, "plot": False}})
     main(["--config", config])
     assert mock_trend[0].return_value.save_netcdf.call_count == 2
+    mock_trend[0].return_value.load.assert_not_called()
     mock_trend[1].assert_not_called()
 
 

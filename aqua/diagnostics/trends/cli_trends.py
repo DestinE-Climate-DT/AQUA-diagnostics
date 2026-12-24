@@ -37,7 +37,7 @@ def parse_arguments(args):
 
 def _plot(cli, diagnostic, coefficients, config, variables, region):
     """Plot the horizontal fields of the configured variables according to output settings."""
-    if not config.get("plot", True) or not cli.save_format:
+    if not cli.save_format:
         return
 
     plotter = PlotTrends(
@@ -117,6 +117,10 @@ def _process_dataset(cli, dataset, config, variables, dim_mean):
                     diagnostic.trend_coef = diagnostic.compute_trend(region=region, dim_mean=dim_mean)
                 if cli.save_netcdf:
                     diagnostic.save_netcdf(outputdir=cli.outputdir, overwrite=cli.overwrite)
+
+            # The results are loaded only to be plotted
+            if not config.get("plot", True):
+                continue
 
             # Populate from the netcdf file, written just now or by a previous run. Results computed
             # without saving them are already in memory, and an older file must not replace them.

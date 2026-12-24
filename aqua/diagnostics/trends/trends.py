@@ -234,6 +234,7 @@ class Trends(Diagnostic):
         diagnostic_product: str = "trend",
         outputdir: str = ".",
         region: str = None,
+        regions_file_path: str = None,
         dim_mean=None,
         reader_kwargs: dict = None,
     ):
@@ -247,6 +248,7 @@ class Trends(Diagnostic):
             diagnostic_product (str, optional): Product type for filenames. Defaults to 'trend'.
             outputdir (str, optional): Directory where the data was saved. Defaults to the current directory.
             region (str, optional): Region of the saved trend. Defaults to None, the global domain.
+            regions_file_path (str, optional): Custom regions YAML. Defaults to the centralized AQUA regions file.
             dim_mean (str or list, optional): Dimension(s) averaged before the fit, if any.
             reader_kwargs (dict, optional): The Reader keyword arguments of the run, to match its realization.
         """
@@ -254,7 +256,7 @@ class Trends(Diagnostic):
         # Same keys as save_netcdf, otherwise the file is not found: the region is named after its
         # long name, which is resolved here without any data access
         extra_keys = {}
-        region = self._set_region(region=region)[0]
+        region = self._set_region(region=region, regions_file_path=regions_file_path)[0]
         if region is not None:
             extra_keys["region"] = region
         if dim_mean is not None:
