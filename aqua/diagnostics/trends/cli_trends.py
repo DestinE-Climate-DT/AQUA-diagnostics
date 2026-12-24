@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from aqua.core.exceptions import NoDataError
-from aqua.core.util import DEFAULT_REALIZATION, to_list
+from aqua.core.util import to_list
 from aqua.diagnostics.base import DiagnosticCLI, get_diagnostic_configpath, load_var_config, template_parse_arguments
 from aqua.diagnostics.trends import PlotTrends, Trends
 
@@ -35,12 +35,9 @@ def parse_arguments(args):
     return template_parse_arguments(parser).parse_args(args)
 
 
-def _save_and_plot(cli, diagnostic, coefficients, config, region):
-    """Write coefficients and plot horizontal fields according to output settings."""
-    if cli.save_netcdf and not cli.plot_only:
-        diagnostic.save_netcdf(data=coefficients, outputdir=cli.outputdir, overwrite=cli.overwrite)
-
-    if not config.get("plot", True) or not cli.save_format:
+def _plot(cli, diagnostic, coefficients, config, variables, region):
+    """Plot the horizontal fields of the configured variables according to output settings."""
+    if not cli.save_format:
         return
 
     plotter = PlotTrends(
@@ -53,7 +50,18 @@ def _save_and_plot(cli, diagnostic, coefficients, config, region):
     plot_params = config.get("plot_params") or {}
     default_params = plot_params.get("default") or {}
     # Plots: the netCDF are already saved, so a failure here only skips that figure
-    for var in coefficients.data_vars:
+    for var in variables:
+        # The variables are not in the filename: a file may hold more or fewer of them than the configuration
+        if var not in coefficients.data_vars:
+            cli.logger.warning(
+                "Variable %s not found in the trend results of dataset %s/%s/%s in region %s, skipping its plot",
+                var,
+                diagnostic.model,
+                diagnostic.exp,
+                diagnostic.source,
+                region or "global",
+            )
+            continue
         var_params = {**default_params, **(plot_params.get(var) or {})}
         try:
             plotter.plot_trend(var=var, **var_params, overwrite=cli.overwrite, save_format=cli.save_format, dpi=cli.dpi)
@@ -80,66 +88,49 @@ def _process_dataset(cli, dataset, config, variables, dim_mean):
     diagnostic_name = config.get("diagnostic_name", "trends")
     diagnostic = Trends(**dataset_args, diagnostic_name=diagnostic_name, loglevel=cli.loglevel)
 
-    if cli.plot_only:
-        diagnostic.realization = reader_kwargs.get("realization", DEFAULT_REALIZATION)
-        # A missing file skips only its region
-        for region in regions:
-            try:
-                region_name, _, _ = diagnostic._set_region(region=region)
-                extra_keys = {}
-                if region_name is not None:
-                    extra_keys["region"] = region_name
-                if dim_mean is not None:
-                    extra_keys["dim_mean"] = "_".join(to_list(dim_mean))
-                coefficients = diagnostic.load_netcdf(
-                    diagnostic=diagnostic_name,
-                    diagnostic_product="trend",
-                    outputdir=cli.outputdir,
-                    extra_keys=extra_keys,
-                    startdate=dataset_args["startdate"],
-                    enddate=dataset_args["enddate"],
-                    expect_netcdf=True,
-                )
-                if coefficients is None:
-                    raise NoDataError(
-                        f"No saved trend coefficients found for {dataset['model']} {dataset['exp']} in {region}."
-                    )
-                _save_and_plot(cli, diagnostic, coefficients[variables], config, region)
-            except Exception as e:
-                cli.log_failure(
-                    e,
-                    "dataset %s/%s/%s for %s in region %s",
-                    dataset["model"],
-                    dataset["exp"],
-                    dataset["source"],
-                    ", ".join(variables),
-                    region or "global",
-                )
-        return
-
-    units = {}
-    for var in variables:
-        var_config, _ = load_var_config(cli.config_dict, var, diagnostic="trends")
-        if var_config.get("units"):
-            units[var] = var_config["units"]
-    diagnostic.retrieve(var=variables, reader_kwargs=reader_kwargs, units=units)
-    if dim_mean is None:
-        coefficients = diagnostic.compute_trend()
-        # Execute once at output time; regional selection also gets concrete coordinates.
-        if cli.save_netcdf or (config.get("plot", True) and cli.save_format):
-            coefficients = coefficients.compute()
+    if not cli.plot_only:
+        units = {}
+        for var in variables:
+            var_config, _ = load_var_config(cli.config_dict, var, diagnostic="trends")
+            if var_config.get("units"):
+                units[var] = var_config["units"]
+        diagnostic.retrieve(var=variables, reader_kwargs=reader_kwargs, units=units)
+        if dim_mean is None:
+            coefficients = diagnostic.compute_trend()
+            # Execute once at output time; regional selection also gets concrete coordinates.
+            if cli.save_netcdf or (config.get("plot", True) and cli.save_format):
+                coefficients = coefficients.compute()
 
     # A failing region is skipped and the others are saved and plotted
     for region in regions:
         try:
-            if dim_mean is None:
-                regional = (
-                    coefficients if region is None else diagnostic.select_region(data=coefficients, region=region)["data"]
-                )
-            else:
-                # A dimensional mean depends on the region and must precede each fit.
-                regional = diagnostic.compute_trend(region=region, dim_mean=dim_mean)
-            _save_and_plot(cli, diagnostic, regional, config, region)
+            # One instance serves all the regions and load leaves the results untouched if the file is missing:
+            # each region starts without results, so that it never plots those of the previous one
+            diagnostic.trend_coef = None
+            if not cli.plot_only:
+                if dim_mean is None:
+                    diagnostic.trend_coef = (
+                        coefficients if region is None else diagnostic.select_region(data=coefficients, region=region)["data"]
+                    )
+                else:
+                    # A dimensional mean depends on the region and must precede each fit.
+                    diagnostic.trend_coef = diagnostic.compute_trend(region=region, dim_mean=dim_mean)
+                if cli.save_netcdf:
+                    diagnostic.save_netcdf(outputdir=cli.outputdir, overwrite=cli.overwrite)
+
+            # The results are loaded only to be plotted
+            if not config.get("plot", True):
+                continue
+
+            # Populate from the netcdf file, written just now or by a previous run. Results computed
+            # without saving them are already in memory, and an older file must not replace them.
+            if cli.plot_only or cli.save_netcdf:
+                diagnostic.load(outputdir=cli.outputdir, region=region, dim_mean=dim_mean, reader_kwargs=reader_kwargs)
+
+            if diagnostic.trend_coef is None:
+                reason = ", and plot_only is true so nothing was computed" if cli.plot_only else ""
+                raise NoDataError(f"No trend results found in {cli.outputdir}{reason}")
+            _plot(cli, diagnostic, diagnostic.trend_coef, config, variables, region)
         except Exception as e:
             cli.log_failure(
                 e,

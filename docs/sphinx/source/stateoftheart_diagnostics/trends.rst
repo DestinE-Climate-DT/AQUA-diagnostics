@@ -111,6 +111,18 @@ The retrieved data can be reused for multiple regions. Without ``dim_mean``, the
 CLI computes the pointwise trend once and selects the requested regions afterwards.
 With ``dim_mean``, the area-weighted mean is computed before the fit for each region.
 
+Instead of calling ``run()``, the trend coefficients of a previous run can be read back from its NetCDF file
+(see :ref:`diagnostics-plot-only`):
+
+.. code-block:: python
+
+    trend.load(outputdir='./output', region='tropics')
+
+.. note::
+
+    The region and ``dim_mean``, if used, take part in the filename and must be given to ``load()``.
+    If ``startdate`` or ``enddate`` is set, the file is loaded only if it was computed over the same period.
+
 CLI usage
 ---------
 

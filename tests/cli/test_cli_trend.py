@@ -30,8 +30,6 @@ def mock_trend(mocker):
     instance.diagnostic_name = "trends"
     instance.compute_trend.return_value = coefficients
     instance.select_region.side_effect = lambda data, region: {"data": data.copy(), "region": region}
-    instance._set_region.side_effect = lambda region: ("Tropics" if region == "tropics" else region, None, None)
-    instance.load_netcdf.return_value = coefficients
     return trend_cls, plot_cls
 
 
@@ -113,18 +111,44 @@ def test_per_variable_units_and_plot_params(build_config, mock_cluster, mock_tre
     }
 
 
-def test_plotting_without_saving_coefficients(build_config, mock_cluster, mock_trend):
-    config = build_config({"trends": BASE_CONFIG}, output_overrides={"save_netcdf": False})
-    main(["--config", config])
+@pytest.mark.parametrize(
+    "output, runs, saves, loads",
+    [
+        ({}, True, True, True),  # compute, save and plot from the file just written
+        ({"save_netcdf": False}, True, False, False),  # compute and plot from memory only
+        ({"plot_only": True}, False, False, True),  # no evaluation, plot from a previous file
+    ],
+)
+def test_plot_only_and_save_netcdf(build_config, mock_cluster, mock_trend, output, runs, saves, loads):
+    """plot_only skips the evaluation, save_netcdf only decides whether the results are written."""
     trend_cls, plot_cls = mock_trend
-    trend_cls.return_value.save_netcdf.assert_not_called()
+    instance = trend_cls.return_value
+    instance.load.side_effect = lambda **kwargs: setattr(instance, "trend_coef", instance.compute_trend.return_value)
+    main(["--config", build_config({"trends": BASE_CONFIG}, output_overrides=output)])
+    assert instance.retrieve.call_count == (1 if runs else 0)
+    assert instance.save_netcdf.call_count == (2 if saves else 0)
+    # Loading unsaved results would replace them with an older file on disk
+    assert instance.load.call_count == (2 if loads else 0)
+    # One figure per region, whatever the source of the results
     assert plot_cls.return_value.plot_trend.call_count == 2
 
 
-def test_plot_only_locates_regional_mean_files(build_config, mock_cluster, mock_trend):
+def test_plot_only_plots_the_configured_variables(build_config, mock_cluster, mock_trend, caplog):
+    """Other variables in the file are not plotted, and a missing one is reported without stopping the others."""
+    trend_cls, plot_cls = mock_trend
+    instance = trend_cls.return_value
+    saved = instance.compute_trend.return_value
+    instance.load.side_effect = lambda **kwargs: setattr(instance, "trend_coef", saved.assign(pr=saved.tas))
+    trends = {**BASE_CONFIG, "var": ["missing", "tas"], "regions": [None]}
+    main(["--config", build_config({"trends": trends}, output_overrides={"plot_only": True})])
+    assert [call.kwargs["var"] for call in plot_cls.return_value.plot_trend.call_args_list] == ["tas"]
+    assert "Variable missing not found" in caplog.text
+
+
+def test_plot_only_locates_regional_mean_files(build_config, mock_cluster, mock_trend, mocker):
     # Real horizontal-file plotting is covered by test_plot_only_reads_real_coefficients.
     config = build_config(
-        {"trends": {**BASE_CONFIG, "dim_mean": "lon", "plot": False}},
+        {"trends": {**BASE_CONFIG, "dim_mean": "lon"}},
         output_overrides={"plot_only": True},
     )
     main(["--config", config, "--realization", "r3"])
@@ -133,10 +157,9 @@ def test_plot_only_locates_regional_mean_files(build_config, mock_cluster, mock_
     instance.retrieve.assert_not_called()
     instance.compute_trend.assert_not_called()
     instance.save_netcdf.assert_not_called()
-    assert instance.realization == "r3"
-    assert [call.kwargs["extra_keys"] for call in instance.load_netcdf.call_args_list] == [
-        {"dim_mean": "lon"},
-        {"dim_mean": "lon", "region": "Tropics"},
+    assert [call.kwargs for call in instance.load.call_args_list] == [
+        {"outputdir": mocker.ANY, "region": region, "dim_mean": "lon", "reader_kwargs": {"realization": "r3"}}
+        for region in [None, "tropics"]
     ]
     plot_cls.assert_not_called()
 
@@ -167,12 +190,21 @@ def test_failing_region_is_skipped(build_config, mock_cluster, mock_trend, dim_m
     instance.save_netcdf.assert_called_once()
 
 
-def test_missing_plot_only_output_skips_only_its_region(build_config, mock_cluster, mock_trend):
+def test_missing_plot_only_output_skips_only_its_region(build_config, mock_cluster, mock_trend, caplog):
     config = build_config({"trends": BASE_CONFIG}, output_overrides={"plot_only": True})
     trend_cls, plot_cls = mock_trend
-    trend_cls.return_value.load_netcdf.side_effect = [None, trend_cls.return_value.compute_trend.return_value]
+    instance = trend_cls.return_value
+
+    def load(region, **kwargs):
+        # Only the global file exists: the next region must not plot it again
+        if region is None:
+            instance.trend_coef = instance.compute_trend.return_value
+
+    instance.load.side_effect = load
     main(["--config", config])
     plot_cls.return_value.plot_trend.assert_called_once()
+    # Reported as an error, which the aqua analysis report collects
+    assert "in region tropics: NoDataError: No trend results found" in caplog.text
 
 
 def test_failing_plot_skips_only_its_variable(build_config, mock_cluster, mock_trend):
@@ -190,6 +222,7 @@ def test_non_horizontal_output_can_be_saved_without_plotting(build_config, mock_
     config = build_config({"trends": {**BASE_CONFIG, "plot": False}})
     main(["--config", config])
     assert mock_trend[0].return_value.save_netcdf.call_count == 2
+    mock_trend[0].return_value.load.assert_not_called()
     mock_trend[1].assert_not_called()
 
 
@@ -206,14 +239,16 @@ def test_default_shared_template_loads(mock_cluster, mock_trend, mocker):
 
 def test_separate_2d_template_runs_generic_maps(mock_cluster, mock_trend):
     config = REPO_ROOT / "aqua/diagnostics/templates/collections/config-trends-2d.yaml"
-    main(["--config", str(config)])
     trend_cls, plot_cls = mock_trend
+    tas = trend_cls.return_value.compute_trend.return_value.tas
+    trend_cls.return_value.compute_trend.return_value = xr.Dataset({"siconc": tas, "sithick": tas})
+    main(["--config", str(config)])
     assert trend_cls.call_args.kwargs["source"] == "monthly-2d"
     assert trend_cls.call_args.kwargs["regrid"] == "r100"
     trend_cls.return_value.retrieve.assert_called_once_with(
         var=["siconc", "sithick"], reader_kwargs={"chunks": {"time": 12}}, units={}
     )
-    plot_cls.return_value.plot_trend.assert_called_once()
+    assert plot_cls.return_value.plot_trend.call_count == 2
 
 
 @pytest.mark.parametrize("kind,suffix", [("jinja", "j2"), ("legacy", "yaml")], ids=["jinja", "legacy"])
@@ -233,6 +268,8 @@ def test_collection_uses_model_period_and_output_prefix(
         config = rendered
     trend_cls, plot_cls = mock_trend
     trend_cls.return_value.diagnostic_name = collection
+    tas = trend_cls.return_value.compute_trend.return_value.tas
+    trend_cls.return_value.compute_trend.return_value = xr.Dataset({var: tas for var in variables})
     main(
         [
             "--config",
@@ -270,7 +307,7 @@ def test_collection_uses_model_period_and_output_prefix(
     instance.select_region.assert_not_called()
     instance.save_netcdf.assert_called_once()
     assert plot_cls.call_args.kwargs["diagnostic_name"] == collection
-    plot_cls.return_value.plot_trend.assert_called_once()
+    assert plot_cls.return_value.plot_trend.call_count == len(variables)
 
 
 def test_shared_template_remains_usable_by_ocean_cli(mock_cluster, mock_trend, mocker):
