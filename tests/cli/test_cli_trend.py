@@ -133,6 +133,18 @@ def test_plot_only_and_save_netcdf(build_config, mock_cluster, mock_trend, outpu
     assert plot_cls.return_value.plot_trend.call_count == 2
 
 
+def test_plot_only_plots_the_configured_variables(build_config, mock_cluster, mock_trend, caplog):
+    """Other variables in the file are not plotted, and a missing one is reported without stopping the others."""
+    trend_cls, plot_cls = mock_trend
+    instance = trend_cls.return_value
+    saved = instance.compute_trend.return_value
+    instance.load.side_effect = lambda **kwargs: setattr(instance, "trend_coef", saved.assign(pr=saved.tas))
+    trends = {**BASE_CONFIG, "var": ["missing", "tas"], "regions": [None]}
+    main(["--config", build_config({"trends": trends}, output_overrides={"plot_only": True})])
+    assert [call.kwargs["var"] for call in plot_cls.return_value.plot_trend.call_args_list] == ["tas"]
+    assert "Variable missing not found" in caplog.text
+
+
 def test_plot_only_locates_regional_mean_files(build_config, mock_cluster, mock_trend, mocker):
     # Real horizontal-file plotting is covered by test_plot_only_reads_real_coefficients.
     config = build_config(
@@ -224,14 +236,16 @@ def test_default_shared_template_loads(mock_cluster, mock_trend, mocker):
 
 def test_separate_2d_template_runs_generic_maps(mock_cluster, mock_trend):
     config = REPO_ROOT / "aqua/diagnostics/templates/collections/config-trends-2d.yaml"
-    main(["--config", str(config)])
     trend_cls, plot_cls = mock_trend
+    tas = trend_cls.return_value.compute_trend.return_value.tas
+    trend_cls.return_value.compute_trend.return_value = xr.Dataset({"siconc": tas, "sithick": tas})
+    main(["--config", str(config)])
     assert trend_cls.call_args.kwargs["source"] == "monthly-2d"
     assert trend_cls.call_args.kwargs["regrid"] == "r100"
     trend_cls.return_value.retrieve.assert_called_once_with(
         var=["siconc", "sithick"], reader_kwargs={"chunks": {"time": 12}}, units={}
     )
-    plot_cls.return_value.plot_trend.assert_called_once()
+    assert plot_cls.return_value.plot_trend.call_count == 2
 
 
 @pytest.mark.parametrize("kind,suffix", [("jinja", "j2"), ("legacy", "yaml")], ids=["jinja", "legacy"])
@@ -251,6 +265,8 @@ def test_collection_uses_model_period_and_output_prefix(
         config = rendered
     trend_cls, plot_cls = mock_trend
     trend_cls.return_value.diagnostic_name = collection
+    tas = trend_cls.return_value.compute_trend.return_value.tas
+    trend_cls.return_value.compute_trend.return_value = xr.Dataset({var: tas for var in variables})
     main(
         [
             "--config",
@@ -288,7 +304,7 @@ def test_collection_uses_model_period_and_output_prefix(
     instance.select_region.assert_not_called()
     instance.save_netcdf.assert_called_once()
     assert plot_cls.call_args.kwargs["diagnostic_name"] == collection
-    plot_cls.return_value.plot_trend.assert_called_once()
+    assert plot_cls.return_value.plot_trend.call_count == len(variables)
 
 
 def test_shared_template_remains_usable_by_ocean_cli(mock_cluster, mock_trend, mocker):

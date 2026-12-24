@@ -34,8 +34,8 @@ def parse_arguments(args):
     return template_parse_arguments(parser).parse_args(args)
 
 
-def _plot(cli, diagnostic, coefficients, config, region):
-    """Plot horizontal fields according to output settings."""
+def _plot(cli, diagnostic, coefficients, config, variables, region):
+    """Plot the horizontal fields of the configured variables according to output settings."""
     if not config.get("plot", True) or not cli.save_format:
         return
 
@@ -49,7 +49,18 @@ def _plot(cli, diagnostic, coefficients, config, region):
     plot_params = config.get("plot_params") or {}
     default_params = plot_params.get("default") or {}
     # Plots: the netCDF are already saved, so a failure here only skips that figure
-    for var in coefficients.data_vars:
+    for var in variables:
+        # The variables are not in the filename: a file may hold more or fewer of them than the configuration
+        if var not in coefficients.data_vars:
+            cli.logger.warning(
+                "Variable %s not found in the trend results of dataset %s/%s/%s in region %s, skipping its plot",
+                var,
+                diagnostic.model,
+                diagnostic.exp,
+                diagnostic.source,
+                region or "global",
+            )
+            continue
         var_params = {**default_params, **(plot_params.get(var) or {})}
         try:
             plotter.plot_trend(var=var, **var_params, overwrite=cli.overwrite, save_format=cli.save_format, dpi=cli.dpi)
@@ -123,7 +134,7 @@ def _process_dataset(cli, dataset, config, variables, dim_mean):
                     reason,
                 )
                 continue
-            _plot(cli, diagnostic, diagnostic.trend_coef, config, region)
+            _plot(cli, diagnostic, diagnostic.trend_coef, config, variables, region)
         except Exception as e:
             cli.log_failure(
                 e,
