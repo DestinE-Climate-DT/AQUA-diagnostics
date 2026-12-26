@@ -29,6 +29,7 @@ class PlotStratification:
 
         Args:
             data (xr.Dataset): Dataset containing stratification variables to plot.
+                Optional ``{var}_std`` fields are used for ±1σ uncertainty shading.
             obs (xr.Dataset, optional): Observational dataset for comparison. Default is None.
             diagnostic_name (str, optional): Name of the diagnostic. Default is "ocean_stratification".
             vert_coord (str, optional): Vertical coordinate name. Default is DEFAULT_OCEAN_VERT_COORD.

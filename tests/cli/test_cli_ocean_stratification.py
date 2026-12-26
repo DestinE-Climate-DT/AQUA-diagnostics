@@ -41,7 +41,7 @@ class TestMainExecutionFlow:
             "PlotStratification": mocker.patch(f"{CLI_MODULE}.PlotStratification"),
             "PlotMLD": mocker.patch(f"{CLI_MODULE}.PlotMLD"),
         }
-        # Allow data[["thetao", "so", "rho"]] and data[["mld"]] in CLI.
+        # Allow data[["mld"]] in the MLD CLI path.
         data = mocker.MagicMock()
         mocks["Stratification"].return_value.data = data
         mocks["Stratification"].return_value.processed_data = {("global_ocean", "annual"): data}
@@ -72,6 +72,10 @@ class TestMainExecutionFlow:
         strat_cls = mock_os["Stratification"]
         assert strat_cls.call_count == 4
         assert strat_cls.return_value.run.call_count == 4
+        plot_kwargs = mock_os["PlotStratification"].call_args.kwargs
+        processed = strat_cls.return_value.processed_data[("global_ocean", "annual")]
+        assert plot_kwargs["data"] is processed
+        assert plot_kwargs["obs"] is processed
         mock_os["PlotStratification"].return_value.plot_stratification.assert_called_once()
         mock_os["PlotMLD"].return_value.plot_mld.assert_called_once()
 
