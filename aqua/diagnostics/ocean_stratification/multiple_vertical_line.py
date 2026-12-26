@@ -9,6 +9,24 @@ from aqua.core.util import grid_figure_size
 from aqua.diagnostics.base.defaults import DEFAULT_OCEAN_VERT_COORD
 
 
+def _shade_uncertainty(ax, dataset, var, vert_coord, color):
+    """Shade ±1σ around a vertical profile when ``{var}_std`` is present."""
+    std_name = f"{var}_std"
+    if std_name not in dataset:
+        return
+    mean = dataset[var].squeeze()
+    std = dataset[std_name].squeeze()
+    ax.fill_betweenx(
+        mean[vert_coord].values,
+        (mean - std).values,
+        (mean + std).values,
+        color=color,
+        alpha=0.3,
+        linewidth=0,
+        zorder=1,
+    )
+
+
 def plot_multi_vertical_lines(
     data_list: list,
     ref_data_list: list,
@@ -91,6 +109,9 @@ def plot_multi_vertical_lines(
                 fig=fig,
                 loglevel=loglevel,
             )
+            _shade_uncertainty(ax, data_list[j], var, vert_coord, ax.lines[0].get_color())
+            if ref_data_list:
+                _shade_uncertainty(ax, ref_data_list[j], var, vert_coord, "black")
             for line in ax.lines:
                 line.set_linewidth(2)
             if titles:

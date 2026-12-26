@@ -103,7 +103,7 @@ def stratification_plot(strat_dimean_result):
     they are written by save_netcdf, so the plot has to describe it from its variable attributes.
     """
     strat, tmp_path = strat_dimean_result
-    data = strat.data[["thetao", "so", "rho"]]
+    data = strat.data
     obs = data * 1.2
     obs.attrs = {k: v for k, v in obs.attrs.items() if k not in ("model", "exp")}
     PlotStratification(
@@ -208,6 +208,34 @@ def test_plot_output(request, plot_fixture, product, region, ext):
     tmp_path = request.getfixturevalue(plot_fixture)
     path = Path(tmp_path) / ext / f"{PLOT_STEM.format(product=product, region=region)}.{ext}"
     assert_nonempty(path)
+
+
+def _stratification_plotter(data, obs=None):
+    """Build PlotStratification with the climatology label that set_description reads."""
+    plot = PlotStratification(data=data, obs=obs, loglevel=loglevel)
+    plot.clim_time = data.attrs.get("AQUA_stratification_climatology", "Total")
+    return plot
+
+
+def test_description_mentions_uncertainty_when_std_present(strat_dimean_result):
+    """The caption names the ±1σ bands when the profile dataset carries temporal std."""
+    strat, _ = strat_dimean_result
+    plot = _stratification_plotter(strat.data, obs=strat.data * 1.2)
+    plot.set_description()
+
+    assert "±1σ uncertainty bands" in plot.description
+    assert plot.vars == ["thetao", "so", "rho"]
+
+
+def test_description_omits_uncertainty_without_std(strat_dimean_result):
+    """Profiles without std keep the original caption, with no uncertainty sentence."""
+    strat, _ = strat_dimean_result
+    data = strat.data[["thetao", "so", "rho"]]
+    plot = _stratification_plotter(data, obs=data * 1.2)
+    plot.set_description()
+
+    assert "uncertainty" not in plot.description
+    assert plot.description.endswith(".")
 
 
 def _bare_stratification(data, climatology):
