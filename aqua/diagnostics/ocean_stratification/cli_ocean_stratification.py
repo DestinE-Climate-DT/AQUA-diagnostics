@@ -137,8 +137,8 @@ def main(argv=None):
                         climatology,
                     )
                 strat_plot = PlotStratification(
-                    data=model_data[["thetao", "so", "rho"]],
-                    obs=(obs_data[["thetao", "so", "rho"]] if obs_data is not None else None),
+                    data=model_data,
+                    obs=obs_data,
                     diagnostic_name=diagnostic_name,
                     vert_coord=vert_coord,
                     outputdir=cli.outputdir,

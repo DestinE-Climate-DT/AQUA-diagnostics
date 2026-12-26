@@ -29,6 +29,7 @@ class PlotStratification:
 
         Args:
             data (xr.Dataset): Dataset containing stratification variables to plot.
+                Optional ``{var}_std`` fields are used for ±1σ uncertainty shading.
             obs (xr.Dataset, optional): Observational dataset for comparison. Default is None.
             diagnostic_name (str, optional): Name of the diagnostic. Default is "ocean_stratification".
             vert_coord (str, optional): Vertical coordinate name. Default is DEFAULT_OCEAN_VERT_COORD.
@@ -44,7 +45,7 @@ class PlotStratification:
 
         self.diagnostic = diagnostic_name
         self.vert_coord = vert_coord
-        self.vars = list(self.data.data_vars)
+        self.vars = [var for var in self.data.data_vars if not var.endswith("_std")]
         self.logger.debug("Variables in data: %s", self.vars)
 
         self.catalog = self.data[self.vars[0]].AQUA_catalog
@@ -234,6 +235,10 @@ class PlotStratification:
                 self.description += (
                     f" (from {time_to_string(obs_startdate, format='%Y-%m')} to {time_to_string(obs_enddate, format='%Y-%m')})"
                 )
+        if any(f"{var}_std" in self.data for var in self.vars) or (
+            self.obs is not None and any(f"{var}_std" in self.obs for var in self.vars)
+        ):
+            self.description += ". Shaded areas represent ±1σ uncertainty bands"
         self.description += "."
 
     def save_plot(
