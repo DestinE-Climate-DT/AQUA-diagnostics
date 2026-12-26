@@ -25,6 +25,7 @@ Complete list:
 - Diagnostic base: `retrieve` raises `NoDataError` instead of `ValueError` when no data is found (#563)
 - CI: a manually launched conda relock relocks the branch selected in the Actions tab instead of always `main` (#592)
 - Ocean3d, Ensemble: centralized legend in drift, stratification and ensemble timeseries; one set of coordinate labels on MLD maps (#620)
+- Ocean3d: stratification profiles store temporal std and plot ±1σ uncertainty bands (#665)
 - VariabilityMap: new tool for the standard deviation along time of any 2D variable, replacing `SshVariabilityCompute` and `SshVariabilityPlot` (#207)
 - Ensemble: `aqua analysis ensemble` reads the configuration files of the diagnostics, with its plot settings in an `ensemble_plot` block, and writes its outputs with the folders and names of the realizations (#625)
 
