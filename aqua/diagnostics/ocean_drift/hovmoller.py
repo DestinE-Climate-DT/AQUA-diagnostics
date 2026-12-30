@@ -158,6 +158,7 @@ class Hovmoller(Diagnostic):
         regions: str | list = None,
         anomaly_ref: str | list = None,
         reader_kwargs: dict = {},
+        expect_netcdf: bool = False,
     ):
         """Populate the processed data from the netcdf files written by a previous run.
 
@@ -171,6 +172,7 @@ class Hovmoller(Diagnostic):
             regions (str, list, or None, optional): Region(s) given to run. None means global evaluation.
             anomaly_ref (str, list or None, optional): Reference for anomaly calculation given to run.
             reader_kwargs (dict, optional): The Reader keyword arguments of the run, to match its realization.
+            expect_netcdf (bool, optional): If True, a missing file is logged as an error instead of info. Defaults to False.
 
         """
         self.realization = reader_kwargs.get("realization", DEFAULT_REALIZATION)
@@ -192,6 +194,7 @@ class Hovmoller(Diagnostic):
                     extra_keys={"region": info["region_name"], "ocean_drift_type": drift_type},
                     startdate=self.startdate,
                     enddate=self.enddate,
+                    expect_netcdf=expect_netcdf,
                 )
                 if data is not None:
                     processed.append(data)

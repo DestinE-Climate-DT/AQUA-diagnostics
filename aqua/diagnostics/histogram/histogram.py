@@ -223,7 +223,14 @@ class Histogram(Diagnostic):
             extra_keys=extra_keys,
         )
 
-    def load(self, var: str, standard_name: str = None, outputdir: str = "./", reader_kwargs: dict = None):
+    def load(
+        self,
+        var: str,
+        standard_name: str = None,
+        outputdir: str = "./",
+        reader_kwargs: dict = None,
+        expect_netcdf: bool = False,
+    ):
         """
         Populate the histogram from the netcdf file written by a previous run.
 
@@ -236,6 +243,7 @@ class Histogram(Diagnostic):
             standard_name (str, optional): The standard name of the variable, if one was used to compute it.
             outputdir (str, optional): The directory where the data was saved. Default is './'.
             reader_kwargs (dict, optional): The Reader keyword arguments of the run, to match its realization.
+            expect_netcdf (bool, optional): If True, a missing file is logged as an error instead of info. Defaults to False.
         """
         self.realization = (reader_kwargs or {}).get("realization", DEFAULT_REALIZATION)
 
@@ -253,6 +261,7 @@ class Histogram(Diagnostic):
             as_dataarray=True,
             startdate=self.startdate,
             enddate=self.enddate,
+            expect_netcdf=expect_netcdf,
         )
         if data is not None:
             self.histogram_data = data

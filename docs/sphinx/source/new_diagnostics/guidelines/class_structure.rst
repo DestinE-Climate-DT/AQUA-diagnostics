@@ -68,6 +68,8 @@ Each diagnostic class must:
   Pass the ``startdate`` and ``enddate`` of the instance to ``load_netcdf()``, so that results computed over another period
   are not loaded in place of the requested ones. A standard deviation has its own period: pass its dates with ``std=True``.
   Results with no file on disk should be left untouched, so that ``load()`` can be called both before and after ``run()``.
+  Accept ``expect_netcdf`` and pass it to ``load_netcdf()``: the CLI sets it to ``cli.plot_only``, so that a plot only run
+  logs each missing file as an error.
 
 Comparison and Plot Classes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^

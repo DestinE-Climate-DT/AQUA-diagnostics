@@ -11,6 +11,7 @@ Main changes:
 2. Require aqua-core>=1.3.2 and support Python 3.15, with lazy imports of the tools (#663)
 
 Complete list:
+- Histogram, Ocean Drift and Ocean Stratification: with `plot_only` each missing netCDF file is logged as an error (#666)
 - Require aqua-core>=1.3.2; Python 3.15 is supported and used by the conda lock and by the PR, nightly and cross-check tests (#663)
 - Lazy imports (PEP 810) on Python 3.15: the public names of `aqua.diagnostics` are loaded when first used, `import aqua.diagnostics` goes from about 2.5 s to 0.6 s (#663)
 - CI: `environment.yml` lists `python` again so that the conda lock is solved for the latest supported Python, and the test runner fails when the environment has another Python than the requested one (#654)

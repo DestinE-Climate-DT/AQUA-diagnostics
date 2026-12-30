@@ -211,6 +211,7 @@ class Stratification(Diagnostic):
         climatology: str | list = "month",
         mld: bool = False,
         reader_kwargs: dict = {},
+        expect_netcdf: bool = False,
     ):
         """Populate the processed data from the netCDF files written by a previous run.
 
@@ -221,6 +222,7 @@ class Stratification(Diagnostic):
                 ``regions``. Defaults to "month", as in run.
             mld (bool, optional): If True, load the MLD product instead of the stratification one.
             reader_kwargs (dict, optional): The Reader keyword arguments of the run, to match its realization.
+            expect_netcdf (bool, optional): If True, a missing file is logged as an error instead of info. Defaults to False.
 
         Raises:
             ValueError: If ``regions`` and ``climatology`` have different lengths.
@@ -240,6 +242,7 @@ class Stratification(Diagnostic):
                 extra_keys={"climatology": clim, "region": region_name},
                 startdate=self.startdate,
                 enddate=self.enddate,
+                expect_netcdf=expect_netcdf,
             )
             if data is not None:
                 self.processed_data[(reg, clim)] = data
