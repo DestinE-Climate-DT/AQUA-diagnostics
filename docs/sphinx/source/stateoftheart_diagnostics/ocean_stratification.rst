@@ -233,7 +233,7 @@ All plots can be reproduced using the notebooks in the ``notebooks`` directory o
     :align: center
     :width: 20cm
 
-    Vertical stratification profiles of temperature, salinity, and density in the Labrador Sea (January climatology) from IFS-NEMO historical-1990 experiment compared to EN4 observations. Shaded areas represent ±1σ uncertainty bands.
+    Vertical stratification profiles of temperature, salinity, and density in the Labrador Sea (January climatology) from IFS-NEMO historical-1990 experiment compared to EN4 observations. Shaded areas represent ±1σ uncertainty bands (temporal standard deviation of the regional mean).
 
 .. figure:: figures/ocean_stratification.mld.climatedt-phase1.IFS-NEMO.historical-1990.r1.labrador_sea.png
     :align: center
