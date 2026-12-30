@@ -21,6 +21,8 @@ FIGURE_STATISTICS = {
     "ensemble_bias_mean": ("mean", True, None),
     "ensemble_bias_std": ("std", True, "ensemble_bias_std"),
 }
+# Wording of the statistic in the description of a figure
+STATISTIC_NAMES = {"mean": "mean", "std": "standard deviation"}
 
 
 def _overlapping(labels):
@@ -383,7 +385,28 @@ class BaseMixin(Diagnostic):
         # The bias plots keep the ticks set by the diagnostic
         if fig is not None and data_name in ("ensemble_mean", "ensemble_std"):
             thin_colorbar_ticks(fig)
-        if description is None:
+
+        realization = "ensemble"
+        with_ref = True
+        diagnostic_product = self.diagnostic_product
+        extra_keys = {self.var_key: var}
+        plotted = None
+        if data_name in FIGURE_STATISTICS:
+            statistic, with_ref, plotted = FIGURE_STATISTICS[data_name]
+            realization = f"ensemble.{statistic}"
+            if not with_ref and self.climatology_product:
+                diagnostic_product = self.climatology_product
+        elif data_name is not None:
+            extra_keys["data"] = data_name
+
+        if description is None and diagnostic_product != self.diagnostic_product:
+            # A map of the ensemble mean or STD is a climatology, not the product of the members
+            region = f" in the {self.region} region" if self.region else ""
+            description = (
+                f"Ensemble {STATISTIC_NAMES[statistic]} of the {diagnostic_product.replace('_', ' ')} of {var}{region}. "
+                f"Model {self.model}, experiment {self.exp}."
+            )
+        elif description is None:
             description = " ".join(
                 filter(
                     None,
@@ -402,6 +425,8 @@ class BaseMixin(Diagnostic):
             )
 
         metadata = self._base_metadata(description)
+        if plotted is not None:
+            metadata["plotted"] = plotted
 
         if startdate is not None:
             startdate = pd.Timestamp(startdate)
@@ -412,19 +437,6 @@ class BaseMixin(Diagnostic):
             enddate = enddate.strftime("%Y-%m-%d")
             metadata.update({"enddate": enddate})
 
-        realization = "ensemble"
-        with_ref = True
-        diagnostic_product = self.diagnostic_product
-        extra_keys = {self.var_key: var}
-        if data_name in FIGURE_STATISTICS:
-            statistic, with_ref, plotted = FIGURE_STATISTICS[data_name]
-            realization = f"ensemble.{statistic}"
-            if plotted is not None:
-                metadata["plotted"] = plotted
-            if not with_ref and self.climatology_product:
-                diagnostic_product = self.climatology_product
-        elif data_name is not None:
-            extra_keys["data"] = data_name
         if fig is not None:
             outputsaver = OutputSaver(
                 diagnostic=self.diagnostic_name,

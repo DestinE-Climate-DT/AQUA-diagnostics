@@ -23,6 +23,8 @@ The NetCDF files of the statistics have the same products and end with ``ensembl
 The metadata of the figures follow the realizations as well, so that the AQUA dashboard pairs the bias of the ensemble mean with the bias of each member;
 the maps of the ensemble mean and standard deviation carry a ``plotted`` key (``ensemble_mean``, ``ensemble_std``).
 The list of realizations is taken from the catalog.
+The ``experiment.yaml`` of the first realization that has it is copied to ``ensemble/``, with ``realization: ensemble``,
+so that the dashboard shows the same title and description as for the members.
 
 Collections
 -----------
@@ -120,6 +122,20 @@ Check the logs of each collection: a warning does not make the analysis fail, an
 
 Reference data is read from the output of the realizations too, from the first folder that contains it.
 If it is not available, only the ensemble products are plotted.
+
+Publishing to the dashboard
+---------------------------
+
+The ensemble is published as one more realization of the experiment, after the realizations themselves:
+
+.. code-block:: bash
+
+    aqua push <outputdir> <catalog>/<model>/<exp>/ensemble
+
+It appears on the dashboard next to the realizations, and each figure is aligned with the same figure of the members.
+The maps of the ensemble mean and standard deviation (``annual_climatology``, ``seasonal_climatology``, ``vertical_climatology``
+and the sea ice ``climatology``) have no counterpart in the realizations: the ``exclude`` list of ``config.grouping.yaml``
+leaves them out of the push, while they remain in the output folder.
 
 Authors and contributors
 ------------------------

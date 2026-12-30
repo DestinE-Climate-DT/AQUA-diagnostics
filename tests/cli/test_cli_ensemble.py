@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 import xarray as xr
+import yaml
 
 from aqua.diagnostics.ensemble import cli_ensemble
 from aqua.diagnostics.ensemble.cli_ensemble import (
@@ -15,6 +16,7 @@ from aqua.diagnostics.ensemble.cli_ensemble import (
     run_seasonal_cycles,
     run_seasonal_maps,
     run_zonal,
+    write_experiment_yaml,
 )
 
 pytestmark = [pytest.mark.aqua, pytest.mark.diagnostics]
@@ -493,3 +495,27 @@ class TestBiasHelpers:
         assert cli_ensemble.long_name(data, "2t") == "2 metre temperature"
         assert cli_ensemble.long_name(data.to_dataset(name="2t"), "2t") == "2 metre temperature"
         assert cli_ensemble.long_name(xr.DataArray([1.0], dims="x"), "2t") == "2t"
+
+
+class TestExperimentYaml:
+    """The ensemble folder gets the experiment.yaml of its members, which the dashboard reads."""
+
+    def test_copied_from_the_first_member_that_has_it(self, tmp_path):
+        """A missing member is skipped and the copy is marked as the ensemble realization."""
+        exp_dir = tmp_path / "catalog" / "model" / "exp"
+        for realization, menu in (("r3", "from r3"), ("r4", "from r4")):
+            (exp_dir / realization).mkdir(parents=True)
+            (exp_dir / realization / "experiment.yaml").write_text(f"menu: {menu}\nexpid: '0001'\n")
+
+        write_experiment_yaml(str(exp_dir / "ensemble"), [2, 3, 4])
+
+        written = yaml.safe_load((exp_dir / "ensemble" / "experiment.yaml").read_text())
+        assert written == {"menu": "from r3", "expid": "0001", "realization": "ensemble"}
+
+    def test_no_member_has_it(self, tmp_path):
+        """Without a member file nothing is written."""
+        ensemble_dir = tmp_path / "catalog" / "model" / "exp" / "ensemble"
+
+        write_experiment_yaml(str(ensemble_dir), [2, 3])
+
+        assert not (ensemble_dir / "experiment.yaml").exists()

@@ -37,7 +37,9 @@ import xarray as xr
 
 from aqua.core.configurer import ConfigLocator
 from aqua.core.exceptions import NoDataError
-from aqua.core.util import get_arg, load_yaml, to_list
+from aqua.core.lock import SafeFileLock
+from aqua.core.logger import log_configure
+from aqua.core.util import dump_yaml, format_realization, get_arg, load_yaml, to_list
 from aqua.diagnostics import (
     EnsembleMaps,
     EnsembleProfiles,
@@ -101,6 +103,33 @@ def parse_arguments(args):
     parser = template_parse_arguments(parser)
 
     return parser.parse_args(args)
+
+
+def write_experiment_yaml(ensemble_dir, realization_list, loglevel="WARNING"):
+    """Write the experiment.yaml of the ensemble folder from the one of the first member that has it.
+
+    The dashboard reads the title and description of the ensemble from this file, as for a realization.
+
+    Args:
+        ensemble_dir (str): The ensemble folder, ``<outputdir>/<catalog>/<model>/<exp>/ensemble``.
+        realization_list (list): The realizations of the ensemble.
+        loglevel (str, optional): Logging level. Defaults to "WARNING".
+    """
+    logger = log_configure(log_level=loglevel, log_name="Ensemble CLI")
+    exp_dir = os.path.dirname(ensemble_dir)
+    for realization in realization_list:
+        member_file = os.path.join(exp_dir, format_realization(realization), "experiment.yaml")
+        if os.path.isfile(member_file):
+            metadata = load_yaml(member_file, jinja=False)
+            metadata["realization"] = "ensemble"
+            outfile = os.path.join(ensemble_dir, "experiment.yaml")
+            os.makedirs(ensemble_dir, exist_ok=True)
+            # The collections may run in parallel and all write the same file
+            with SafeFileLock(outfile + ".lock", loglevel=loglevel):
+                dump_yaml(outfile=outfile, cfg=metadata)
+            logger.info("Written %s from %s", outfile, member_file)
+            return
+    logger.warning("No experiment.yaml found in the realizations of %s: the ensemble has none", exp_dir)
 
 
 def ensemble_plot_params(diag_config, key):
@@ -984,6 +1013,7 @@ def main(argv=None):
         save_format=save_format,
         dpi=dpi,
     )
+    write_experiment_yaml(os.path.dirname(cli.outputdir), ctx.realization_list, loglevel=cli.loglevel)
 
     # Time series ensemble
     ts_diag_config = cli.config_dict["diagnostics"].get("timeseries", {})
