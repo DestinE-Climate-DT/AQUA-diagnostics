@@ -238,7 +238,9 @@ class PlotStratification:
         if any(f"{var}_std" in self.data for var in self.vars) or (
             self.obs is not None and any(f"{var}_std" in self.obs for var in self.vars)
         ):
-            self.description += ". Shaded areas represent ±1σ uncertainty bands"
+            self.description += (
+                ". Shaded areas represent ±1σ uncertainty bands (temporal standard deviation of the regional mean)"
+            )
         self.description += "."
 
     def save_plot(
